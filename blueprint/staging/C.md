@@ -1,0 +1,12 @@
+# Group C NB candidates (ImageDomain, BoundarySurjectivity, ConformalImage, Uniqueness)
+- C1 error §3.3 def S_n^± tex567: log sin(π(1+pn)−v) → log sin(v+π(1+pn)) (= log sin(−πpn−v)); printed one negative for n=0, v∈(−π,0); contradicts (3.17)–(3.18) with Lemma 3.5. Checked: correct profile consistent with reflection in v=π/2.
+- C2 gap Thm 3.6 tex666: Ψ_p(ℍ)⊆Δ_p not shown; add: every point of ∂Δ_p is a boundary value or corner limit of Ψ_p at a real point; an injective holomorphic map does not attain such cluster values; Ψ_p(ℍ) connected and Ψ_p(iε) in strip 0<v<π⊆Δ_p ⇒ Ψ_p(ℍ)⊆Δ_p (Lemma 3.7 needs this).
+- C3 gap §4 tex701: "T fixes ∞" unjustified; normalization at 0 cannot replace it (T(z)=z/(1+κz) preserves log z+O(z)); argue: for p<1 Ψ_p extends continuously to ℝ\{0}, so Im Ψ̃_p bounded below near every real point while Im Ψ_p unbounded below near ∞ (Δ_p ⊇ right half-plane); then b=0 since Re Ψ̃_p(iε)→−∞, and a=1.
+- C4 clarif §3.3 tex550: "by symmetry" → "by Lemma 3.2 at the negative zeros": V=π(2+pn)−θ_p on (τ_{−n−1},τ_{−n}), reflection of S_n^+ arc with parameter π−θ_p. (= B10)
+- C5 clarif (4.2) tex711: iπ = iπ|φ_p(0)|^p + PV∫|φ_p|^p/x; PV vanishes by evenness; O(z³) uses Lemma 3.3.
+- C6 simplif tex721–724: Im Ψ_p(iy)=π/2 is third identity of (4.2) at z=iy (−z̄=z); (4.1) not needed; (4.2) holds since conj Ψ_p(−z̄)+iπ is another normalized primitive.
+- C7 clarif Lemma 3.7 tex671–689: choose R with R(F(T(0)))=0; "inner" only needs |f(re^{iθ})|→1 a.e. (Cayley preserves null sets, R proper); Σ|a_n|²=1 by Parseval + dominated convergence. Unreached boundary points play no role; argument correct.
+- C8 gap tex666: Δ_p simply connected and open unstated; Δ_p+t⊆Δ_p (t≥0) and Re w>0 ⇒ w∈Δ_p, so contractible; openness from local finiteness of pockets.
+- C9 typos tex543,638,651,697: (3.16) V^+(0)→V^-(0); legend "complement of D_p"→Δ_p; "conformal map L"→Ψ_p; "Hilbert transform G̃_p"→"Cauchy transform".
+Proved: ImageDomain complete (reflection, strip, Σ⊆Δ↔2/p∈ℕ⁺, Δ_2=Σ_2, simply connected); coefficient lemma; Thm 3.6 conditional; uniqueness reduction; evenness and symmetries.
+Cross-group: B to supply full 𝓝[ℍ] limit of W at each zero (p<1) for BoundaryExtensionStatement; dedupe Competitors IsExtremal.reflect/UniqueExtremal.even vs C's IsExtremal.comp_neg/even_of_uniqueExtremal. Move helpers to Basic/Objects (ℍ open/preconnected/NeBot, shiftedMap_im, injOn_shiftedMap, differentiableOn_shiftedMap, tendsto_ofReal_mul_I_nhdsWithin, ofReal_mul_I_mem_upperHalfPlane).

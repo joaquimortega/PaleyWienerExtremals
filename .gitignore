@@ -1,0 +1,12 @@
+/.lake/
+/fixed/*
+!/fixed/PW_extremals_unifiedv2_fixed.pdf
+/PW_extremals_unifiedv2.tex
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.synctex.gz
+__pycache__/
