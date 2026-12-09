@@ -1,8 +1,9 @@
 # Module `Monotonicity`: strict monotonicity of `p 𝓜_p` (§5.2–5.3, Lemma 5.3, Theorem 1.2)
 
-Lean file: `PWExtremals/Monotonicity.lean` (imports `PWExtremals.MassDerivative`, and
-`PWExtremals.ZeroExpansion` only for the definition `HasBoundaryCorrespondence`). It does not
-need any result of `ZeroExpansion`; see §3.
+Lean file: `PWExtremals/Monotonicity.lean` (imports `PWExtremals.MassDerivative`, hence
+`CorrectionLimit` and `TailEstimate`, and `PWExtremals.ConformalImage`, for the boundary
+statements used by `ArgBoundaryValuesStatement`). It does not need any result of
+`ZeroExpansion`; `HasBoundaryCorrespondence` is an interface (`Interfaces`).
 
 ## 1. Source
 
@@ -34,11 +35,15 @@ def MonotonicityStatement : Prop :=
     StrictMonoOn (fun p ↦ p * extremalValue p) (Ioi 0)
 
 def EntropyPositivityStatement (p : ℝ) : Prop :=
-  ∀ φ : ℂ → ℂ, IsExtremal p φ → 0 < logMoment p φ + extremalValue p / p
+  0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ →
+    Integrable (fun x : ℝ ↦ ‖φ x‖ ^ p * Real.log ‖φ x‖) ∧ 0 < logMoment p φ + extremalValue p / p
 ```
 
 `EntropyPositivityStatement p` is the inequality in (1.6) in the form of the right side of
-(5.6): `∫ |φ_p|^p (1 + p log |φ_p|) = p (∫ |φ_p|^p log |φ_p| + 𝓜_p/p)`.
+(5.6): `∫ |φ_p|^p (1 + p log |φ_p|) = p (∫ |φ_p|^p log |φ_p| + 𝓜_p/p)`. After review F (RC10)
+it also asserts the integrability of `|φ_p|^p log |φ_p|`, so that the junk value `0` of a
+non-integrable `logMoment` cannot make it trivially true (the integrability comes from
+`MassDerivativeStatement`).
 
 **Numerical sanity check at `p = 2`** (`φ_2 = sinc πx`, `𝓜_2 = 1`):
 `∫ sinc² log |sinc| = γ - 1 = -0.4227843351…`, so `∫ |φ_2|² log |φ_2| + 𝓜_2/2 = γ - ½ =
@@ -158,7 +163,7 @@ def HopfLemmaInput : Prop :=
   ∀ (J : ℂ → ℝ) (c w₀ : ℂ) (r : ℝ), 0 < r →
     InnerProductSpace.HarmonicOnNhd J (Metric.ball c r) →
     ContinuousOn J (Metric.closedBall c r) → (∀ w ∈ Metric.ball c r, 0 < J w) →
-    w₀ ∈ Metric.sphere c r → J w₀ = 0 →
+    w₀ ∈ Metric.sphere c r →
       ∃ κ : ℝ, 0 < κ ∧ ∀ t ∈ Ioc (0 : ℝ) 1, κ * t ≤ J (w₀ + (t : ℂ) * (c - w₀))
 
 def ExtendedMinimumPrincipleInput : Prop :=
@@ -186,7 +191,29 @@ def ArgBoundaryValues (p : ℝ) (W : ℂ → ℂ) : Prop :=
 ```
 
 `HasBoundaryCorrespondence` is defined in `Interfaces` (moved from `ZeroExpansion` after
-review F).
+review F); its supplier for `Ψ_p` is the planned `ShiftedMapBoundaryCorrespondenceStatement`
+(`ConformalImage`). After review F (RC2) the hypothesis `ArgBoundaryValues` has a supplier:
+
+```lean
+/-- Supplier for the hypothesis `ArgBoundaryValues` of `KeyInequalityStatement`, from the frontier
+characterization of `Δ_p` (`FrontierImageDomainStatement`), the boundary arcs
+(`BoundaryArcStatement`), the corners for `p < 1` (`ZeroCornerLimitStatement`, in the
+coordinates of `ImageDomain` by `ZeroCornerLimitStatement.tendsto_shiftedMap`) and the boundary
+correspondence of `Ψ_p`. A frontier point with `Im w < 0` is an arc point or a corner
+`arcPoint p n θ` over some `x > 0`, one with `Im w > π` a reflected one over some `x < 0`; the
+boundary correspondence forces `z_k → x`. Here `τ` and `σ` coincide with the enumerations of
+`BoundaryArcStatement` (a zero enumeration is unique). -/
+def ArgBoundaryValuesStatement (p : ℝ) : Prop :=
+  ∀ (φ W : ℂ → ℂ) (τ σ : ℕ → ℝ), 0 < p → IsExtremal p φ → IsNormalizedPrimitive p φ W →
+    ConformalImage p W → ZeroEnumeration φ τ → ZeroEnumeration (fun z ↦ φ (-z)) σ →
+    HasBoundaryCorrespondence (shiftedMap p W) → BoundaryArcStatement p φ W →
+    (p < 1 → ZeroCornerLimitStatement p W τ σ) → FrontierImageDomainStatement p →
+    ArgBoundaryValues p W
+```
+
+`τ`, `σ` are quantified up front because those of `BoundaryArcStatement` are existential; the
+proof identifies them (a zero enumeration is unique: it is the increasing enumeration of the
+positive zeros).
 
 ```lean
 def KeyInequalityStatement (p : ℝ) : Prop :=
@@ -245,7 +272,6 @@ theorem strictMonoOn_mul {M D : ℝ → ℝ} (hM : ∀ p : ℝ, 0 < p → HasDer
   ...
 
 theorem monotonicity_of_massDerivative (hmass : MassDerivativeStatement)
-    (hMpos : ∀ p : ℝ, 0 < p → 0 < extremalValue p)
     (hent : ∀ p : ℝ, 0 < p → EntropyPositivityStatement p) : MonotonicityStatement := by
   ...
 ```
@@ -254,21 +280,29 @@ theorem monotonicity_of_massDerivative (hmass : MassDerivativeStatement)
 
 | Result | Uses |
 | --- | --- |
-| `monotonicity_of_massDerivative` (proved) | `MassDerivativeStatement` (module `MassDerivative`), `𝓜_p > 0` (`IsExtremal.extremalValue_pos` in Group A `Competitors`), `EntropyPositivityStatement` |
+| `monotonicity_of_massDerivative` (proved) | `MassDerivativeStatement` (module `MassDerivative`), `EntropyPositivityStatement`; `𝓜_p > 0` is derived inside from the extremal family (`IsExtremal.extremalValue_pos` in Group A `Competitors`; the former hypothesis `hMpos` was dropped after review F, RC6) |
 | `bridgeLimit_of_regularizedIdentity` (proved) | `RegularizedIdentity`, `CorrectionLimit` (interface, Group D), `LogAxisGrowth` (interface; the first conjunct of `ImaginaryAxisLogStatement` in Group D's `CorrectionLimit`), integrability of `|φ|^p log |φ|` |
-| `RegularizedIdentityStatement` | `HardyPoissonInput` (external), `InHardyTwo (correctionF p φ L)` (the gap `CorrectionInHardyStatement`), `EnvelopeBound` (interface; from §7.1, Group E `Amplitudes`, not yet stated there), `IsLogBranch` (from `PowerIdentity`, Group B), `RealSimpleZeros` (Group A), `UniqueExtremal` (Group C), boundary values `g` of `G_p` (`CauchyBoundaryContinuityStatement` in Group B's `LocalCauchy`) |
+| `RegularizedIdentityStatement` | `HardyPoissonInput` (external), `InHardyTwo (correctionF p φ L)` (the gap `CorrectionInHardyStatement`), `EnvelopeBound` (interface; supplied by `envelopeBound_of_realAmplitude` of Group E `Amplitudes`, from `RealAmplitudeStatement`), `IsLogBranch` (from `PowerIdentity`, Group B), `RealSimpleZeros` (Group A), `UniqueExtremal` (Group C), boundary values `g` of `G_p` (`CauchyBoundaryContinuityStatement` in Group B's `LocalCauchy`) |
 | `CorrectionInHardyStatement` | `EnvelopeBound`, `BoundedImaginaryPartInput` (external); hypothesis list open |
-| `KeyInequalityStatement` | `ConformalImage` (Group C); `ArcBoundaryValues` (local form of Group B's `BoundaryCurveStatement` and Group C's `BoundaryArcStatement`); `ArgBoundaryValues` (from Theorem 3.6 and Group C's `FrontierImageDomainStatement`); `HasBoundaryCorrespondence (shiftedMap p W)` (Group C, proposed); `AnalyticContinuationAcross` (Group B's `PrimitiveContinuationStatement` in `G_p` form); `BoundaryArgumentData` (Group B's `BoundaryRelationStatement` and `ZeroArgLimitStatement`); `HopfLemmaInput`, `ExtendedMinimumPrincipleInput` (external) |
+| `KeyInequalityStatement` | `ConformalImage` (Group C); `ArcBoundaryValues` (local form of Group B's `BoundaryCurveStatement` and Group C's `BoundaryArcStatement`); `ArgBoundaryValues` (`ArgBoundaryValuesStatement`, this module, from Group C's `BoundaryArcStatement`, `FrontierImageDomainStatement` and Group B's `ZeroCornerLimitStatement`); `HasBoundaryCorrespondence (shiftedMap p W)` (Group C, `ShiftedMapBoundaryCorrespondenceStatement`, planned; Carathéodory-type, an unsupplied hypothesis so far); `AnalyticContinuationAcross` (Group B's `PrimitiveContinuationStatement` in `G_p` form, `G = 𝓜_p/W'`); `BoundaryArgumentData` and `ArcBoundaryValues` (Group B's `BoundaryRelationStatement`, `ZeroArgLimitStatement`, `PositiveIntervalStatement` and Group C's `BoundaryArcStatement`, through `tendsto_vertical_of_tendsto_nhdsWithin` of `Basic`); `Tendsto τ atTop atTop` (`ZeroEnumeration.tendsto_atTop`, `SimpleZeros`); `HopfLemmaInput`, `ExtendedMinimumPrincipleInput` (external) |
+| `ArgBoundaryValuesStatement` | `FrontierImageDomainStatement` (Group C `ImageDomain`), `BoundaryArcStatement`, `ZeroCornerLimitStatement.tendsto_shiftedMap` (Group C `ConformalImage`), `ZeroCornerLimitStatement` (Group B `PowerIdentity`), `HasBoundaryCorrespondence`, `tendsto_vertical_of_tendsto_nhdsWithin` (`Basic`), uniqueness of zero enumerations |
 | `IntervalPositivityStatement` | `BoundaryArgumentData`, `KeyInequality` |
 | `BridgePositivityStatement` | `RegularizedIdentity`, `IntervalPositivity`, `BridgeLimit`, `τ_n → ∞` (Lemma 2.3) |
 | `EntropyPositivityStatement p` | chain: `RegularizedIdentityStatement` → `bridgeLimit_of_regularizedIdentity` → (`KeyInequalityStatement` → `IntervalPositivityStatement`) → `BridgePositivityStatement` |
 
-`ZeroExpansion` is imported only for the definition `HasBoundaryCorrespondence`. The source
-invokes Theorem 1.4 (line 774)
-only for `|Im G_p(x + i0)| = π x² |φ_p(x)|^p ≤ C`, i.e. `EnvelopeBound`. That bound follows
-from the amplitude formula of §7.1,
-`φ_p(x) = α_p x^{-2/p} ϱ_p'(x)^{-1/p} sin(π ϱ_p(x))` with `ϱ_p' → 1`, and is stated here as
-a hypothesis. There is no circularity: §6–7 use Lemma 5.2 only.
+The source invokes Theorem 1.4 (line 774) only for `|Im G_p(x + i0)| = π x² |φ_p(x)|^p ≤ C`,
+i.e. `EnvelopeBound`. That bound follows from the amplitude formula of §7.1,
+`φ_p(x) = α_p x^{-2/p} ϱ_p'(x)^{-1/p} sin(π ϱ_p(x))` with `ϱ_p' > 1/2` for large `x`
+(`envelopeBound_of_realAmplitude` in `Amplitudes`, proved from `RealAmplitudeStatement`), and
+is a hypothesis here. There is no circularity: §6–7 use Lemma 5.2 only.
+
+Glue between the vertical boundary values used here and the limits `Tendsto F (𝓝[ℍ] x)` of
+groups B and C (review F, RC13): `tendsto_vertical_of_tendsto_nhdsWithin` (`Basic`) turns the
+latter into the former, so `BoundaryArgumentData` and `ArcBoundaryValues` follow from
+`BoundaryRelationStatement`, `ZeroArgLimitStatement`, `PositiveIntervalStatement` and
+`BoundaryArcStatement`. `AnalyticContinuationAcross` follows from
+`PrimitiveContinuationStatement` (`PowerIdentity`): `G_p = 𝓜_p/W_p'`, and the continuation of
+`W_p` has nonzero derivative near a real non-zero `x` because `Im G_p(x + i0) > 0`.
 
 ## 4. Detailed proof
 
@@ -343,7 +377,7 @@ Notation: `Ψ = Ψ_p`, `χ_n = -π/2 - πpn`, `R_n(u + iv) = u + i(2χ_n - v)`,
 2. *The harmonic function.* `Q = π⁻¹ arg Ψ⁻¹ = π⁻¹ Im log Ψ⁻¹` (the source's `π⁻¹ Im Ψ⁻¹`,
    line 843, is unbounded). It satisfies `0 < Q < 1` on `Δ_p`, `Q → 0` at finite boundary
    points with `v < 0` (images of `x > 0`) and `Q → 1` at those with `v > π` (images of
-   `x < 0`). These limits are the hypothesis `ArgBoundaryValues`.
+   `x < 0`). These limits are the hypothesis `ArgBoundaryValues` (`ArgBoundaryValuesStatement`).
    On the open arcs, `log Ψ⁻¹` extends holomorphically across the boundary, by
    `AnalyticContinuationAcross`, `HasBoundaryCorrespondence`, `Ψ' = 𝓜_p/g ≠ 0` (`Im g > 0`),
    and the inverse function
@@ -360,11 +394,16 @@ Notation: `Ψ = Ψ_p`, `χ_n = -π/2 - πpn`, `R_n(u + iv) = u + i(2χ_n - v)`,
    `J` is bounded and harmonic (`Q ∘ R_n` is the imaginary part of an antiholomorphic
    function). `ExtendedMinimumPrincipleInput` applies, with the corners and tips as the
    exceptional set: `J ≥ 0` on `Ω_n`.
-4. `J ≢ 0` (it tends to `1 - Q(w) > 0` along the reflected upper arcs), and `J` is locally the
-   imaginary part of a holomorphic function, so the open mapping theorem
-   (`AnalyticOnNhd.is_constant_or_isOpen`) gives `J > 0` on `Ω_n`.
+4. `J` is locally the imaginary part of a holomorphic function, so on each connected component
+   of `Ω_n` either `J ≡ 0` or `J > 0` (open mapping theorem,
+   `AnalyticOnNhd.is_constant_or_isOpen`, with `J ≥ 0`). What is needed is `J ≢ 0` on the
+   component `Ω_n'` of `Ω_n` whose closure contains the lower half of the arc `∂S_n^+` (the
+   points `w_-`), not merely somewhere in `Ω_n` (review F, RC15). On `Ω_n'`, `J` tends to
+   `1 - Q(w) > 0` along the parts of `∂(R_n Δ_p)` that are reflections of `∂S_m^-` and meet
+   `∂Ω_n'`; alternatively, prove that `Ω_n` is connected (not checked). Then `J > 0` on
+   `Ω_n'`.
 5. *Hopf.* At `w_-` on the lower half of the arc `∂S_n^+`, the arc is analytic, so a disc
-   `B ⊂ Ω_n` is tangent at `w_-`. `J` is continuous on `B̄` and `J(w_-) = 0`, so
+   `B ⊂ Ω_n'` is tangent at `w_-`. `J` is continuous on `B̄` and `J(w_-) = 0`, so
    `HopfLemmaInput` gives `J(w_- + tν) ≥ κt` with `ν` the inward normal; hence
    `∂_ν J(w_-) > 0`. `R_n` maps `ν` at `w_-` to the inward normal at `w_+ = R_n w_-`, so
    `∂_ν Q(w_+) > ∂_ν Q(w_-)`, which is (5.8). The source's sentence (line 920) states this the
@@ -415,6 +454,7 @@ factor `π`; not used afterwards). Mathlib: `MeasureTheory.integral_image_eq_int
 | `RegularizedIdentityStatement` | conditional on `HardyPoissonInput` and `F ∈ H²` (§4.2) | hard, about 600 lines |
 | `CorrectionInHardyStatement` | gap of the source; hypothesis list open (§4.2) | research-level for a complete proof |
 | `KeyInequalityStatement` | conditional on Hopf, the extended minimum principle and the boundary hypotheses (§4.4); hypothesis list believed complete but not checked in detail | very hard, about 800 lines; the geometry of `Ω_n` is the bulk |
+| `ArgBoundaryValuesStatement` | to prove (§3): case split of `FrontierImageDomainStatement`, arcs and corners, then boundary correspondence | medium |
 | `EntropyPositivityStatement p` | conditional assembly of the chain, given per-`φ` data `τ, g, L, W` from Groups A–C | easy once the above exist |
 | `MonotonicityStatement` | `monotonicity_of_massDerivative` | done, conditional |
 

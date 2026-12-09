@@ -7,6 +7,7 @@ module
 
 public import PWExtremals.Interfaces
 public import PWExtremals.TailEstimate
+public import PWExtremals.CorrectionLimit
 
 /-!
 # The derivative of `p ↦ 𝓜_p` (Lemma 5.1)
@@ -25,6 +26,9 @@ This file formalizes Lemma 5.1 (`e:env:derivative`, equation (5.1) `e:eq:mass-de
   uniform in `q` (`TailEstimateUniformStatement` of `TailEstimate`, proved there from
   `BernsteinInput`).
 * `MassDerivativeStatement`: Lemma 5.1.
+* `ExtremalContinuityOfInputsStatement`, `LebesgueRangeOfTailStatement`: the steps of the proof
+  with their inputs visible in the type (`MontelInput`; the Phragmén–Lindelöf bound
+  `UpperGrowthStatement` of `CorrectionLimit`; Lemma 2.1, `TailBound`).
 -/
 
 @[expose] public noncomputable section
@@ -47,31 +51,43 @@ def MassDerivativeStatement : Prop :=
       Integrable (fun x : ℝ ↦ ‖φ p x‖ ^ p * Real.log ‖φ p x‖) ∧
       HasDerivAt extremalValue (logMoment p (φ p)) p
 
-/-- External input (Montel's theorem for entire functions, not in Mathlib): a sequence of
-entire functions bounded by a fixed continuous function has a locally uniformly convergent
-subsequence. -/
+/-- External input (Montel's theorem for entire functions; [J. B. Conway, *Functions of One
+Complex Variable I*, 2nd ed., Thm VII.2.9], [W. Rudin, *Real and Complex Analysis*, 3rd ed.,
+Thm 14.6] (Rudin: reference to be checked)): a sequence of entire functions bounded by a fixed
+continuous function (hence locally uniformly bounded) has a locally uniformly convergent
+subsequence. Not in Mathlib (`Mathlib/Analysis/LocallyConvex/Montel.lean` is about Montel
+spaces). -/
 def MontelInput : Prop :=
   ∀ (f : ℕ → ℂ → ℂ) (B : ℂ → ℝ), Continuous B → (∀ k, Differentiable ℂ (f k)) →
     (∀ k z, ‖f k z‖ ≤ B z) →
       ∃ (ψ : ℕ → ℕ) (g : ℂ → ℂ), StrictMono ψ ∧
         TendstoLocallyUniformly (fun k ↦ f (ψ k)) g atTop
 
-/-- External input (Phragmén–Lindelöf, [Levin, Lecture 6]): an entire function of exponential
-type at most `π` bounded by `1` on `ℝ` satisfies `|f(z)| ≤ e^{π |Im z|}`. -/
-def ExpTypeBoundInput : Prop :=
-  ∀ f : ℂ → ℂ, HasExpTypeLE f Real.pi → (∀ x : ℝ, ‖f (x : ℂ)‖ ≤ 1) →
-    ∀ z : ℂ, ‖f z‖ ≤ Real.exp (Real.pi * |z.im|)
-
 /-- Proof of Lemma 5.1, continuity step: `𝓜_q → 𝓜_p` and `φ_q → φ_p` locally uniformly as
-`q → p`. The paper proves this from Montel's theorem, Fatou's lemma and `UniqueExtremal p`. -/
+`q → p`. A predicate on the family `φ`; the paper proves it from Montel's theorem, the
+Phragmén–Lindelöf bound, Fatou's lemma and `UniqueExtremal p`, which is
+`ExtremalContinuityOfInputsStatement`. -/
 def ExtremalContinuityStatement (φ : ℝ → ℂ → ℂ) (p : ℝ) : Prop :=
   Tendsto extremalValue (𝓝 p) (𝓝 (extremalValue p)) ∧
     TendstoLocallyUniformly φ (φ p) (𝓝 p)
 
 /-- Proof of Lemma 5.1: `φ_p ∈ L^q` for every `q > p/2` (dyadic Hölder argument from
-Lemma 2.1 and `|φ_p| ≤ 1`). -/
+Lemma 2.1 and `|φ_p| ≤ 1`). A predicate on `(p, φ)`; for extremal functions it is
+`LebesgueRangeOfTailStatement`. -/
 def LebesgueRangeStatement (p : ℝ) (φ : ℂ → ℂ) : Prop :=
   ∀ q : ℝ, p / 2 < q → Integrable (fun x : ℝ ↦ ‖φ (x : ℂ)‖ ^ q)
+
+/-- The continuity step of Lemma 5.1 with its inputs visible in the type (the bound
+`limsup 𝓜_q ≤ 𝓜_p` uses `φ_p ∈ L^{p₀}`, `p₀ < p`, hence Lemma 2.1 for `φ_p`; the normal-family
+bound `|φ_q(z)| ≤ e^{π |Im z|}` is the Phragmén–Lindelöf bound `UpperGrowthStatement`). -/
+def ExtremalContinuityOfInputsStatement : Prop :=
+  MontelInput → UpperGrowthStatement →
+    ∀ φ : ℝ → ℂ → ℂ, (∀ q : ℝ, 0 < q → IsExtremal q (φ q)) →
+      ∀ p : ℝ, 0 < p → UniqueExtremal p → TailBound p (φ p) → ExtremalContinuityStatement φ p
+
+/-- "`φ_p ∈ L^q` for `q > p/2`" for an extremal function, from Lemma 2.1. -/
+def LebesgueRangeOfTailStatement : Prop :=
+  ∀ (p : ℝ) (φ : ℂ → ℂ), 0 < p → IsExtremal p φ → TailBound p φ → LebesgueRangeStatement p φ
 
 /-- Continuity in the exponent of the log-moments of the family `φ` near `p`: the integrals
 `∫ |φ_q|^r` and `∫ |φ_q|^r log |φ_q|` exist for `(q, r)` near `(p, p)`, and

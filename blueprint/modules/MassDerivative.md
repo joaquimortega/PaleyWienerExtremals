@@ -1,7 +1,8 @@
 # Module `MassDerivative`: the derivative of `p ↦ 𝓜_p` (Lemma 5.1)
 
-Lean file: `PWExtremals/MassDerivative.lean` (imports `PWExtremals.Interfaces` and
-`PWExtremals.TailEstimate`, hence `Competitors`).
+Lean file: `PWExtremals/MassDerivative.lean` (imports `PWExtremals.Interfaces`,
+`PWExtremals.TailEstimate`, hence `Competitors`, and `PWExtremals.CorrectionLimit`, for the
+Phragmén–Lindelöf bound `UpperGrowthStatement`).
 
 ## 1. Source
 
@@ -44,11 +45,12 @@ def MontelInput : Prop :=
     (∀ k z, ‖f k z‖ ≤ B z) →
       ∃ (ψ : ℕ → ℕ) (g : ℂ → ℂ), StrictMono ψ ∧
         TendstoLocallyUniformly (fun k ↦ f (ψ k)) g atTop
-
-def ExpTypeBoundInput : Prop :=
-  ∀ f : ℂ → ℂ, HasExpTypeLE f Real.pi → (∀ x : ℝ, ‖f (x : ℂ)‖ ≤ 1) →
-    ∀ z : ℂ, ‖f z‖ ≤ Real.exp (Real.pi * |z.im|)
 ```
+
+The former input `ExpTypeBoundInput` (`|f(z)| ≤ e^{π |Im z|}` for `f` of exponential type `≤ π`
+bounded by `1` on `ℝ`) was removed after review D (R8): it is verbatim Group D's
+`UpperGrowthStatement` (`CorrectionLimit`, imported), a planned statement provable in Mathlib
+from `PhragmenLindelof.right_half_plane_of_bounded_on_real`.
 
 ```lean
 def ExtremalContinuityStatement (φ : ℝ → ℂ → ℂ) (p : ℝ) : Prop :=
@@ -69,6 +71,24 @@ def ExponentRegularityStatement : Prop :=
   ∀ φ : ℝ → ℂ → ℂ, (∀ q : ℝ, 0 < q → IsExtremal q (φ q)) →
     (∀ q : ℝ, 0 < q → ∀ x : ℝ, ‖φ q x‖ ≤ 1) → TailEstimateUniformStatement →
     ∀ p : ℝ, 0 < p → ExtremalContinuityStatement φ p → ExponentRegularity φ p
+```
+
+`ExtremalContinuityStatement` and `LebesgueRangeStatement` are predicates (on the family `φ`
+and on `(p, φ)`), not results. After review F (RC9) the results that supply them carry their
+inputs in their types:
+
+```lean
+/-- The continuity step of Lemma 5.1 with its inputs visible in the type (the bound
+`limsup 𝓜_q ≤ 𝓜_p` uses `φ_p ∈ L^{p₀}`, `p₀ < p`, hence Lemma 2.1 for `φ_p`; the normal-family
+bound `|φ_q(z)| ≤ e^{π |Im z|}` is the Phragmén–Lindelöf bound `UpperGrowthStatement`). -/
+def ExtremalContinuityOfInputsStatement : Prop :=
+  MontelInput → UpperGrowthStatement →
+    ∀ φ : ℝ → ℂ → ℂ, (∀ q : ℝ, 0 < q → IsExtremal q (φ q)) →
+      ∀ p : ℝ, 0 < p → UniqueExtremal p → TailBound p (φ p) → ExtremalContinuityStatement φ p
+
+/-- "`φ_p ∈ L^q` for `q > p/2`" for an extremal function, from Lemma 2.1. -/
+def LebesgueRangeOfTailStatement : Prop :=
+  ∀ (p : ℝ) (φ : ℂ → ℂ), 0 < p → IsExtremal p φ → TailBound p φ → LebesgueRangeStatement p φ
 ```
 
 ### Proved in the scaffold (namespace `PWExtremals.MassDerivative`)
@@ -145,8 +165,8 @@ theorem massDerivative_of_exponentRegularity {φ : ℝ → ℂ → ℂ}
 | `sandwich` (proved) | `IsExtremal.lpMass_eq` (`Competitors`), power bounds |
 | `hasDerivAt_extremalValue_of_tendsto` (proved) | `sandwich` |
 | `massDerivative_of_exponentRegularity` (proved) | the above, `contDiffOn_one_of_hasDerivAt` |
-| `LebesgueRangeStatement p (φ p)` | `TailBound p (φ p)` (interface, Group A `TailEstimate`), `|φ_p| ≤ 1` (`IsExtremal.norm_le_one` in Group A `Competitors`), `integrable_rpow_of_le` |
-| `ExtremalContinuityStatement φ p` | `MontelInput` (external), `ExpTypeBoundInput` (external, Phragmén–Lindelöf; Group D's `UpperGrowthStatement` in `CorrectionLimit` is its upper half-plane half for `PW^p`), `|φ_q| ≤ 1`, `UniqueExtremal p` (Group C `Uniqueness`), `LebesgueRangeStatement p (φ p)` |
+| `LebesgueRangeOfTailStatement` (supplies `LebesgueRangeStatement p (φ p)`) | `TailBound p (φ p)` (interface, Group A `TailEstimate`), `|φ_p| ≤ 1` (`IsExtremal.norm_le_one` in Group A `Competitors`), `integrable_rpow_of_le` |
+| `ExtremalContinuityOfInputsStatement` (supplies `ExtremalContinuityStatement φ p`) | `MontelInput` (external), `UpperGrowthStatement` (Phragmén–Lindelöf, Group D `CorrectionLimit`, planned there; formerly the input `ExpTypeBoundInput`), `|φ_q| ≤ 1`, `UniqueExtremal p` (Group C `Uniqueness`), `TailBound p (φ p)` (for `LebesgueRangeStatement p (φ p)`) |
 | `ExponentRegularityStatement` | `ExtremalContinuityStatement`, `TailEstimateUniformStatement` (group A `TailEstimate`, proved there from `BernsteinInput` by `tailEstimateUniform`), `|φ_q| ≤ 1` |
 | `MassDerivativeStatement` | `massDerivative_of_exponentRegularity` with `ExponentRegularityStatement`, `ExtremalContinuityStatement` at every `p > 0` |
 
@@ -198,10 +218,12 @@ restrictions of the joint map `(q, r) ↦ ∫ |φ_q|^r log |φ_q|`.
 1. `limsup_{q → p} 𝓜_q ≤ 𝓜_p`: `𝓜_q ≤ ∫ |φ_p|^q → ∫ |φ_p|^p`, by dominated convergence with
    majorant `|φ_p|^{p_0}`, `p/2 < p_0 < p`, and `|φ_p| ≤ 1`.
    Mathlib: `tendsto_integral_filter_of_dominated_convergence`. *Formalizable now.*
-2. `|φ_q(z)| ≤ e^{π |Im z|}` (`ExpTypeBoundInput`, from `|φ_q| ≤ 1` on `ℝ`). *External input
-   (Phragmén–Lindelöf; Mathlib's `PhragmenLindelof` file could probably prove it).*
+2. `|φ_q(z)| ≤ e^{π |Im z|}` (`UpperGrowthStatement` of `CorrectionLimit`, from `|φ_q| ≤ 1` on
+   `ℝ`). *Planned statement of Group D (Phragmén–Lindelöf,
+   `PhragmenLindelof.right_half_plane_of_bounded_on_real`).*
 3. For `q_k → p`, `MontelInput` gives a subsequence converging locally uniformly to an entire
-   `ψ` with `|ψ(z)| ≤ e^{π |Im z|}` (`TendstoLocallyUniformly.differentiable`), so
+   `ψ` with `|ψ(z)| ≤ e^{π |Im z|}` (`TendstoLocallyUniformlyOn.differentiableOn` with
+   `s = univ`, `Mathlib/Analysis/Complex/LocallyUniformLimit.lean`), so
    `HasExpTypeLE ψ π`, and `ψ(0) = 1`. *External input (Montel), then formalizable.*
 4. Fatou (`MeasureTheory.lintegral_liminf_le`), with `|φ_{q_k}(x)|^{q_k} → |ψ(x)|^p`
    pointwise (continuity of `(s, r) ↦ s^r` at `r = p > 0`), gives
@@ -237,10 +259,10 @@ continuous in `q` and `𝓜_q`.
 | Item | Status | Difficulty |
 | --- | --- | --- |
 | power bounds, identity, sandwich, slope squeeze, `C¹` criterion, `massDerivative_of_exponentRegularity` | proved | done |
-| `LebesgueRangeStatement` | to prove from `TailBound`, `|φ| ≤ 1` | medium, about 200 lines |
-| `ExtremalContinuityStatement` | conditional on `MontelInput`, `ExpTypeBoundInput`, `UniqueExtremal`, `|φ_q| ≤ 1` | medium to hard, about 300 lines |
+| `LebesgueRangeOfTailStatement` | to prove from `TailBound`, `|φ| ≤ 1` | medium, about 200 lines |
+| `ExtremalContinuityOfInputsStatement` | to prove; conditional on `MontelInput`, `UpperGrowthStatement`, `UniqueExtremal`, `TailBound` | medium to hard, about 300 lines |
 | `ExponentRegularityStatement` | conditional on `TailEstimateUniformStatement` (available from `BernsteinInput`) | hard, about 400 lines |
-| `MassDerivativeStatement` | conditional assembly: `massDerivative_of_exponentRegularity` with the two statements above | easy |
+| `MassDerivativeStatement` | conditional assembly: `massDerivative_of_exponentRegularity` with `ExponentRegularityStatement` and `ExtremalContinuityOfInputsStatement` (and `UniqueExtremal`, `TailBound` at every `p > 0`) | easy |
 
 ## 6. Source issues
 

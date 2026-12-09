@@ -33,11 +33,17 @@ namespace PWExtremals
 
 open MeasureTheory Complex Set Filter Topology
 
-/-- Phragmén–Lindelöf bound in the upper half-plane: `|φ(z)| ≤ e^{π Im z}` on `ℍ` for every
-`φ ∈ PW^p` with `|φ| ≤ 1` on `ℝ`. This makes `π Im z - log |φ(z)|` nonnegative on `ℍ`. -/
-def UpperGrowthStatement (p : ℝ) : Prop :=
-  ∀ φ : ℂ → ℂ, φ ∈ PW p → (∀ x : ℝ, ‖φ x‖ ≤ 1) →
-    ∀ z ∈ upperHalfPlane, ‖φ z‖ ≤ Real.exp (Real.pi * z.im)
+/-- Phragmén–Lindelöf bound: an entire function of exponential type at most `π` bounded by `1`
+on `ℝ` satisfies `|f(z)| ≤ e^{π |Im z|}` on `ℂ` ([B. Ya. Levin, *Lectures on entire functions*,
+Lecture 6]; R. P. Boas, *Entire functions*, Thm 6.2.4; references to be checked). For
+`φ ∈ PW^p` with `|φ| ≤ 1` on `ℝ` it makes `π Im z - log |φ(z)|` nonnegative on `ℍ` (here) and
+gives the normal-family bound in the proof of Lemma 5.1 (`MassDerivative`). Neither
+integrability nor `0 < p` is involved. To be proved from
+`PhragmenLindelof.right_half_plane_of_bounded_on_real` applied to `f(± iu) e^{-(π + ε)u}`
+(it replaces the former external input `ExpTypeBoundInput` of `MassDerivative`). -/
+def UpperGrowthStatement : Prop :=
+  ∀ f : ℂ → ℂ, HasExpTypeLE f Real.pi → (∀ x : ℝ, ‖f (x : ℂ)‖ ≤ 1) →
+    ∀ z : ℂ, ‖f z‖ ≤ Real.exp (Real.pi * |z.im|)
 
 /-- The behaviour of an extremal function on the imaginary axis (proof of Lemma 5.2 and
 §5.2): `log |φ(iy)| / y → π` (the interface `LogAxisGrowth`), `L(iy) / y → π` and

@@ -1,8 +1,16 @@
 # Module `PhaseMap` (Group D)
 
 Lean file: `PWExtremals/PhaseMap.lean`. It imports `PWExtremals.PeriodicMap` (same group) and
-`PWExtremals.ImageDomain` (group C, for `mem_periodicDomain_of_re_pos`); `CorrectionLimit`
-enters only through the interface of the same name.
+`PWExtremals.ImageDomain` (group C, for `mem_periodicDomain_of_re_pos` and
+`isOpen_periodicDomain`); `CorrectionLimit` enters only through the interface of the same name,
+and (4.4) through the interface `ImagAxisPhaseStatement` (supplied by `imagAxisPhase_of_even`
+of `Uniqueness`).
+
+After review D and E the module also states three results that the source leaves implicit or
+does not prove: the holomorphy of `ϱ_p` on the open set `Ω_p` (`PhaseMapHolomorphicStatement`,
+review E, RC2), the existence of `a_p` (`TipPreimageStatement`, review D, R6) and the uniform
+asymptotics of `ϱ_p` up to the imaginary axis that §8 needs
+(`PhaseQuadrantAsymptoticStatement`, review E, RC8; a gap of the source).
 
 ## 1. Source
 
@@ -50,7 +58,25 @@ theorem isPhaseMap_phaseMap {p : ℝ} {W Υ : ℂ → ℂ} (h : PeriodicImage p 
     { subset := fun z hz ↦ hz.1
       mapsTo := fun z hz ↦ Function.invFunOn_mem (hex z hz)
       comp_eq := fun z hz ↦ Function.invFunOn_eq (hex z hz) }
+
+/-- `Ω_p` is open: `Ψ_p` is continuous on the open set `ℍ` and `Σ_p` is open. -/
+theorem isOpen_phaseDomain {p : ℝ} (hp : 0 < p) {φ W : ℂ → ℂ}
+    (hW : IsNormalizedPrimitive p φ W) : IsOpen (phaseDomain p W) :=
+  hW.differentiableOn_shiftedMap.continuousOn.isOpen_inter_preimage isOpen_upperHalfPlane
+    (isOpen_periodicDomain hp)
+
+/-- `Ω_p` is open and the phase map is holomorphic on it (inverse function theorem for the
+univalent `Υ_p`, `Υ_p' = pℓ_p/H_p ≠ 0`, together with the open mapping theorem). Openness is
+`isOpen_phaseDomain`. Used by the amplitude identity of §7.1 (`Amplitudes`). -/
+def PhaseMapHolomorphicStatement (p : ℝ) : Prop :=
+  0 < p → ∀ φ W Υ ρ : ℂ → ℂ, IsNormalizedPrimitive p φ W → IsPeriodicPrimitive p Υ →
+    PeriodicImage p Υ → IsPhaseMap p W Υ ρ (phaseDomain p W) →
+    IsOpen (phaseDomain p W) ∧ DifferentiableOn ℂ ρ (phaseDomain p W)
 ```
+
+`PhaseMapHolomorphicStatement` is the hypothesis `IsOpen Ω ∧ DifferentiableOn ℂ ρ Ω` of the
+planned `amplitudeIdentity` (`Amplitudes`). Since `Υ_p` is injective on `ℍ`, `ρ` is determined on
+`Ω_p` by `IsPhaseMap`, so the statement may quantify over every phase map.
 
 That the right half-plane lies in `Σ_p` is Group C's `mem_periodicDomain_of_re_pos`
 (`ImageDomain`, imported); the duplicate `mem_periodicDomain_of_zero_lt_re` was removed at the
@@ -59,21 +85,31 @@ consolidation.
 ### 2.2 Lemma 6.3 and the case `p ≥ 3/2`
 
 ```lean
-/-- The remark before Lemma 6.3: for `p ≥ 3/2` the closed first quadrant (minus `0`) lies in
-`Ω_p`. Uses `Im Ψ_p(iy) = π/2` (eq. (4.4), supplied by `Uniqueness`) and
-`Ψ_p(ℍ) = Δ_p` (Theorem 3.6). -/
+/-- The remark before Lemma 6.3: for `p ≥ 3/2` the first quadrant together with the positive
+imaginary axis, `{Re z ≥ 0, Im z > 0}`, lies in `Ω_p`. Uses `Im Ψ_p(iy) = π/2` (eq. (4.4),
+supplied by `Uniqueness`) and `Ψ_p(ℍ) = Δ_p` (Theorem 3.6). -/
 def PhaseDomainThreeHalvesStatement (p : ℝ) : Prop :=
   3 / 2 ≤ p → ∀ φ W : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     {z : ℂ | 0 ≤ z.re ∧ 0 < z.im} ⊆ phaseDomain p W
+
+/-- Existence of `a_p`: the boundary point of `(0, τ_1)` where `θ_p = π/2`, i.e.
+`Ψ_p(a_p + i0) = -iπ/2` (from Lemma 3.5 / Group C's `BoundaryArcStatement` with `n = 0`,
+`θ = π/2`, since `arcPoint p 0 (π/2) = -iπ/2`). The source writes `Ψ_p(a_p) = -iπ/2` for this
+boundary value. -/
+def TipPreimageStatement (p : ℝ) : Prop :=
+  0 < p → ∀ φ W : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
+    IsNormalizedPrimitive p φ W → ConformalImage p W →
+    ∃ a : ℝ, 0 < a ∧
+      Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (a : ℂ)) (𝓝 (-(Real.pi / 2 * I)))
 
 /-- Lemma 6.3: if `a = a_p > 0` is the boundary point with `Ψ_p(a_p) = -iπ/2`, then
 `{z : Re z ≥ 0, Im z > 0, |z| > a_p} ⊆ Ω_p`. -/
 def PhaseDomainQuadrantStatement (p : ℝ) : Prop :=
   0 < p → ∀ (φ W : ℂ → ℂ) (a : ℝ), IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     0 < a → Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (a : ℂ)) (𝓝 (-(Real.pi / 2 * I))) →
     {z : ℂ | 0 ≤ z.re ∧ 0 < z.im ∧ a < ‖z‖} ⊆ phaseDomain p W
 ```
@@ -88,7 +124,7 @@ real. The points `iy` lie in `Ω_p` for large `y`. Uses Lemma 5.2 (`CorrectionLi
 def PhaseDistortionStatement (p : ℝ) : Prop :=
   0 < p → ∀ φ W Υ ρ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → CorrectionLimit p φ →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → IsPhaseMap p W Υ ρ (phaseDomain p W) →
     (∀ᶠ y : ℝ in atTop, (y : ℂ) * I ∈ phaseDomain p W) ∧
     (∀ ε > 0, ∃ C : ℝ, ∀ᶠ y : ℝ in atTop,
@@ -108,7 +144,7 @@ boundary value from `ℍ`, equal to `n` at the zero `x = τ_n` (`ϱ_p(τ_n) = n`
 def PhaseRealBoundaryStatement (p : ℝ) : Prop :=
   0 < p → ∀ (φ W Υ ρ : ℂ → ℂ) (a : ℝ) (τ : ℕ → ℝ), IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     ZeroEnumeration φ τ → IsNormalizedPrimitive p φ W → CorrectionLimit p φ →
-    ConformalImage p W → (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ConformalImage p W → ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → IsPhaseMap p W Υ ρ (phaseDomain p W) →
     0 < a → Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (a : ℂ)) (𝓝 (-(Real.pi / 2 * I))) →
     ∀ x : ℝ, a < x → ∃ r : ℝ, Tendsto ρ (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 (r : ℂ)) ∧
@@ -150,11 +186,35 @@ def PhaseSplitting (p a : ℝ) (ρ : ℂ → ℂ) : Prop :=
 def PhaseSplittingStatement (p : ℝ) : Prop :=
   0 < p → ∀ (φ W Υ ρ : ℂ → ℂ) (a : ℝ), IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → IsPhaseMap p W Υ ρ (phaseDomain p W) →
     0 < a → Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (a : ℂ)) (𝓝 (-(Real.pi / 2 * I))) →
     PhaseSplitting p a ρ
+
+/-- **Gap of the source (used in §8, tex 1303–1311; stated nowhere in §6).** Uniform asymptotics
+of the phase map up to the imaginary axis: `ϱ_p(z) = z + 1/2 - 1/p + O(1/|z|)` and
+`ϱ_p'(z) = 1 + O(1/|z|)` on `{Re z ≥ 0, Im z > 0, |z| ≥ R}`, which lies in `Ω_p` for large `R`
+(Lemma 6.3); in particular `Im ϱ_p(iy) = y + O(1/y)`. Lemma 6.4 gives only
+`Im ϱ_p(iy) = y + o(y)`, and `PhaseSplitting` covers only `Re z > a`. Expected proof: (6.5)–(6.6)
+on `{Re z ≥ 0, |z| > a_p}`, where the odd Laurent series is `O(1/|z|)` and `K` is the Cauchy
+integral of the real-analytic, exponentially decaying density `ω`. Needed for the bound
+`|J_p(z)| ≤ C |z|^{-2/p} e^{-π Im z}` in `ContourKernelStatement` (`Positivity`). The values of
+`ρ` and `deriv ρ` there are determined by `IsPhaseMap`, since `Ω_p` is open and `Υ_p` is
+injective. -/
+def PhaseQuadrantAsymptoticStatement (p : ℝ) : Prop :=
+  0 < p → ∀ φ W Υ ρ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
+    IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →
+    ImagAxisPhaseStatement p W → IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
+    IsPhaseMap p W Υ ρ (phaseDomain p W) →
+    ∃ C R : ℝ, 0 < R ∧ ∀ z : ℂ, 0 ≤ z.re → 0 < z.im → R ≤ ‖z‖ →
+      z ∈ phaseDomain p W ∧ ‖ρ z - (z + 1 / 2 - 1 / p)‖ ≤ C / ‖z‖ ∧
+        ‖deriv ρ z - 1‖ ≤ C / ‖z‖
 ```
+
+`PhaseQuadrantAsymptoticStatement` was added after review E (RC8): the bound of
+`IsContourKernel` (`Positivity`) needs `Im ϱ_p(z) ≥ Im z - C` and `|ϱ_p'(z)| ≥ c` up to the
+imaginary axis, which neither Lemma 6.4 (`o(y)` only) nor `PhaseSplitting` (`Re z > a` only)
+gives. At `p = 2` it holds with `C = 0` (`ϱ_2 = id`). Plan: Q10 below.
 
 ### 2.6 Lemma 6.5
 
@@ -266,7 +326,7 @@ and has the Laplace representation (6.7), with a kernel real on the real axis, o
 def LaplaceRepresentationStatement (p : ℝ) : Prop :=
   0 < p → ∀ φ W Υ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
     ∃ a : ℝ, 0 < a ∧ ∃ ρ : ℂ → ℂ,
       IsPhaseMap p W Υ ρ (phaseDomain p W) ∧ LaplaceRepresentation p a ρ
@@ -275,6 +335,11 @@ def LaplaceRepresentationStatement (p : ℝ) : Prop :=
 the continued phase map, since `IsPhaseMap` only covers points of `ℍ`. -/
 def PhaseRealOnRay (ρ : ℂ → ℂ) (a : ℝ) : Prop :=
   ∀ x : ℝ, a < x → (ρ (x : ℂ)).im = 0
+
+/-- A Laplace representation with a real kernel forces `ϱ` to be real on `(a, ∞)`. -/
+theorem LaplaceRepresentation.phaseRealOnRay {p a : ℝ} {ρ : ℂ → ℂ}
+    (h : LaplaceRepresentation p a ρ) : PhaseRealOnRay ρ a := by
+  ...
 
 /-- `ϱ_p(τ_n) = n` for all large `n` (abstract of the paper, §6): `(τ_n, τ_{n+1})` and
 `(n, n + 1)` have the same image arc under `Ψ_p` and `Υ_p`. A property of the continued phase
@@ -289,7 +354,7 @@ is real on `(a, ∞)` (`PhaseRealOnRay`) and interpolates the zeros, `ϱ_p(τ_n)
 def PhaseContinuationStatement (p : ℝ) : Prop :=
   0 < p → ∀ (φ W Υ : ℂ → ℂ) (τ : ℕ → ℝ), IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     ZeroEnumeration φ τ → IsNormalizedPrimitive p φ W → CorrectionLimit p φ →
-    ConformalImage p W → (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ConformalImage p W → ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
     ∃ a : ℝ, 0 < a ∧ ∃ ρ : ℂ → ℂ,
       IsPhaseMap p W Υ ρ (phaseDomain p W) ∧
@@ -305,27 +370,35 @@ exactly at every point `iy` of `Ω_p`, because `Υ_p` maps the line `Re w = 1/2 
 into the line `Im w = π/2`, which contains `Ψ_p(iℝ₊)`. -/
 def PhaseAxisResonantStatement (p : ℝ) : Prop :=
   0 < p → (∃ N : ℕ, 2 / p = N) → ∀ W Υ ρ : ℂ → ℂ,
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → IsPhaseMap p W Υ ρ (phaseDomain p W) →
     ∀ y : ℝ, 0 < y → (y : ℂ) * I ∈ phaseDomain p W → (ρ (y * I)).re = 1 / 2 - 1 / p
 
-/-- Laplace representation with an entire density of exponential type at most `a`: the form
-of Lemma 6.5 when `K ≡ 0` (used for the last assertion of Theorem 1.3). -/
+/-- Laplace representation with an entire, even density of exponential type at most `a`, real
+on the real axis: the form of Lemma 6.5 when `K ≡ 0` (used for the last assertion of
+Theorem 1.3). -/
 def LaplaceEntire (p a : ℝ) (ρ : ℂ → ℂ) : Prop :=
   ∃ B : ℂ → ℂ, Differentiable ℂ B ∧ (∀ ξ, B (-ξ) = B ξ) ∧
+    (∀ ξ, B (starRingEnd ℂ ξ) = starRingEnd ℂ (B ξ)) ∧
     (∀ ε > 0, ∃ C : ℝ, ∀ ξ : ℂ, ‖B ξ‖ ≤ C * Real.exp ((a + ε) * ‖ξ‖)) ∧
     ∀ z : ℂ, a < z.re →
       ρ z = z + 1 / 2 - 1 / p + ∫ ξ in Ioi (0 : ℝ), Complex.exp (-z * ξ) * B ξ
 
+/-- An entire Laplace density gives the interface `LaplaceRepresentation`, with the same
+kernel. -/
+theorem LaplaceEntire.laplaceRepresentation {p a : ℝ} {ρ : ℂ → ℂ} (ha : 0 ≤ a)
+    (h : LaplaceEntire p a ρ) : LaplaceRepresentation p a ρ := by
+  ...
+
 /-- Lemma 6.5 in the resonant case `2/p ∈ ℤ`: the density `B` can be taken entire of
-exponential type at most `a`. -/
+exponential type at most `a` (and then `LaplaceEntire.laplaceRepresentation` gives the interface
+`LaplaceRepresentation` with the same kernel). -/
 def LaplaceRepresentationResonantStatement (p : ℝ) : Prop :=
   0 < p → (∃ N : ℕ, 2 / p = N) → ∀ φ W Υ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
-    ∃ a : ℝ, 0 < a ∧ ∃ ρ : ℂ → ℂ, IsPhaseMap p W Υ ρ (phaseDomain p W) ∧
-      LaplaceRepresentation p a ρ ∧ LaplaceEntire p a ρ
+    ∃ a : ℝ, 0 < a ∧ ∃ ρ : ℂ → ℂ, IsPhaseMap p W Υ ρ (phaseDomain p W) ∧ LaplaceEntire p a ρ
 ```
 
 **Sanity check, `p = 2`.**
@@ -340,17 +413,19 @@ All hypotheses of the statements are satisfiable there.
 ## 3. Dependencies
 
 - **Interfaces:** `IsPhaseMap`, `PeriodicImage`, `ConformalImage`, `CorrectionLimit`,
-  `LaplaceRepresentation`.
+  `LaplaceRepresentation`, `ImagAxisPhaseStatement` (eq. (4.4)).
 - **Objects:** `shiftedMap`, `IsNormalizedPrimitive`, `IsPeriodicPrimitive`,
   `periodicDomain`, `imageDomain`.
-- **`ImageDomain` (group C, imported):** `mem_periodicDomain_of_re_pos`.
+- **`ImageDomain` (group C, imported):** `mem_periodicDomain_of_re_pos`, `isOpen_periodicDomain`.
 - **`PeriodicMap` (same group):**
   - P12 quasi-periodicity, P13 the vertical lines, P14 monotonicity and P15 the expansion at
     `i∞` (for Lemma 6.4 and the resonant case);
   - P16 boundary arcs (for the real-axis behaviour of `ϱ_p`).
 - **Other groups (as hypotheses):**
-  - `Im Ψ_p(iy) = π/2`: eq. (4.4), Group C `Uniqueness`; Group E calls it
-    `ImagAxisPhaseStatement`.
+  - `Im Ψ_p(iy) = π/2`: eq. (4.4), the interface `ImagAxisPhaseStatement`, supplied by
+    `imagAxisPhase_of_even` (Group C, `Uniqueness`, proved from the evenness of `|φ_p|`).
+  - The point `a_p`: `TipPreimageStatement`, from Group C's `BoundaryArcStatement`
+    (`n = 0`, `θ = π/2`).
   - Evenness of `φ_p`: Theorem 1.1 with Group A's `UniqueExtremal.even`.
   - `Im G_p > 0`: Group B `im_cauchyG_pos`.
   - `𝓜_p > 0`: Group A/B.
@@ -378,6 +453,13 @@ periodic primitive, and `ρ` a phase map on `Ω_p = phaseDomain p W`.
 **Q1. `isPhaseMap_phaseMap`** — **proved**, with `Function.invFunOn_mem` and
 `Function.invFunOn_eq`. `Ψ z ∈ Σ_p = Υ '' ℍ`.
 
+**Q1'. `PhaseMapHolomorphicStatement`** *(formalizable now)*. Openness is `isOpen_phaseDomain`
+(**proved**: `ContinuousOn.isOpen_inter_preimage`). For holomorphy, `Υ` is holomorphic and
+injective on `ℍ` with `Υ' = pℓ_p/H_p ≠ 0`, so it is an open map
+(`AnalyticOnNhd.is_constant_or_isOpen`) with a holomorphic local inverse
+(`HasStrictDerivAt.to_localInverse`); on `Ω_p`, `ρ` coincides with `Υ⁻¹ ∘ Ψ` because `Υ` is
+injective on `ℍ` and `ρ(Ω_p) ⊆ ℍ`.
+
 **Q2. The right half-plane lies in `Σ_p`** — **proved** (`mem_periodicDomain_of_re_pos` in
 `ImageDomain`). A pocket point has `Re w ≤ log sin(·) ≤ 0`.
 
@@ -388,6 +470,11 @@ periodic primitive, and `ρ` a phase map on `Ω_p = phaseDomain p W`.
 3. `Ψ(z) ∈ Δ_p` (`ConformalImage`) excludes `S_n^+` for `n ∈ ℕ`.
 4. For `n < 0`, `S_n^+` needs `Im w > π(p|n| - 1) ≥ π(p - 1) ≥ π/2`, which is impossible.
 5. Hence `Ψ(z) ∈ Σ_p`.
+
+**Q4'. `TipPreimageStatement`** *(formalizable now given `BoundaryArcStatement`)*. Group C's
+`BoundaryArcStatement` attains every arc point of `S_0^+`: take `θ = π/2 ∈ arcRange p 0` and
+`arcPoint p 0 (π/2) = -iπ/2` (`arcPoint_pi_div_two` of `ImageDomain`); the point `x` it
+returns lies in `(τ_0, τ_1) = (0, τ_1)`, so `a = x > 0`.
 
 **Q4. Lemma 6.3** *(needs boundary correspondence)*.
 1. The segment `S = {it : -π/2 < t ≤ π/2}` lies in `Δ_p`. Pocket points have `Re < 0` except
@@ -517,8 +604,8 @@ Fix `a = a_p`. By Lemma 6.3, `{Re z > a, Im z > 0} ∪ {it : t > a} ⊂ Ω_p`.
    - `IsPhaseMap` holds by Q1.
    - For `Re z > a`: if `Im z > 0` then `z ∈ Ω_p` and `phaseMap = ρ'` (Q7); otherwise
      `ρ̃ = ρ'` by definition. Hence `LaplaceRepresentation p a ρ̃`.
-2. Reality on `(a, ∞)`: the Laplace integral of a real kernel at real `x` is real
-   (`integral_ofReal`).
+2. Reality on `(a, ∞)`: the Laplace integral of a real kernel at real `x` is real; this is the
+   proved `LaplaceRepresentation.phaseRealOnRay`.
 3. `ρ̃(τ_n) = n`: continuity of `ρ'` at `τ_n` and Q6(a).
 
 **Q9. Resonant case** *(formalizable now given P12–P14)*.
@@ -527,13 +614,32 @@ Fix `a = a_p`. By Lemma 6.3, `{Re z > a, Im z > 0} ∪ {it : t > a} ⊂ Ω_p`.
 3. `Im Υ(ρ(iy)) = Im Ψ(iy) = π/2` and P14 (strict monotonicity in `x`) give
    `Re ρ(iy) = 1/2 - 1/p`.
 4. Hence `ω ≡ 0`, `K ≡ 0` and `B = oddBorel c` is entire of exponential type `≤ a`
-   (`OddBorelStatement`).
+   (`OddBorelStatement`), even, and real on `ℝ` (real coefficients `c_k`), which is
+   `LaplaceEntire p a ρ`. `LaplaceEntire.laplaceRepresentation` (**proved**) then gives the
+   interface with the same kernel.
+
+**Q10. `PhaseQuadrantAsymptoticStatement`** *(gap of the source; conditional on Q6)*. On
+`{Re z ≥ 0, Im z > 0, |z| > a_p}` (inside `Ω_p` by Lemma 6.3) use (6.5) in the form valid up to
+the imaginary axis, `ϱ_p = z + 1/2 - 1/p + K + R`:
+1. `R = Σ c_k z^{-2k-1}` is `O(1/|z|)` with `R' = O(1/|z|²)` for `|z| ≥ R₀ > a_p` (Q6(f)).
+2. `K(z) = (1/π) ∫_{|t|>a_p} ω(t)/(z - it) dt` is a Cauchy integral along the imaginary axis.
+   Its density `ω` is real-analytic on `(a_p, ∞)` (since `it ∈ Ω_p` and `ϱ_p` is holomorphic
+   there) and `O(e^{-(2-ε)πt})` (Lemma 6.4). Split `ω = ω χ_{|t - y| < 1} + ω χ_{|t - y| ≥ 1}`
+   for `z = x + iy`: the far part is `O(1/|z|)` with derivative `O(1/|z|²)`; the near part has
+   boundary values `ω(y) + PV` (Plemelj) bounded by `C sup_{|t-y|<2} (|ω| + |ω'|)`, which is
+   exponentially small in `y`. Both bounds are uniform up to `x = 0⁺`.
+3. Hence `|ϱ_p - z - 1/2 + 1/p| ≤ C/|z|` and `|ϱ_p' - 1| ≤ C/|z|` there. In particular
+   `Im ϱ_p(iy) = y + O(1/y)`, the input of the contour bound of §8 (`Positivity`, §4.4).
+Missing theory: boundary behaviour of Cauchy integrals (Plemelj–Privalov) on a line, as in
+Q6(d).
 
 ## 5. Implementation plan
 
 | Theorem | Status | Difficulty |
 | --- | --- | --- |
-| `isPhaseMap_phaseMap`, `laplaceCosineStatement` | **proved** | — |
+| `isPhaseMap_phaseMap`, `laplaceCosineStatement`, `isOpen_phaseDomain`, `LaplaceRepresentation.phaseRealOnRay`, `LaplaceEntire.laplaceRepresentation` | **proved** | — |
+| `PhaseMapHolomorphicStatement` (Q1') | now | medium (inverse function theorem) |
+| `TipPreimageStatement` (Q4') | now, given `BoundaryArcStatement` | easy |
 | `PhaseDomainThreeHalvesStatement` (Q3) | now | easy–medium |
 | `PhaseDistortionStatement` (Q5) | now, given `PeriodicMap` P12–P15 | medium |
 | `PhaseAxisResonantStatement` (Q9) | now, given P12–P14 | easy |
@@ -541,7 +647,8 @@ Fix `a = a_p`. By Lemma 6.3, `{Re z > a, Im z > 0} ∪ {it : t > a} ⊂ Ω_p`.
 | `PhaseDomainQuadrantStatement` (Q4) | conditional (boundary correspondence for `Ψ_p`) | hard |
 | `PhaseRealBoundaryStatement` (Q6(a)) | conditional (boundary correspondence for `Υ_p⁻¹`, `PeriodicBoundaryArcStatement`, Lemma 3.5) | hard |
 | `PhaseSplittingStatement` (Q6) | conditional (Schwarz reflection ×2, boundary correspondence, Laurent) | hard |
-| `LaplaceRepresentationStatement`, `PhaseContinuationStatement`, `LaplaceRepresentationResonantStatement` (Q8) | conditional on the above | easy given them |
+| `LaplaceRepresentationStatement`, `PhaseContinuationStatement`, `LaplaceRepresentationResonantStatement` (Q8) | conditional on the above and `TipPreimageStatement` | easy given them |
+| `PhaseQuadrantAsymptoticStatement` (Q10) | conditional (gap of the source; Cauchy integrals up to the contour) | hard |
 
 Planned signatures of the conditional theorems:
 
@@ -550,12 +657,22 @@ theorem phaseSplitting (hS : SchwarzReflectionInput) (hQ : ∀ p, PhaseDomainQua
     (hB : ∀ p, PhaseRealBoundaryStatement p) (p : ℝ) : PhaseSplittingStatement p
 theorem laplaceRepresentation (hS : SchwarzReflectionInput)
     (hQ : ∀ p, PhaseDomainQuadrantStatement p) (hB : ∀ p, PhaseRealBoundaryStatement p)
-    (p : ℝ) : LaplaceRepresentationStatement p
+    (hT : ∀ p, TipPreimageStatement p) (p : ℝ) : LaplaceRepresentationStatement p
+theorem phaseContinuation (hS : SchwarzReflectionInput)
+    (hQ : ∀ p, PhaseDomainQuadrantStatement p) (hB : ∀ p, PhaseRealBoundaryStatement p)
+    (hT : ∀ p, TipPreimageStatement p) (p : ℝ) : PhaseContinuationStatement p
+theorem laplaceRepresentationResonant (hS : SchwarzReflectionInput)
+    (hQ : ∀ p, PhaseDomainQuadrantStatement p) (hB : ∀ p, PhaseRealBoundaryStatement p)
+    (hT : ∀ p, TipPreimageStatement p) (hR : ∀ p, PhaseAxisResonantStatement p) (p : ℝ) :
+    LaplaceRepresentationResonantStatement p
 ```
 
-Together with the existence of `a_p` (from the boundary curves of Group B's `PowerIdentity`)
-and the `PeriodicMap` statements, these discharge `PhaseContinuationStatement`. Q4.3 and Q6(a)
-are the only places where boundary correspondence enters.
+`LaplaceRepresentationStatement` and `PhaseContinuationStatement` cannot be proved without the
+existence of `a_p`, hence the hypothesis `TipPreimageStatement` (review D, R6). With the
+`PeriodicMap` statements these discharge `PhaseContinuationStatement`. Q4.3 and Q6(a) are the
+only places where boundary correspondence enters. Also missing from Mathlib (noted in §3): the
+boundary limits of the Poisson integral on a line (Q6(d)) and the Laurent/Fourier coefficient
+machinery (Q6(f)).
 
 ## 6. Source issues
 
@@ -595,13 +712,19 @@ are the only places where boundary correspondence enters.
 8. **Sign error** (tex 1011): `Re(ϱ_p(iy) + 1/2 - 1/p - K(iy)) = 0` should be
    `Re(ϱ_p(iy) - 1/2 + 1/p - K(iy)) = 0`. "`ϱ_p - K` extends … by Schwarz reflection" should
    be `ϱ_p - z - 1/2 + 1/p - K`, the function with vanishing real part on `iℝ`.
-9. **Error / unjustified** (tex 1012), "`R ≡ 0` when `p ≥ 3/2`".
-   - With `K` cut off at `|t| > a_p`, `R` contains the contribution of `|t| < a_p`.
-   - Even with cut-off `0`, `K` has a logarithmic singularity at `0` when
-     `ω(0) = 1/p - 1/2 ≠ 0`.
-   - It is not used later; delete it.
+9. **Clarification** (tex 1012), "`R ≡ 0` when `p ≥ 3/2`" (corrected after review D, R13). As
+   written (`K` cut off at `|t| > a_p`), `R ≡ 0` fails for `p ≥ 3/2`, `p ≠ 2`: it would force
+   `Re ϱ_p(iy) = 1/2 - 1/p` on `(0, a_p)`, whereas `ϱ_p(iy) → 0` as `y → 0⁺`. The intended
+   statement holds with cutoff `0`, which is allowed for `p ≥ 3/2` because the whole quadrant
+   lies in `Ω_p`. The even extension of `ω` is then continuous and Hölder at `0`
+   (`ω(0) = 1/p - 1/2`, since `ϱ_p(iy) → 0`), so `K₀` is bounded near `0` (a Cauchy integral has
+   logarithmic singularities only where its density jumps). `R₀` is then entire, `o(|z|)`, real
+   on `ℝ` and imaginary on `iℝ`, hence `0`. Suggested text: "when `p ≥ 3/2` we may take
+   `a_p = 0` in the definition of `ω` and `K`, and then `R ≡ 0`". Not used later; no Lean
+   statement asserts `R ≡ 0`.
    "`K ≡ 0` when `2/p ∈ ℤ`" is true but deserves its one-line proof (Q9), since Theorem 1.3
-   uses it (tex 1160).
+   uses it (tex 1160); that proof uses (8.1) and `Im Υ_p(1/2 + iy) = -π/2`, which are proved
+   in §6.1 but displayed only in §8.
 10. **Gap** (tex 1014). The proof of `R = o(|z|)` is sketchy: "maps the half-plane `Re z > a_p`
     into another half-plane"; "Hurwitz" should be "Herglotz". A rigorous replacement is
     Q6(f): positivity of `Im ϱ_p` plus Laurent coefficient bounds (`|sin nθ| ≤ n sin θ`) give
@@ -624,9 +747,9 @@ are the only places where boundary correspondence enters.
       `e^{(a_p+ε)|Re ξ|}`.
     - (6.7) holds for the analytic continuation of `ϱ_p`; `ϱ_p` itself is defined on
       `Ω_p ⊂ ℍ`.
-16. **Downstream note** (tex 1311, §8): `|J_p(z)| ≤ C e^{-π Im z}` in the closed first quadrant
-    "by Lemma 6.5" goes beyond `Re z > a_p`. The strip `0 ≤ Re z ≤ a_p` needs a separate
-    argument (Group E).
+16. **Gap, downstream** (tex 1311, §8): `|J_p(z)| ≤ C e^{-π Im z}` in the closed first quadrant
+    "by Lemma 6.5" goes beyond `Re z > a_p`. The strip `0 ≤ Re z ≤ a_p` needs the uniform
+    asymptotics `PhaseQuadrantAsymptoticStatement` (Q10), which the source does not state.
 17. **Interface remark**: `LaplaceRepresentation p a ρ` constrains `ρ` on all of `Re z > a`,
     including `Im z ≤ 0`, while `IsPhaseMap` constrains `ρ` only on `Ω ⊂ ℍ`. So
     `∀ ρ, IsPhaseMap … ρ Ω → LaplaceRepresentation p a ρ` is false (take `ρ = invFunOn …`).

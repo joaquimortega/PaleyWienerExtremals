@@ -26,7 +26,8 @@ This file formalizes §8 of the paper and formula (1.7) of the introduction: for
 * `ContourKernelStatement p`: **a gap in §8, not proved correctly in the source** (notebook
   entry E1): the continued phase map gives a kernel `jFun p ρ` with `IsContourKernel`. It is
   to be proved in the implementation phase along the plan in `blueprint/modules/Positivity.md`
-  (§4.4), from the asymptotics of `PhaseMap` and the behaviour of `H_p` at `0`.
+  (§4.4), from the asymptotics of `PhaseMap` (`PhaseQuadrantAsymptoticStatement`) and the
+  behaviour of `H_p` at `0`.
 * `coshTransform K ξ = 2 ∫₀^∞ K(y) cosh(ξy) dy`.
 
 Proved here: the identity (8.2) `Re(e^{iw}/sin w) = sin 2u / (cosh 2v - cos 2u)` and its
@@ -81,8 +82,9 @@ analytic in the closed right half-plane with `|J_p(z)| ≤ C e^{-π Im z}`, whic
 and insufficient at `∞`. `ρ` is existential because `jFun p ρ` must be continuous up to the
 edges of the quadrant, where only the analytic continuation of `ϱ_p` is meaningful. Proof plan
 in `blueprint/modules/Positivity.md`, §4.4: holomorphy across `(0, ∞)` by Schwarz reflection,
-`Im J_p = φ_p` from the real amplitude identity, `|ϱ_p(z)| ≍ |z|^{1/(p-1)}` near `0` and
-uniform asymptotics of `ϱ_p` from (6.5) near the imaginary axis. -/
+`Im J_p = φ_p` from the real amplitude identity, `|ϱ_p(z)| ≍ |z|^{1/(p-1)}` near `0` and the
+uniform asymptotics of `ϱ_p` up to the imaginary axis (`PhaseQuadrantAsymptoticStatement` of
+`PhaseMap`, itself a gap of the source). -/
 def ContourKernelStatement (p : ℝ) : Prop :=
   2 < p → ∀ φ W Υ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →

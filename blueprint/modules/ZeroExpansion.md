@@ -1,7 +1,8 @@
 # Module `ZeroExpansion`: the zero expansion and its domain of convergence
 
 Lean file: `PWExtremals/ZeroExpansion.lean` (imports `PWExtremals.Interfaces` and
-`PWExtremals.PhaseMap`, the latter for `PhaseRealOnRay` and `PhaseInterpolation`).
+`PWExtremals.PhaseMap`, the latter for `PhaseInterpolation`, `PeriodicBoundaryArcStatement` and,
+through it, the pocket geometry of `ImageDomain`).
 
 ## 1. Source
 
@@ -92,8 +93,10 @@ The Herglotz–Nevanlinna representation is the shared external input
 `HerglotzRepresentationInput` (`PWExtremals/Inputs.lean`); the local copy
 `NevanlinnaRepresentationInput`, with the same body, was removed at the consolidation.
 `HasBoundaryCorrespondence` is now defined in `Interfaces` (moved from this module after
-review F, RC1; supplier for `Ψ_p`: `ShiftedMapBoundaryCorrespondenceStatement` in
-`ConformalImage`). It is listed below for reference.
+review F, RC1; suppliers: `ShiftedMapBoundaryCorrespondenceStatement` in `ConformalImage` for
+`Ψ_p`, `PeriodicBoundaryCorrespondenceStatement` in `PeriodicMap` for `Υ_p`). It is listed below
+for reference. The Stieltjes inversion formula is the shared input `StieltjesInversionInput`
+(`Inputs`, added after review F, RC4).
 
 ```lean
 def HasBoundaryCorrespondence (F : ℂ → ℂ) : Prop :=
@@ -109,7 +112,8 @@ def IntegerCaseHerglotzStatement (p : ℝ) : Prop :=
     IsNormalizedPrimitive p φ W → ConformalImage p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → periodicDomain p ⊆ imageDomain p →
     HasBoundaryCorrespondence (shiftedMap p W) → HasBoundaryCorrespondence Υ →
-    HerglotzRepresentationInput →
+    PeriodicBoundaryArcStatement p → HerglotzRepresentationInput → SchwarzReflectionInput →
+    StieltjesInversionInput →
     ∃ m : ℝ → ℝ, HerglotzZeroData p τ m
 
 def EndpointIntegrabilityStatement (p : ℝ) : Prop :=
@@ -119,10 +123,16 @@ def EndpointIntegrabilityStatement (p : ℝ) : Prop :=
         (Ioo (-herglotzHalfWidth p) (herglotzHalfWidth p))
 ```
 
-The hypothesis list of `IntegerCaseHerglotzStatement` is **open**. Its proof (§4.2) also uses
-Schwarz reflection, the Stieltjes inversion formula and the boundary behaviour of `Υ_p` on
-`ℝ` (the analogue for `Υ_p` of Group C's `BoundaryArcStatement`, which `PeriodicMap` could
-supply). These are not yet listed, and the statement is expected to remain a derived input.
+`IntegerCaseHerglotzStatement` is a derived statement, not a literature input, and the integer
+case of Theorem 1.4 is conditional on it (recorded in the ledger). After review F (RC4) its type
+lists Schwarz reflection (`SchwarzReflectionInput`), the Stieltjes inversion formula
+(`StieltjesInversionInput`) and the boundary arcs of `Υ_p` (`PeriodicBoundaryArcStatement` of
+`PeriodicMap`), besides the Herglotz representation and both boundary correspondences. The
+hypothesis list is still **open**: two ingredients of §4.2 are not hypotheses yet,
+- the boundary identity `μ_p(s_n) = τ_n` for **every** `n ≥ 1` (§4.2, step 7: corners for
+  `p < 1`, prime ends at `u = -∞` for `p = 1`; `PhaseInterpolation` gives `ϱ_p(τ_n) = n` only for
+  large `n`, and no statement gives the limit of `Υ_p` at an integer), and
+- the normalization `μ_p(z) - z → 0` (§4.2, step 6; from Lemma 6.5 or from the oddness of step 5).
 
 Real-variable statements, both formalizable now:
 
@@ -145,7 +155,10 @@ def HerglotzRadiusStatement : Prop :=
 
 The predicates `PhaseInterpolation ρ τ` (`ϱ_p(τ_n) = n` for large `n`) and `PhaseRealOnRay ρ a`
 (`ϱ_p` real on `(a, ∞)`) moved to `PhaseMap` at the consolidation, where
-`PhaseContinuationStatement` supplies them; they keep their names and bodies.
+`PhaseContinuationStatement` supplies them; they keep their names and bodies. After review F
+(RC14) the statements below no longer take `PhaseRealOnRay ρ a`: it follows from the reality of
+the kernel in `LaplaceRepresentation p a ρ` (`LaplaceRepresentation.phaseRealOnRay`, proved in
+`PhaseMap`).
 
 ```lean
 def NotAnalyticAtInfinity (p a : ℝ) (ρ : ℂ → ℂ) : Prop :=
@@ -157,22 +170,21 @@ def NotAnalyticAtInfinity (p a : ℝ) (ρ : ℂ → ℂ) : Prop :=
 ```lean
 def LaplaceExpansionStatement : Prop :=
   ∀ p a : ℝ, ∀ ρ : ℂ → ℂ, ∀ τ : ℕ → ℝ, 0 < p → LaplaceRepresentation p a ρ →
-    PhaseRealOnRay ρ a → PhaseInterpolation ρ τ → Tendsto τ atTop atTop →
-      ∃ c : ℕ → ℝ, HasZeroExpansion p τ c
+    PhaseInterpolation ρ τ → Tendsto τ atTop atTop → ∃ c : ℕ → ℝ, HasZeroExpansion p τ c
 
 def LaplaceRadiusStatement : Prop :=
   ∀ p a : ℝ, ∀ ρ : ℂ → ℂ, ∀ τ : ℕ → ℝ, 0 < p → LaplaceRepresentation p a ρ →
-    PhaseRealOnRay ρ a → PhaseInterpolation ρ τ → Tendsto τ atTop atTop →
+    PhaseInterpolation ρ τ → Tendsto τ atTop atTop →
     NotAnalyticAtInfinity p a ρ → ∀ c : ℕ → ℝ, HasZeroExpansion p τ c →
       ∀ r : ℝ, 0 < r → ¬ Summable (fun j : ℕ ↦ |c j| * r ^ (2 * j + 1))
 
 def PhaseNotAnalyticStatement (p : ℝ) : Prop :=
   ∀ (φ W Υ ρ : ℂ → ℂ) (Ω : Set ℂ) (a : ℝ), 0 < p → (∀ N : ℕ, 2 / p ≠ N) →
     IsExtremal p φ → IsNormalizedPrimitive p φ W → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → IsPhaseMap p W Υ ρ Ω →
     {z : ℂ | 0 ≤ z.re ∧ 0 < z.im ∧ a < ‖z‖} ⊆ Ω →
-    LaplaceRepresentation p a ρ → PhaseRealOnRay ρ a → NotAnalyticAtInfinity p a ρ
+    LaplaceRepresentation p a ρ → NotAnalyticAtInfinity p a ρ
 ```
 
 ### Proved in the scaffold (namespace `PWExtremals.ZeroExpansion`)
@@ -202,11 +214,10 @@ theorem herglotzCoeff_pos {c : ℝ} (hc : 0 < c) {m : ℝ → ℝ} (hm : Continu
   ...
 ```
 
-```lean
-theorem neg_pi_div_two_mul_I_notMem_periodicDomain (p : ℝ) :
-    -((Real.pi / 2 : ℝ) : ℂ) * I ∉ periodicDomain p := by
-  ...
+The former helper `neg_pi_div_two_mul_I_notMem_periodicDomain` was removed (review C, R1): the
+tip `-iπ/2` of `S_0^+` is `tip_mem_pocketPlus p 0` of `ImageDomain`, used inline.
 
+```lean
 theorem exists_int_of_periodicDomain_symm {p : ℝ} (hp : p ≠ 0)
     (h : ∀ w ∈ periodicDomain p, (starRingEnd ℂ w + (Real.pi : ℂ) * I) ∈ periodicDomain p) :
     ∃ n : ℤ, 2 / p = n := by
@@ -219,14 +230,14 @@ theorem exists_int_of_periodicDomain_symm {p : ℝ} (hp : p ≠ 0)
 | --- | --- |
 | `hasZeroExpansion_unique` (proved) | none |
 | `herglotzCoeff_pos` (proved) | none |
-| `exists_int_of_periodicDomain_symm` (proved) | `periodicDomain`, `pocketPlus` (Objects) |
+| `exists_int_of_periodicDomain_symm` (proved) | `periodicDomain`, `pocketPlus` (Objects), `tip_mem_pocketPlus`, `mem_periodicDomain` (`ImageDomain`) |
 | `HerglotzExpansionStatement` | none (finite geometric sums) |
 | `HerglotzRadiusStatement` | none (moments, monotone convergence) |
-| `IntegerCaseHerglotzStatement` | in its type: `ConformalImage` (Group C, Theorem 3.6), `PeriodicImage` (Group D), `Σ_p ⊆ Δ_p` (Group C, `periodicDomain_subset_imageDomain_iff`), `HasBoundaryCorrespondence` for `Ψ_p` and `Υ_p` (Carathéodory-type, Groups C–D), `HerglotzRepresentationInput` (shared external input, `Inputs`, [Teschl, Thm 3.20]). Not in its type: Schwarz reflection, Stieltjes inversion, boundary arcs of `Υ_p` |
+| `IntegerCaseHerglotzStatement` | in its type: `ConformalImage` (Group C, Theorem 3.6), `PeriodicImage` (Group D), `Σ_p ⊆ Δ_p` (Group C, `periodicDomain_subset_imageDomain_iff`), `HasBoundaryCorrespondence` for `Ψ_p` and `Υ_p` (Carathéodory-type; `ShiftedMapBoundaryCorrespondenceStatement`, `PeriodicBoundaryCorrespondenceStatement`, both planned), `PeriodicBoundaryArcStatement` (Group D), the shared external inputs `HerglotzRepresentationInput` ([Teschl, 2nd ed., Thm 3.20]), `SchwarzReflectionInput` and `StieltjesInversionInput`. Not in its type (list open): the boundary identity `μ_p(s_n) = τ_n` for every `n ≥ 1` and the normalization `μ_p(z) - z → 0` |
 | `EndpointIntegrabilityStatement` | local expansions of `H_p` near `0` (Lemma 3.2 analogue for `H_p`, Group B/D) and the boundary regularity of `Ψ_p⁻¹` on the smooth arc `∂S_0^+` |
-| `LaplaceExpansionStatement` | `LaplaceRepresentation` (interface, Group D; with a real kernel `B` since the consolidation), `PhaseRealOnRay`, `PhaseInterpolation` (defined in `PhaseMap`, imported); all three, together with the quadrant inclusion, are supplied by `PhaseContinuationStatement` in `PhaseMap` (Group D), in the same format |
+| `LaplaceExpansionStatement` | `LaplaceRepresentation` (interface, Group D; with a real kernel `B`, which gives `PhaseRealOnRay` by `LaplaceRepresentation.phaseRealOnRay`), `PhaseInterpolation` (defined in `PhaseMap`, imported); both, together with the quadrant inclusion, are supplied by `PhaseContinuationStatement` in `PhaseMap` (Group D), in the same format; `Tendsto τ atTop atTop` by `ZeroEnumeration.tendsto_atTop` (`SimpleZeros`) |
 | `LaplaceRadiusStatement` | the same, `NotAnalyticAtInfinity`, `hasZeroExpansion_unique` |
-| `PhaseNotAnalyticStatement` | `IsNormalizedPrimitive`, `ConformalImage`, `IsPeriodicPrimitive`, `PeriodicImage`, `IsPhaseMap`, `LaplaceRepresentation` (interfaces), `Im Ψ_p(iy) = π/2` (hypothesis, the same as in Group D's statements; it follows from `UniqueExtremal` and `PowerIdentity`), `exists_int_of_periodicDomain_symm` |
+| `PhaseNotAnalyticStatement` | `IsNormalizedPrimitive`, `ConformalImage`, `IsPeriodicPrimitive`, `PeriodicImage`, `IsPhaseMap`, `LaplaceRepresentation`, `ImagAxisPhaseStatement` (interfaces; the last is (4.4), supplied by `imagAxisPhase_of_even` of `Uniqueness`), `exists_int_of_periodicDomain_symm` |
 | `ZeroExpansionStatement` | all of the above: integer case from `IntegerCaseHerglotzStatement`, `EndpointIntegrabilityStatement`, `HerglotzExpansionStatement`, `HerglotzRadiusStatement`; non-integer case from `LaplaceExpansionStatement`, `LaplaceRadiusStatement`, `PhaseNotAnalyticStatement`; uniqueness from `hasZeroExpansion_unique` |
 
 The pre-consolidation README listed `ImageDomain` (`Σ_p ⊆ Δ_p ↔ 2/p ∈ ℤ`) as a dependency (it
@@ -274,9 +285,11 @@ Let `2/p = N ≥ 2` and `c = (N - 1)/2`.
    symmetric about `v = π/2` exactly when `2/p ∈ ℤ`. So `m` is even.
 6. *Herglotz.* `μ_p` is a Herglotz function, analytic across `ℝ ∖ [-c, c]`, with
    `μ_p(z) = z + O(1/z)` at `∞` (from Lemma 6.5: `ϱ_p(w) = w - c + O(1/w)` and
-   `μ_p(z) = ϱ_p⁻¹(z - c)`). By [Teschl, Thm 3.20] and the Stieltjes inversion formula,
-   `μ_p(z) = z + b + π⁻¹ ∫_{-c}^{c} m(x)/(x - z) dx`, and oddness gives `b = 0`. *External input
-   (Herglotz representation; not in Mathlib).*
+   `μ_p(z) = ϱ_p⁻¹(z - c)`). By [Teschl, Thm 3.20] (`HerglotzRepresentationInput`) and the
+   Stieltjes inversion formula (`StieltjesInversionInput`; no point masses at `±c` because `m`
+   is continuous there), `μ_p(z) = z + b + π⁻¹ ∫_{-c}^{c} m(x)/(x - z) dx`, and `b = 0` because
+   `μ_p(z) - z → 0` (either from Lemma 6.5 or from the oddness of step 5; `μ_p(z)/z → 1` alone
+   does not suffice). *External inputs (not in Mathlib).*
 7. `μ_p(s_n) = τ_n`. `Υ_p(n)` is the corner between `S_{n-1}^+` and `S_n^+` (`p < 1`), the tip
    at `u = -∞` (`p = 1`), or a channel end (`p > 1`, not relevant here since `p ≤ 1`).
    `Ψ_p(τ_n)` is the same boundary point, so `μ_p(n + c) = τ_n` by the boundary correspondence
@@ -296,7 +309,7 @@ moments vanish because `m` is even (`intervalIntegral.integral_comp_neg`), so
 of absolute value at most `π⁻¹ ‖m‖_∞ 2c^{2N+3} / (s^{2N+2}(s - c)) = O(s_n^{-2N-3}) = O(n^{-2N-3})`.
 At `p = 2` (`c = 0`) every integral is `0`.
 
-Mathlib: `intervalIntegral.integral_finset_sum`, `intervalIntegral.integral_comp_neg`,
+Mathlib: `intervalIntegral.integral_finsetSum`, `intervalIntegral.integral_comp_neg`,
 `intervalIntegral.norm_integral_le_of_norm_le_const`, `ContinuousOn.intervalIntegrable`,
 `IsCompact.exists_bound_of_continuousOn`. *Difficulty: medium.*
 
@@ -337,9 +350,10 @@ Mathlib: `intervalIntegral.integral_finset_sum`, `intervalIntegral.integral_comp
    Mathlib: `Complex.norm_deriv_le_of_forall_mem_sphere_norm_le` (iterate it, or use the
    `iteratedDeriv` Cauchy estimate if available), `taylor_mean_remainder_bound` (real part
    and imaginary part separately) or `Convex.norm_image_sub_le_of_norm_hasDerivWithin_le`,
-   and `Real.Gamma_nat_eq_factorial` with `integral_rpow_mul_exp_neg_mul_Ioi`. Check the
-   exact names; the Gamma integral lemma names have changed in recent Mathlib.
-2. `B` even gives `B^{(k)}(0) = 0` for odd `k`. `PhaseRealOnRay` gives `Im L(x) = 0` for
+   and `Real.Gamma_nat_eq_factorial` with `Real.integral_rpow_mul_exp_neg_mul_Ioi` (names
+   checked by review F).
+2. `B` even gives `B^{(k)}(0) = 0` for odd `k`. The reality of the kernel (the `conj` clause of
+   `LaplaceRepresentation`, i.e. `LaplaceRepresentation.phaseRealOnRay`) gives `Im L(x) = 0` for
    `x > a`, so the imaginary parts of all coefficients vanish (uniqueness as in 4.1, in the
    variable `x⁻¹`). Write `b_j = B^{(2j)}(0) ∈ ℝ`.
 3. At `x = τ_n` (`τ_n → ∞`), `PhaseInterpolation` gives
@@ -409,7 +423,7 @@ Suppose `R, ℓ` as in `NotAnalyticAtInfinity` exist, and let
 | `LaplaceExpansionStatement` | to prove (§4.5): Watson, then reversion | hard, about 500 lines |
 | `LaplaceRadiusStatement` | to prove (§4.6) | hard, about 300 lines |
 | `PhaseNotAnalyticStatement` | to prove (§4.7), conditional on the interfaces | hard, about 400 lines |
-| `IntegerCaseHerglotzStatement` | stays a derived input (Herglotz representation, Schwarz reflection, Carathéodory); hypothesis list open | out of reach |
+| `IntegerCaseHerglotzStatement` | stays a derived statement (Herglotz representation, Schwarz reflection, Stieltjes inversion, Carathéodory); hypothesis list open (`μ_p(s_n) = τ_n` for all `n`, `μ_p(z) - z → 0`); the integer case of Theorem 1.4 is conditional on it | out of reach |
 | `EndpointIntegrabilityStatement` | stays a gap statement unless the local boundary analysis is added | out of reach |
 | `ZeroExpansionStatement p` | conditional assembly theorem from the statements above, for `0 < p`; it needs the per-`φ` existence of `ρ, a, W, Υ, Ω` (Group D) and of `m` (integer case) as hypotheses | easy to medium, mostly logic plus `2p/(2-p) = 1/c` |
 

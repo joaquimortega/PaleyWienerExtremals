@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PWExtremals.MassDerivative
-public import PWExtremals.ZeroExpansion
+public import PWExtremals.ConformalImage
 
 /-!
 # Strict monotonicity of `p 𝓜_p` (§5.2–5.3, Lemma 5.3, Theorem 1.2)
@@ -27,8 +27,12 @@ The chain, with the sign corrections found while preparing this file (see the gu
   `(τ_n, τ_{n+1})` contribute positively to the left side of (5.6) (`IntervalPositivity`), so
   that limit is **positive** (the source says "negative"), which is exactly
   `EntropyPositivityStatement`.
-* `Monotonicity.monotonicity_of_massDerivative` (proved here): Lemma 5.1, `𝓜_p > 0` and the
-  positivity give Theorem 1.2.
+* `Monotonicity.monotonicity_of_massDerivative` (proved here): Lemma 5.1 and the positivity
+  give Theorem 1.2.
+
+The boundary values of `Q = π⁻¹ arg Ψ_p⁻¹` used in Lemma 5.3 (`ArgBoundaryValues`) are supplied by
+`ArgBoundaryValuesStatement`, from the boundary curves of `ConformalImage` and `PowerIdentity`
+and the boundary correspondence of `Ψ_p` (the interface `HasBoundaryCorrespondence`).
 -/
 
 @[expose] public noncomputable section
@@ -54,9 +58,11 @@ def MonotonicityStatement : Prop :=
     StrictMonoOn (fun p ↦ p * extremalValue p) (Ioi 0)
 
 /-- The inequality in (1.6), in the form of the right-hand side of (5.6):
-`∫ |φ_p|^p log |φ_p| + 𝓜_p / p > 0`. -/
+`∫ |φ_p|^p log |φ_p| + 𝓜_p / p > 0`, together with the integrability of `|φ_p|^p log |φ_p|`
+(so that the junk value of a non-integrable `logMoment` cannot make it trivial). -/
 def EntropyPositivityStatement (p : ℝ) : Prop :=
-  ∀ φ : ℂ → ℂ, IsExtremal p φ → 0 < logMoment p φ + extremalValue p / p
+  0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ →
+    Integrable (fun x : ℝ ↦ ‖φ x‖ ^ p * Real.log ‖φ x‖) ∧ 0 < logMoment p φ + extremalValue p / p
 
 /-! ### The Poisson integral (§5.2) -/
 
@@ -68,7 +74,8 @@ def IsVerticalBoundaryValue (F : ℂ → ℂ) (g : ℝ → ℂ) : Prop :=
 /-- The counting function `n_+(x) = #{n ≥ 1 : τ_n ≤ x}` of the positive zeros. -/
 def zeroCount (τ : ℕ → ℝ) (x : ℝ) : ℕ := Nat.card {n : ℕ // 1 ≤ n ∧ τ n ≤ x}
 
-/-- The weight `R²/(x² + R²) = R · Im (-1/(x - iR)) · π / π` of the Poisson kernel at `iR`. -/
+/-- The weight `R²/(x² + R²) = R · Im (1/(x - iR))`, i.e. `π R` times the Poisson kernel of `ℍ`
+at `iR`. -/
 def poissonWeight (R x : ℝ) : ℝ := R ^ 2 / (x ^ 2 + R ^ 2)
 
 /-- `F` belongs to the Hardy space `H²` of the upper half-plane. -/
@@ -84,9 +91,15 @@ def HardyPoissonInput : Prop :=
     ∀ z ∈ upperHalfPlane,
       F z = ((z.im / Real.pi : ℝ) : ℂ) * ∫ t : ℝ, f t / ((‖z - t‖ ^ 2 : ℝ) : ℂ)
 
-/-- External input (M. Riesz's theorem on conjugate functions, [Garnett, Ch. III]): a
-holomorphic function on `ℍ` with bounded nonnegative imaginary part is uniformly in
-`L²(dx/(1 + x²))` on the lines `Im z = y`, `0 < y ≤ 1`. Replaces the BMO step of §5.2. -/
+/-- External input, a corollary of M. Riesz's theorem on conjugate functions (Zygmund)
+[J. B. Garnett, *Bounded Analytic Functions*, Ch. III] that is not stated in this form in the
+literature: a holomorphic function on `ℍ` with bounded nonnegative imaginary part is uniformly
+in `L²(dx/(1 + x²))` on the lines `Im z = y`, `0 < y ≤ 1`. Replaces the BMO step of §5.2.
+Derivation: the Herglotz representation with `0 ≤ Im G ≤ M` has `b = 0` and an absolutely
+continuous measure with density `≤ M/π`; transported to the disc, `G` has bounded imaginary
+part, so `|G|²` has a positive harmonic majorant `U = c Im z + P[ν]` with `∫ dν/(1 + t²) < ∞`
+(M. Riesz, Zygmund); and `∫ P_y(x - t)/(1 + x²) dx = π P_{1+y}(t) ≤ 2/(1 + t²)` for `y ≤ 1`
+gives the uniform bound. -/
 def BoundedImaginaryPartInput : Prop :=
   ∀ (G : ℂ → ℂ) (M : ℝ), DifferentiableOn ℂ G upperHalfPlane →
     (∀ z ∈ upperHalfPlane, 0 ≤ (G z).im ∧ (G z).im ≤ M) →
@@ -161,20 +174,29 @@ def KeyInequality (τ : ℕ → ℝ) (g : ℝ → ℂ) : Prop :=
   ∀ n : ℕ, 1 ≤ n → ∀ x x' : ℝ, τ n < x → x < x' → x' < τ (n + 1) →
     arg (g x) + arg (g x') = Real.pi → ‖g x'‖ / x' < ‖g x‖ / x
 
-/-- External input (Hopf's lemma for harmonic functions in a disc; it follows from Harnack's
-inequality): a function harmonic near the open disc `B(c, r)`, continuous on the closed disc,
-positive in the open disc and vanishing at `w₀ ∈ ∂B(c, r)` grows linearly along the inward
-radius at `w₀`. -/
+/-- External input (the lower Harnack inequality in a disc, in the form used for Hopf's
+boundary point lemma): a function harmonic on the open disc `B(c, r)`, continuous on the closed
+disc and positive in the open disc satisfies `J(z) ≥ (r - |z - c|)/(r + |z - c|) J(c)`, hence
+grows at least linearly along every inward radius. [T. Ransford, *Potential Theory in the
+Complex Plane*, §1.3, Harnack's inequality] (reference to be checked); for the boundary point
+lemma itself [D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second
+Order*, Lemma 3.4]. Provable from Mathlib's
+`InnerProductSpace.HarmonicContOnCl.circleAverage_poissonKernel_smul` (Poisson formula) and the
+kernel bound `poissonKernel c w ≥ (r - ‖w - c‖)/(r + ‖w - c‖)` on the circle. -/
 def HopfLemmaInput : Prop :=
   ∀ (J : ℂ → ℝ) (c w₀ : ℂ) (r : ℝ), 0 < r →
     InnerProductSpace.HarmonicOnNhd J (Metric.ball c r) →
     ContinuousOn J (Metric.closedBall c r) → (∀ w ∈ Metric.ball c r, 0 < J w) →
-    w₀ ∈ Metric.sphere c r → J w₀ = 0 →
+    w₀ ∈ Metric.sphere c r →
       ∃ κ : ℝ, 0 < κ ∧ ∀ t ∈ Ioc (0 : ℝ) 1, κ * t ≤ J (w₀ + (t : ℂ) * (c - w₀))
 
-/-- External input (extended maximum principle, [Ransford, Thm 3.6.9]): a bounded harmonic
-function on an open set whose complement has nonempty interior, with nonnegative lower
-boundary limits at all but finitely many boundary points, is nonnegative. -/
+/-- External input (extended maximum principle, [T. Ransford, *Potential Theory in the Complex
+Plane*, Thm 3.6.9] (theorem number to be checked)): a bounded harmonic function on an open set
+whose complement has nonempty interior, with nonnegative lower boundary limits at all but
+finitely many boundary points, is nonnegative. Ransford assumes the boundary non-polar; here
+`(interior Ωᶜ).Nonempty` implies it, since the orthogonal projection of the frontier of each
+component of `Ω` onto a suitable line contains an interval, while `∞` and the finite set `E`
+are polar. -/
 def ExtendedMinimumPrincipleInput : Prop :=
   ∀ (J : ℂ → ℝ) (Ω : Set ℂ) (E : Finset ℂ), IsOpen Ω → (interior Ωᶜ).Nonempty →
     InnerProductSpace.HarmonicOnNhd J Ω → (∃ C : ℝ, ∀ w ∈ Ω, |J w| ≤ C) →
@@ -206,13 +228,28 @@ def ArgBoundaryValues (p : ℝ) (W : ℂ → ℂ) : Prop :=
       (w.im < 0 → Tendsto (fun k ↦ arg (z k)) atTop (𝓝 0)) ∧
       (Real.pi < w.im → Tendsto (fun k ↦ arg (z k)) atTop (𝓝 Real.pi))
 
+/-- Supplier for the hypothesis `ArgBoundaryValues` of `KeyInequalityStatement`, from the frontier
+characterization of `Δ_p` (`FrontierImageDomainStatement`), the boundary arcs
+(`BoundaryArcStatement`), the corners for `p < 1` (`ZeroCornerLimitStatement`, in the
+coordinates of `ImageDomain` by `ZeroCornerLimitStatement.tendsto_shiftedMap`) and the boundary
+correspondence of `Ψ_p`. A frontier point with `Im w < 0` is an arc point or a corner
+`arcPoint p n θ` over some `x > 0`, one with `Im w > π` a reflected one over some `x < 0`; the
+boundary correspondence forces `z_k → x`. Here `τ` and `σ` coincide with the enumerations of
+`BoundaryArcStatement` (a zero enumeration is unique). -/
+def ArgBoundaryValuesStatement (p : ℝ) : Prop :=
+  ∀ (φ W : ℂ → ℂ) (τ σ : ℕ → ℝ), 0 < p → IsExtremal p φ → IsNormalizedPrimitive p φ W →
+    ConformalImage p W → ZeroEnumeration φ τ → ZeroEnumeration (fun z ↦ φ (-z)) σ →
+    HasBoundaryCorrespondence (shiftedMap p W) → BoundaryArcStatement p φ W →
+    (p < 1 → ZeroCornerLimitStatement p W τ σ) → FrontierImageDomainStatement p →
+    ArgBoundaryValues p W
+
 /-- Lemma 5.3 for the extremal function. Proof (§5.3): with `Q = π⁻¹ arg Ψ_p⁻¹` (the source
 writes `π⁻¹ Im Ψ_p⁻¹`), `J = Q ∘ R_n - Q ≥ 0` on `Ω_n = Δ_p ∩ R_n Δ_p ∩ {v < χ_n}`
 (`ExtendedMinimumPrincipleInput`), `J > 0` inside, and Hopf's lemma at the lower half of the
 arc `∂S_n^+` gives (5.8), equivalent to (5.7) by `(log Ψ_p⁻¹)' = G_p(Ψ_p⁻¹)/(𝓜_p Ψ_p⁻¹)`.
 The boundary regularity of `Ψ_p⁻¹` on the arcs comes from `AnalyticContinuationAcross`,
 `ArcBoundaryValues`, `HasBoundaryCorrespondence` and the inverse function theorem; the
-boundary values of `Q` from `ArgBoundaryValues`. -/
+boundary values of `Q` from `ArgBoundaryValues` (supplied by `ArgBoundaryValuesStatement`). -/
 def KeyInequalityStatement (p : ℝ) : Prop :=
   ∀ (φ W : ℂ → ℂ) (τ : ℕ → ℝ) (g : ℝ → ℂ), 0 < p → IsExtremal p φ → UniqueExtremal p →
     ZeroEnumeration φ τ → Tendsto τ atTop atTop → RealSimpleZeros φ →
@@ -324,12 +361,13 @@ theorem strictMonoOn_mul {M D : ℝ → ℝ} (hM : ∀ p : ℝ, 0 < p → HasDer
     rw [(hd p hp).deriv]
     exact hpos p hp
 
-/-- Theorem 1.2 from Lemma 5.1, `𝓜_p > 0` and the inequality `∫ |φ_p|^p log |φ_p| + 𝓜_p/p > 0`
-for every `p > 0`. -/
+/-- Theorem 1.2 from Lemma 5.1 and the inequality `∫ |φ_p|^p log |φ_p| + 𝓜_p/p > 0` for every
+`p > 0` (`𝓜_p > 0` follows from the existence of the extremal family). -/
 theorem monotonicity_of_massDerivative (hmass : MassDerivativeStatement)
-    (hMpos : ∀ p : ℝ, 0 < p → 0 < extremalValue p)
     (hent : ∀ p : ℝ, 0 < p → EntropyPositivityStatement p) : MonotonicityStatement := by
   intro φ hext
+  have hMpos : ∀ p : ℝ, 0 < p → 0 < extremalValue p :=
+    fun p hp ↦ (hext p hp).extremalValue_pos hp
   obtain ⟨hC1, hder⟩ := hmass φ hext
   -- `∫ |φ_p|^p (1 + p log |φ_p|) = 𝓜_p + p ∫ |φ_p|^p log |φ_p|`
   have hE : ∀ p : ℝ, 0 < p →
@@ -345,7 +383,7 @@ theorem monotonicity_of_massDerivative (hmass : MassDerivativeStatement)
     ring
   have hpos : ∀ p : ℝ, 0 < p → 0 < extremalValue p + p * logMoment p (φ p) := by
     intro p hp
-    have h := hent p hp (φ p) (hext p hp)
+    have h := (hent p hp hp (φ p) (hext p hp)).2
     have : extremalValue p + p * logMoment p (φ p) =
         p * (logMoment p (φ p) + extremalValue p / p) := by
       field_simp

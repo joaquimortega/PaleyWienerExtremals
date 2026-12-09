@@ -7,6 +7,7 @@ module
 
 public import PWExtremals.Interfaces
 public import PWExtremals.BoundarySurjectivity
+public import PWExtremals.ImageDomain
 
 /-!
 # The periodic comparison map `Υ_p`
@@ -27,7 +28,14 @@ in the sense of `IsPeriodicPrimitive` agrees with it on `ℍ`
 * the values `Im Υ_p(1/2 + iy) = -π/2` and `Im Υ_p(iy) = (p - 1) π / 2` (eq. (8.1));
 * the monotonicity of `Im Υ_p` along horizontal lines and of `Re Υ_p` along vertical lines;
 * the asymptotic expansion `Υ_p(z) = κ_p + i (p - 1) π / 2 - i p π z + O(e^{-2π Im z})`
-  with `κ_p = log (π² / (2^p ℓ_p))` (the paper omits `κ_p`; see the module guide).
+  with `κ_p = log (π² / (2^p ℓ_p))` (the paper omits `κ_p`; see the module guide);
+* the boundary correspondence of `Υ_p` (`PeriodicBoundaryCorrespondenceStatement`, supplier of
+  the interface `HasBoundaryCorrespondence` for `Υ_p`).
+
+Also proved here: `periodicImage_of_boundary`, the image `Υ_p(ℍ) = Σ_p` from univalence,
+`Υ_p(ℍ) ⊆ Σ_p`, the boundary values on `∂Σ_p` and Lemma 3.7, using that `Σ_p` is open, simply
+connected and proper (`isOpen_periodicDomain`, `isSimplyConnected_periodicDomain`,
+`periodicDomain_ne_univ` of `ImageDomain`).
 -/
 
 @[expose] public noncomputable section
@@ -132,12 +140,10 @@ theorem logSinPi_add_one (z : ℂ) : logSinPi (z + 1) = logSinPi z - Real.pi * I
 (uniqueness of `Υ_p`). -/
 theorem IsPeriodicPrimitive.eqOn {p : ℝ} {Υ₁ Υ₂ : ℂ → ℂ} (h₁ : IsPeriodicPrimitive p Υ₁)
     (h₂ : IsPeriodicPrimitive p Υ₂) : EqOn Υ₁ Υ₂ upperHalfPlane := by
-  have hopen : IsOpen upperHalfPlane := isOpen_lt continuous_const Complex.continuous_im
-  have hconv : Convex ℝ upperHalfPlane := convex_halfSpace_im_gt 0
   have hmem : (1 / 2 + I : ℂ) ∈ upperHalfPlane := by
     change 0 < (1 / 2 + I : ℂ).im
     simp
-  refine hopen.eqOn_of_deriv_eq hconv.isPreconnected
+  refine isOpen_upperHalfPlane.eqOn_of_deriv_eq isPreconnected_upperHalfPlane
     (fun z hz ↦ (h₁.hasDerivAt z hz).differentiableAt.differentiableWithinAt)
     (fun z hz ↦ (h₂.hasDerivAt z hz).differentiableAt.differentiableWithinAt)
     (fun z hz ↦ ?_) hmem ?_
@@ -222,11 +228,43 @@ def PeriodicMapsToStatement (p : ℝ) : Prop :=
   0 < p → ∀ Υ, IsPeriodicPrimitive p Υ → MapsTo Υ upperHalfPlane (periodicDomain p)
 
 /-- The periodic analogue of Theorem 3.6 (`e:cf:onto`): `Υ_p` maps `ℍ` conformally onto `Σ_p`
-(tex line 977). Planned proof: `UpsilonInjOnStatement`, `PeriodicMapsToStatement`,
-`PeriodicBoundaryFrontierStatement` and Lemma 3.7 (`BoundarySurjectivityStatement` of
-`BoundarySurjectivity`) applied to `D = Σ_p` (open, simply connected and proper by
-`ImageDomain`). -/
+(tex line 977). Proved by `periodicImageStatement_of` from `UpsilonInjOnStatement`,
+`PeriodicMapsToStatement`, `PeriodicBoundaryFrontierStatement` and Lemma 3.7
+(`BoundarySurjectivityStatement` of `BoundarySurjectivity`) applied to `D = Σ_p`. -/
 def PeriodicImageStatement (p : ℝ) : Prop :=
   0 < p → ∀ Υ, IsPeriodicPrimitive p Υ → PeriodicImage p Υ
+
+/-- Boundary correspondence of `Υ_p` (supplier of the interface `HasBoundaryCorrespondence` for
+`Υ_p`, used by `ZeroExpansion`; the periodic analogue of
+`ShiftedMapBoundaryCorrespondenceStatement` of `ConformalImage`): if `Υ_p(x + iy) → w` as
+`y → 0⁺` and `Υ_p(z_k) → w` with `z_k ∈ ℍ`, then `z_k → x`. The finite points of `∂Σ_p` are arc
+points and (for `p < 1`) corners, each the boundary value at a single real point. Planned; a
+Carathéodory-type statement (see the module guide). -/
+def PeriodicBoundaryCorrespondenceStatement (p : ℝ) : Prop :=
+  0 < p → ∀ Υ, IsPeriodicPrimitive p Υ → PeriodicImage p Υ → HasBoundaryCorrespondence Υ
+
+/-- `Υ_p(ℍ) = Σ_p` from univalence, `Υ_p(ℍ) ⊆ Σ_p`, boundary values on `∂Σ_p` at every
+non-integer real point, and Lemma 3.7 applied to `D = Σ_p`. The integers form a null set. -/
+theorem periodicImage_of_boundary {p : ℝ} (hp : 0 < p) {Υ : ℂ → ℂ}
+    (hΥ : IsPeriodicPrimitive p Υ) (hinj : InjOn Υ upperHalfPlane)
+    (hmaps : MapsTo Υ upperHalfPlane (periodicDomain p))
+    (hfr : ∀ x : ℝ, (∀ n : ℤ, x ≠ n) →
+      ∃ w ∈ frontier (periodicDomain p), Tendsto Υ (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 w))
+    (hBS : BoundarySurjectivityStatement) : PeriodicImage p Υ := by
+  have hd : DifferentiableOn ℂ Υ upperHalfPlane := fun z hz ↦
+    (hΥ.hasDerivAt z hz).differentiableAt.differentiableWithinAt
+  have hnull : volume (range ((↑) : ℤ → ℝ)) = 0 := (countable_range _).measure_zero _
+  have hae : ∀ᵐ x : ℝ, ∃ w ∈ frontier (periodicDomain p),
+      Tendsto Υ (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 w) := by
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with x hx
+    exact hfr x fun n hn ↦ hx ⟨n, hn.symm⟩
+  exact ⟨hinj, hBS _ _ (isOpen_periodicDomain hp) (isSimplyConnected_periodicDomain p)
+    (periodicDomain_ne_univ p) hd hinj hmaps hae⟩
+
+/-- The periodic analogue of Theorem 3.6 from the statements of this module and Lemma 3.7. -/
+theorem periodicImageStatement_of {p : ℝ} (hinj : UpsilonInjOnStatement p)
+    (hmaps : PeriodicMapsToStatement p) (hfr : PeriodicBoundaryFrontierStatement p)
+    (hBS : BoundarySurjectivityStatement) : PeriodicImageStatement p := fun hp Υ hΥ ↦
+  periodicImage_of_boundary hp hΥ (hinj hp Υ hΥ) (hmaps hp Υ hΥ) (hfr hp Υ hΥ) hBS
 
 end PWExtremals

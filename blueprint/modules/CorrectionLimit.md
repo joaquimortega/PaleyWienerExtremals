@@ -32,16 +32,24 @@ Cross-group results:
 - Lemma 3.1 in multiplied form is Group B's `DifferentialEquationStatement`
   (`DifferentialEquation`, imported); the local copy `CauchyGODEStatement` with the same body
   was removed at the consolidation.
-- The Phragmén–Lindelöf bound, to be proved in this module. (Group F's `ExpTypeBoundInput` in
-  `MassDerivative` is a related but different statement: an external input for all functions
-  of exponential type `π` bounded on `ℝ`, with `e^{π |Im z|}`.)
+- The Phragmén–Lindelöf bound, to be proved in this module. After review D (R8) it is stated
+  for every entire function of exponential type `≤ π` bounded by `1` on `ℝ`, with
+  `e^{π |Im z|}` on all of `ℂ`; it is then verbatim Group F's former external input
+  `ExpTypeBoundInput`, which was removed: `MassDerivative` imports this module and uses
+  `UpperGrowthStatement` instead.
 
 ```lean
-/-- Phragmén–Lindelöf bound in the upper half-plane: `|φ(z)| ≤ e^{π Im z}` on `ℍ` for every
-`φ ∈ PW^p` with `|φ| ≤ 1` on `ℝ`. This makes `π Im z - log |φ(z)|` nonnegative on `ℍ`. -/
-def UpperGrowthStatement (p : ℝ) : Prop :=
-  ∀ φ : ℂ → ℂ, φ ∈ PW p → (∀ x : ℝ, ‖φ x‖ ≤ 1) →
-    ∀ z ∈ upperHalfPlane, ‖φ z‖ ≤ Real.exp (Real.pi * z.im)
+/-- Phragmén–Lindelöf bound: an entire function of exponential type at most `π` bounded by `1`
+on `ℝ` satisfies `|f(z)| ≤ e^{π |Im z|}` on `ℂ` ([B. Ya. Levin, *Lectures on entire functions*,
+Lecture 6]; R. P. Boas, *Entire functions*, Thm 6.2.4; references to be checked). For
+`φ ∈ PW^p` with `|φ| ≤ 1` on `ℝ` it makes `π Im z - log |φ(z)|` nonnegative on `ℍ` (here) and
+gives the normal-family bound in the proof of Lemma 5.1 (`MassDerivative`). Neither
+integrability nor `0 < p` is involved. To be proved from
+`PhragmenLindelof.right_half_plane_of_bounded_on_real` applied to `f(± iu) e^{-(π + ε)u}`
+(it replaces the former external input `ExpTypeBoundInput` of `MassDerivative`). -/
+def UpperGrowthStatement : Prop :=
+  ∀ f : ℂ → ℂ, HasExpTypeLE f Real.pi → (∀ x : ℝ, ‖f (x : ℂ)‖ ≤ 1) →
+    ∀ z : ℂ, ‖f z‖ ≤ Real.exp (Real.pi * |z.im|)
 ```
 
 The behaviour of `φ_p` on the imaginary axis, i.e. `c = 0`. Group F needs the first conjunct,
@@ -131,9 +139,9 @@ Write `w(x) = |φ(x)|^p`, which is integrable (`φ ∈ PW^p`), `G = cauchyG p φ
 `tendsto_integral_filter_of_dominated_convergence` with majorant `w`:
 - `|G(iy)/(iy)| ≤ ∫ |x| w/√(x²+y²)`, and `|x|/√(x²+y²) ≤ 1` tends to `0` pointwise;
 - `|G'(iy)| ≤ ∫ x² w/(x²+y²)`.
-This replaces the paper's step 1. No bound on `Im G(iy)` and no monotonicity is needed. Note
-that `Im G(iy)` is **not** monotone in general, since the kernel `x²y/(x²+y²)` is not monotone
-in `y`.
+This replaces the paper's step 1. No bound on `Im G(iy)` and no monotonicity is needed.
+Monotonicity of `Im G(iy)` is neither evident nor needed (at `p = 2` it is increasing:
+`Im G_2(iy) = (1 - e^{-2πy})/(2π)`).
 
 **C3. `φ ≠ 0` on `ℍ` and `φ'/φ = L'` on `ℍ`** *(formalizable now)*.
 1. `exp ∘ L = φ` on the open set `ℍ`, so `φ z ≠ 0` there (`Complex.exp_ne_zero`).
@@ -141,14 +149,17 @@ in `y`.
 3. `Filter.EventuallyEq.deriv_eq` with `HasDerivAt.cexp` gives `deriv φ z = φ z · deriv L z`.
 4. `Re L z = Real.log ‖φ z‖`, from `Complex.norm_exp` and `Real.log_exp`.
 
-**C4. Phragmén–Lindelöf: `|φ(z)| ≤ e^{π Im z}` on `ℍ`** *(formalizable now; medium)*.
-`UpperGrowthStatement`. For `ε > 0` let `g(u) = φ(iu) e^{-(π+ε)u}` on `Re u > 0`, so that
-`Im(iu) = Re u`. Apply `PhragmenLindelof.right_half_plane_of_bounded_on_real` with `C = 1`:
+**C4. Phragmén–Lindelöf: `|f(z)| ≤ e^{π |Im z|}` on `ℂ`** *(formalizable now; medium)*.
+`UpperGrowthStatement`, for every `f` with `HasExpTypeLE f π` and `|f| ≤ 1` on `ℝ` (no
+integrability is used, so `PW^p` plays no role). For the upper half-plane and `ε > 0` let
+`g(u) = f(iu) e^{-(π+ε)u}` on `Re u > 0`, so that `Im(iu) = Re u`. Apply
+`PhragmenLindelof.right_half_plane_of_bounded_on_real` with `C = 1`:
 - `g` is entire, so `DiffContOnCl` holds;
-- growth is `O(exp(B|u|))`, from `HasExpTypeLE φ π`, with exponent `1 < 2`;
+- growth is `O(exp(B|u|))`, from `HasExpTypeLE f π`, with exponent `1 < 2`;
 - on the positive real axis `|g(s)| ≤ C_{ε/2} e^{-(ε/2)s}`, which is bounded;
-- on the imaginary axis `|g(it)| = |φ(-t)| ≤ 1`.
-Let `ε → 0`.
+- on the imaginary axis `|g(it)| = |f(-t)| ≤ 1`.
+Let `ε → 0`. The lower half-plane is the same with `g(u) = f(-iu) e^{-(π+ε)u}`. For the
+extremal function, `|φ| ≤ 1` on `ℝ` is `IsExtremal.norm_le_one` (`Competitors`).
 
 **C5. The Pick function** *(external input applied)*. Set `F(z) = π z - i L(z)`.
 - It is holomorphic on `ℍ`.
@@ -220,7 +231,7 @@ theorem imaginaryAxisLog (hH : HerglotzRepresentationInput) (p : ℝ) :
 theorem correctionLimitComplex (hH : HerglotzRepresentationInput) (p : ℝ) :
     CorrectionLimitComplexStatement p
 theorem correctionLimit (hH : HerglotzRepresentationInput) (p : ℝ) : CorrectionLimitStatement p
-theorem upperGrowth (p : ℝ) : UpperGrowthStatement p
+theorem upperGrowth : UpperGrowthStatement
 ```
 
 ## 6. Source issues
@@ -229,7 +240,7 @@ theorem upperGrowth (p : ℝ) : UpperGrowthStatement p
    sign is `+`.
 2. **Gap** (tex 800–802): why `(d/dy) Im G_p(iy) → 0` is not explained.
    - The displayed formula for `Im G_p(iy)` suggests monotonicity or boundedness, but
-     `Im G_p(iy)` is not monotone in general.
+     monotonicity of `Im G_p(iy)` is neither evident nor needed (at `p = 2` it is increasing).
    - The clean argument is `|G_p'(iy)| ≤ ∫ x²|φ|^p/(x²+y²) dx → 0` by dominated convergence
      (and likewise `G_p(iy)/y → 0`).
    - Neither the tail bound nor boundedness of `Im G_p(iy)` is needed, and convergence of

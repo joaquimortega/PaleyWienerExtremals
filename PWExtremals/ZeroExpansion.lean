@@ -23,14 +23,15 @@ for unique real `a_j`; the series `∑ a_j w^{2j+1}` has radius `0` unless `2/p 
   moments `herglotzCoeff`. The convergence on the boundary circle needs
   `EndpointIntegrabilityStatement`, which the paper does not prove.
 * Non-integer case: the expansion comes from the Laplace representation of `ϱ_p` (Lemma 6.5,
-  `LaplaceRepresentation`) and `ϱ_p(τ_n) = n` (`PhaseInterpolation`, with `PhaseRealOnRay`
-  defined in `PhaseMap`, where `PhaseContinuationStatement` supplies both); radius `0` comes from
+  `LaplaceRepresentation`, whose real kernel makes `ϱ_p` real on `(a, ∞)`,
+  `LaplaceRepresentation.phaseRealOnRay`) and `ϱ_p(τ_n) = n` (`PhaseInterpolation`, defined in
+  `PhaseMap`, where `PhaseContinuationStatement` supplies both); radius `0` comes from
   `NotAnalyticAtInfinity`, i.e. the "lack of symmetry" of `Σ_p` about `v = π/2`.
 
 Proved here: uniqueness of the coefficients (`ZeroExpansion.hasZeroExpansion_unique`),
 positivity of the Herglotz coefficients (`ZeroExpansion.herglotzCoeff_pos`), and the symmetry
 lemma `ZeroExpansion.exists_int_of_periodicDomain_symm` (`Σ_p` symmetric about `v = π/2`
-forces `2/p ∈ ℤ`).
+forces `2/p ∈ ℤ`; the pocket geometry is that of `ImageDomain`).
 -/
 
 @[expose] public noncomputable section
@@ -96,17 +97,22 @@ structure HerglotzZeroData (p : ℝ) (τ : ℕ → ℝ) (m : ℝ → ℝ) : Prop
 
 /-- Section 9, case `2/p = N`: the zeros of the extremal have a Herglotz representation,
 through `μ_p = Ψ_p⁻¹ ∘ Υ_p(· - 1/p + 1/2)`, a univalent self-map of `ℍ` because
-`Σ_p ⊆ Δ_p` (Group C, `periodicDomain_subset_imageDomain_iff`). The proof also uses Schwarz
-reflection, the Stieltjes inversion formula and the boundary behaviour of `Υ_p` at the real
-axis (the analogue of Group C's `BoundaryArcStatement` for `Υ_p`), which are not all listed;
-see the guide. -/
+`Σ_p ⊆ Δ_p` (Group C, `periodicDomain_subset_imageDomain_iff`). A derived statement, not a
+literature input: the integer case of Theorem 1.4 is conditional on it. Its hypotheses list the
+Herglotz representation, Schwarz reflection, Stieltjes inversion, the boundary arcs of `Υ_p`
+(`PeriodicBoundaryArcStatement`) and the boundary correspondences of `Ψ_p` and `Υ_p`. The list
+is still **open**: the boundary identity `μ_p(s_n) = τ_n` for every `n ≥ 1` (at corners for
+`p < 1`, at prime ends `u = -∞` for `p = 1`) and the normalization `μ_p(z) - z → 0` (from
+Lemma 6.5, or from the oddness `μ_p(-conj z) = -conj μ_p(z)`) are not hypotheses yet; see the
+guide. -/
 def IntegerCaseHerglotzStatement (p : ℝ) : Prop :=
   ∀ (φ W Υ : ℂ → ℂ) (τ : ℕ → ℝ), 0 < p → (∃ N : ℕ, 2 / p = N) →
     IsExtremal p φ → UniqueExtremal p → ZeroEnumeration φ τ →
     IsNormalizedPrimitive p φ W → ConformalImage p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → periodicDomain p ⊆ imageDomain p →
     HasBoundaryCorrespondence (shiftedMap p W) → HasBoundaryCorrespondence Υ →
-    HerglotzRepresentationInput →
+    PeriodicBoundaryArcStatement p → HerglotzRepresentationInput → SchwarzReflectionInput →
+    StieltjesInversionInput →
     ∃ m : ℝ → ℝ, HerglotzZeroData p τ m
 
 /-- Convergence of the zero series on the boundary circle `|w| = 2p/(2-p)` is equivalent to
@@ -151,11 +157,11 @@ def NotAnalyticAtInfinity (p a : ℝ) (ρ : ℂ → ℂ) : Prop :=
 /-- Section 9, case `2/p ∉ ℤ`, existence: repeated integration by parts (Watson's lemma) in
 the Laplace representation of `ϱ_p` gives `s_n = τ_n + ∑_j b_j τ_n^{-2j-1} + O(τ_n^{-2N-3})`
 with `b_j = B^{(2j)}(0)` (only even derivatives, `B` being even), and reverting this odd
-expansion gives (1.8). Formalizable now. -/
+expansion gives (1.8). The reality of `ϱ_p` on `(a, ∞)` comes from the real kernel
+(`LaplaceRepresentation.phaseRealOnRay`). Formalizable now. -/
 def LaplaceExpansionStatement : Prop :=
   ∀ p a : ℝ, ∀ ρ : ℂ → ℂ, ∀ τ : ℕ → ℝ, 0 < p → LaplaceRepresentation p a ρ →
-    PhaseRealOnRay ρ a → PhaseInterpolation ρ τ → Tendsto τ atTop atTop →
-      ∃ c : ℕ → ℝ, HasZeroExpansion p τ c
+    PhaseInterpolation ρ τ → Tendsto τ atTop atTop → ∃ c : ℕ → ℝ, HasZeroExpansion p τ c
 
 /-- Section 9, case `2/p ∉ ℤ`, radius `0`: if the zero series had a positive radius, then so
 would the reverted series in powers of `1/τ` (analytic inverse function theorem), whose
@@ -163,7 +169,7 @@ coefficients are `B^{(2j)}(0)`; then `B` would be entire of exponential type (id
 in the strip) and `ϱ_p - z - 1/2 + 1/p` would be holomorphic at `∞`. Formalizable now. -/
 def LaplaceRadiusStatement : Prop :=
   ∀ p a : ℝ, ∀ ρ : ℂ → ℂ, ∀ τ : ℕ → ℝ, 0 < p → LaplaceRepresentation p a ρ →
-    PhaseRealOnRay ρ a → PhaseInterpolation ρ τ → Tendsto τ atTop atTop →
+    PhaseInterpolation ρ τ → Tendsto τ atTop atTop →
     NotAnalyticAtInfinity p a ρ → ∀ c : ℕ → ℝ, HasZeroExpansion p τ c →
       ∀ r : ℝ, 0 < r → ¬ Summable (fun j : ℕ ↦ |c j| * r ^ (2 * j + 1))
 
@@ -177,10 +183,10 @@ The hypotheses match the package `PhaseContinuationStatement` of `PhaseMap` (Gro
 def PhaseNotAnalyticStatement (p : ℝ) : Prop :=
   ∀ (φ W Υ ρ : ℂ → ℂ) (Ω : Set ℂ) (a : ℝ), 0 < p → (∀ N : ℕ, 2 / p ≠ N) →
     IsExtremal p φ → IsNormalizedPrimitive p φ W → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → IsPhaseMap p W Υ ρ Ω →
     {z : ℂ | 0 ≤ z.re ∧ 0 < z.im ∧ a < ‖z‖} ⊆ Ω →
-    LaplaceRepresentation p a ρ → PhaseRealOnRay ρ a → NotAnalyticAtInfinity p a ρ
+    LaplaceRepresentation p a ρ → NotAnalyticAtInfinity p a ρ
 
 namespace ZeroExpansion
 
@@ -271,20 +277,6 @@ theorem herglotzCoeff_pos {c : ℝ} (hc : 0 < c) {m : ℝ → ℝ} (hm : Continu
   · refine ⟨c / 2, ⟨by linarith, by linarith⟩, mul_pos (by positivity) (hpos _ ⟨?_, ?_⟩)⟩ <;>
       linarith
 
-/-- The point `-iπ/2` (the tip `u = 0` of the pocket `S_0^+`) is not in `Σ_p`. -/
-theorem neg_pi_div_two_mul_I_notMem_periodicDomain (p : ℝ) :
-    -((Real.pi / 2 : ℝ) : ℂ) * I ∉ periodicDomain p := by
-  intro h
-  apply h
-  refine mem_iUnion.2 ⟨0, ?_⟩
-  have him : (-((Real.pi / 2 : ℝ) : ℂ) * I).im = -(Real.pi / 2) := by simp
-  have hre : (-((Real.pi / 2 : ℝ) : ℂ) * I).re = 0 := by simp
-  change _ ∧ _ ∧ _
-  simp only [him, hre, Int.cast_zero, mul_zero, add_zero, mul_one, neg_zero]
-  have hpi := Real.pi_pos
-  refine ⟨by linarith, by linarith, ?_⟩
-  rw [show -(Real.pi / 2) + Real.pi = Real.pi / 2 by ring, Real.sin_pi_div_two, Real.log_one]
-
 /-- If `Σ_p` is invariant under the reflection `w ↦ conj w + iπ` in the line `v = π/2`, then
 `2/p` is an integer: the tip `-iπ/2` of `S_0^+` must be reflected onto a tip `iχ_n` of some
 `S_n^+`, i.e. `3π/2 = -π/2 - πpn`. -/
@@ -300,7 +292,12 @@ theorem exists_int_of_periodicDomain_symm {p : ℝ} (hp : p ≠ 0)
     intro hw₁
     have h2 := h w₁ hw₁
     rw [hw] at h2
-    exact neg_pi_div_two_mul_I_notMem_periodicDomain p h2
+    -- `w₀ = -iπ/2` is the tip of `S_0^+` (`tip_mem_pocketPlus` of `ImageDomain`)
+    have htip := tip_mem_pocketPlus p 0
+    have e : ((-(Real.pi * p * ((0 : ℤ) : ℝ)) - Real.pi / 2 : ℝ) : ℂ) * I = w₀ := by
+      simp only [w₀]; push_cast; ring
+    rw [e] at htip
+    exact (mem_periodicDomain.1 h2) 0 htip
   have hw₁im : w₁.im = 3 * Real.pi / 2 := by
     simp only [w₁, w₀, add_im, conj_im, neg_mul, neg_im, mul_im, ofReal_re, ofReal_im, I_re,
       I_im, mul_one, mul_zero, add_zero, neg_neg]

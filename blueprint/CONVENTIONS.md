@@ -11,14 +11,23 @@ These rules bind every contributor (human or agent) to the formalization.
 - Shared files owned by the lead (do not edit, propose changes in your report instead):
   `PWExtremals/Basic.lean`, `PWExtremals/Objects.lean`, `PWExtremals/Inputs.lean`,
   `PWExtremals/Interfaces.lean`, `PWExtremals.lean`, `blueprint/README.md`,
-  `blueprint/CONVENTIONS.md`, `blueprint/NOTEBOOK.md` (planned), `blueprint/STATUS.md`,
-  `lakefile.toml`.
+  `blueprint/CONVENTIONS.md`, `blueprint/NOTEBOOK.md` (in preparation), `blueprint/STATUS.md`,
+  `lakefile.toml`, `scripts/`.
 - Canonical homes. Generic facts about `ℍ = upperHalfPlane` (open, convex, preconnected,
   `𝓝[ℍ] x ≠ ⊥`, `iε → 0` inside `ℍ`) are in `Basic`; boundary values (`boundaryValue`,
   `boundaryArg`) and generic `shiftedMap` lemmas in `Objects`; facts about extremal functions
   (`IsExtremal.lpMass_eq`, `IsExtremal.extremalValue_pos`, `IsExtremal.norm_le_one`,
   `IsExtremal.im_eq_zero`, reflections, `UniqueExtremal.even`, ...) in `Competitors`; external
-  inputs used by several groups in `Inputs`. Import these instead of restating them.
+  inputs used by several groups in `Inputs` (`HerglotzRepresentationInput`,
+  `SchwarzReflectionInput`, `StieltjesInversionInput`); the geometry of the pockets `S_n^±` and
+  of `Δ_p`, `Σ_p` (openness, simple connectivity, frontier points) in `ImageDomain`. Import
+  these instead of restating them.
+- Tools. `python3 scripts/mkstatus.py` regenerates `blueprint/STATUS.md` (and the import column
+  and topological order of `blueprint/README.md`) from the Lean files; the plan notes of the
+  ledger are in `scripts/status_data.py`. `python3 scripts/guidesync.py check PWExtremals
+  blueprint/modules/*.md` checks that every Lean block of the guides quoting an existing
+  declaration matches the compiled text (planned theorems are reported as `missing`).
+  `bash verification/quality.sh` runs the build and the linters.
 
 ## Lean file format
 
@@ -78,7 +87,8 @@ end PWExtremals
 - Cross-group results are referenced through `PWExtremals/Interfaces.lean`
   (`TailBound`, `LocalBound`, `RealSimpleZeros`, `IsLogBranch`, `PowerIdentity`,
   `ConformalImage`, `UniqueExtremal`, `PeriodicImage`, `CorrectionLimit`, `IsPhaseMap`,
-  `LaplaceRepresentation`, `LogAxisGrowth`, `EnvelopeBound`) or by importing the module that
+  `LaplaceRepresentation`, `LogAxisGrowth`, `EnvelopeBound`, `ImagAxisPhaseStatement`,
+  `HasBoundaryCorrespondence`) or by importing the module that
   states them. Cross-group imports are allowed provided the import graph stays acyclic (the
   graph is in `blueprint/README.md`). Do not restate a statement that another module already
   has; if you need a result that nobody states, state it as a local `...Statement` in your

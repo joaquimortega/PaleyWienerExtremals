@@ -18,12 +18,19 @@ Lemma 6.3 (the quadrant outside the disc of radius `a_p` lies in `Ω_p`), Lemma 
 (6.5) `ϱ_p = z + 1/2 - 1/p + K + R` with the odd Laurent series (6.6), and Lemma 6.5
 (`lem:Laplace`, the interface `LaplaceRepresentation`).
 
-Proved here: `isPhaseMap_phaseMap` (the phase map exists as soon as `Υ_p(ℍ) = Σ_p`); that
-the right half-plane lies in `Σ_p` is `mem_periodicDomain_of_re_pos` in `ImageDomain`. The
-analytic continuation steps (Schwarz reflection, `SchwarzReflectionInput` in
-`PWExtremals.Inputs`, and the boundary correspondence) are recorded as statements;
-the passage from (6.5)–(6.6) to Lemma 6.5 (`LaplaceFromSplittingStatement`) and its three
-ingredients are self-contained and formalizable with current Mathlib.
+Proved here: `isPhaseMap_phaseMap` (the phase map exists as soon as `Υ_p(ℍ) = Σ_p`),
+`isOpen_phaseDomain`, `LaplaceRepresentation.phaseRealOnRay` (a real kernel makes `ϱ_p` real on
+`(a, ∞)`) and `LaplaceEntire.laplaceRepresentation`; that the right half-plane lies in `Σ_p` is
+`mem_periodicDomain_of_re_pos` in `ImageDomain`. The analytic continuation steps (Schwarz
+reflection, `SchwarzReflectionInput` in `PWExtremals.Inputs`, and the boundary correspondence)
+are recorded as statements; the passage from (6.5)–(6.6) to Lemma 6.5
+(`LaplaceFromSplittingStatement`) and its three ingredients are self-contained and formalizable
+with current Mathlib. Equation (4.4) enters as the interface `ImagAxisPhaseStatement`
+(supplied by `imagAxisPhase_of_even` of `Uniqueness`).
+
+Two statements are additions of the formalization: `TipPreimageStatement` (existence of the
+point `a_p` of Lemma 6.3) and `PhaseQuadrantAsymptoticStatement`, uniform asymptotics of `ϱ_p`
+up to the imaginary axis, which §8 uses without proof (a gap of the source).
 -/
 
 @[expose] public noncomputable section
@@ -58,23 +65,47 @@ theorem isPhaseMap_phaseMap {p : ℝ} {W Υ : ℂ → ℂ} (h : PeriodicImage p 
       mapsTo := fun z hz ↦ Function.invFunOn_mem (hex z hz)
       comp_eq := fun z hz ↦ Function.invFunOn_eq (hex z hz) }
 
+/-- `Ω_p` is open: `Ψ_p` is continuous on the open set `ℍ` and `Σ_p` is open. -/
+theorem isOpen_phaseDomain {p : ℝ} (hp : 0 < p) {φ W : ℂ → ℂ}
+    (hW : IsNormalizedPrimitive p φ W) : IsOpen (phaseDomain p W) :=
+  hW.differentiableOn_shiftedMap.continuousOn.isOpen_inter_preimage isOpen_upperHalfPlane
+    (isOpen_periodicDomain hp)
+
+/-- `Ω_p` is open and the phase map is holomorphic on it (inverse function theorem for the
+univalent `Υ_p`, `Υ_p' = pℓ_p/H_p ≠ 0`, together with the open mapping theorem). Openness is
+`isOpen_phaseDomain`. Used by the amplitude identity of §7.1 (`Amplitudes`). -/
+def PhaseMapHolomorphicStatement (p : ℝ) : Prop :=
+  0 < p → ∀ φ W Υ ρ : ℂ → ℂ, IsNormalizedPrimitive p φ W → IsPeriodicPrimitive p Υ →
+    PeriodicImage p Υ → IsPhaseMap p W Υ ρ (phaseDomain p W) →
+    IsOpen (phaseDomain p W) ∧ DifferentiableOn ℂ ρ (phaseDomain p W)
+
 /-! ### Lemma 6.3 and the case `p ≥ 3/2` -/
 
-/-- The remark before Lemma 6.3: for `p ≥ 3/2` the closed first quadrant (minus `0`) lies in
-`Ω_p`. Uses `Im Ψ_p(iy) = π/2` (eq. (4.4), supplied by `Uniqueness`) and
-`Ψ_p(ℍ) = Δ_p` (Theorem 3.6). -/
+/-- The remark before Lemma 6.3: for `p ≥ 3/2` the first quadrant together with the positive
+imaginary axis, `{Re z ≥ 0, Im z > 0}`, lies in `Ω_p`. Uses `Im Ψ_p(iy) = π/2` (eq. (4.4),
+supplied by `Uniqueness`) and `Ψ_p(ℍ) = Δ_p` (Theorem 3.6). -/
 def PhaseDomainThreeHalvesStatement (p : ℝ) : Prop :=
   3 / 2 ≤ p → ∀ φ W : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     {z : ℂ | 0 ≤ z.re ∧ 0 < z.im} ⊆ phaseDomain p W
+
+/-- Existence of `a_p`: the boundary point of `(0, τ_1)` where `θ_p = π/2`, i.e.
+`Ψ_p(a_p + i0) = -iπ/2` (from Lemma 3.5 / Group C's `BoundaryArcStatement` with `n = 0`,
+`θ = π/2`, since `arcPoint p 0 (π/2) = -iπ/2`). The source writes `Ψ_p(a_p) = -iπ/2` for this
+boundary value. -/
+def TipPreimageStatement (p : ℝ) : Prop :=
+  0 < p → ∀ φ W : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
+    IsNormalizedPrimitive p φ W → ConformalImage p W →
+    ∃ a : ℝ, 0 < a ∧
+      Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (a : ℂ)) (𝓝 (-(Real.pi / 2 * I)))
 
 /-- Lemma 6.3: if `a = a_p > 0` is the boundary point with `Ψ_p(a_p) = -iπ/2`, then
 `{z : Re z ≥ 0, Im z > 0, |z| > a_p} ⊆ Ω_p`. -/
 def PhaseDomainQuadrantStatement (p : ℝ) : Prop :=
   0 < p → ∀ (φ W : ℂ → ℂ) (a : ℝ), IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     0 < a → Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (a : ℂ)) (𝓝 (-(Real.pi / 2 * I))) →
     {z : ℂ | 0 ≤ z.re ∧ 0 < z.im ∧ a < ‖z‖} ⊆ phaseDomain p W
 
@@ -87,7 +118,7 @@ real. The points `iy` lie in `Ω_p` for large `y`. Uses Lemma 5.2 (`CorrectionLi
 def PhaseDistortionStatement (p : ℝ) : Prop :=
   0 < p → ∀ φ W Υ ρ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → CorrectionLimit p φ →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → IsPhaseMap p W Υ ρ (phaseDomain p W) →
     (∀ᶠ y : ℝ in atTop, (y : ℂ) * I ∈ phaseDomain p W) ∧
     (∀ ε > 0, ∃ C : ℝ, ∀ᶠ y : ℝ in atTop,
@@ -102,7 +133,7 @@ boundary value from `ℍ`, equal to `n` at the zero `x = τ_n` (`ϱ_p(τ_n) = n`
 def PhaseRealBoundaryStatement (p : ℝ) : Prop :=
   0 < p → ∀ (φ W Υ ρ : ℂ → ℂ) (a : ℝ) (τ : ℕ → ℝ), IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     ZeroEnumeration φ τ → IsNormalizedPrimitive p φ W → CorrectionLimit p φ →
-    ConformalImage p W → (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ConformalImage p W → ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → IsPhaseMap p W Υ ρ (phaseDomain p W) →
     0 < a → Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (a : ℂ)) (𝓝 (-(Real.pi / 2 * I))) →
     ∀ x : ℝ, a < x → ∃ r : ℝ, Tendsto ρ (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 (r : ℂ)) ∧
@@ -142,10 +173,29 @@ def PhaseSplitting (p a : ℝ) (ρ : ℂ → ℂ) : Prop :=
 def PhaseSplittingStatement (p : ℝ) : Prop :=
   0 < p → ∀ (φ W Υ ρ : ℂ → ℂ) (a : ℝ), IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → IsPhaseMap p W Υ ρ (phaseDomain p W) →
     0 < a → Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (a : ℂ)) (𝓝 (-(Real.pi / 2 * I))) →
     PhaseSplitting p a ρ
+
+/-- **Gap of the source (used in §8, tex 1303–1311; stated nowhere in §6).** Uniform asymptotics
+of the phase map up to the imaginary axis: `ϱ_p(z) = z + 1/2 - 1/p + O(1/|z|)` and
+`ϱ_p'(z) = 1 + O(1/|z|)` on `{Re z ≥ 0, Im z > 0, |z| ≥ R}`, which lies in `Ω_p` for large `R`
+(Lemma 6.3); in particular `Im ϱ_p(iy) = y + O(1/y)`. Lemma 6.4 gives only
+`Im ϱ_p(iy) = y + o(y)`, and `PhaseSplitting` covers only `Re z > a`. Expected proof: (6.5)–(6.6)
+on `{Re z ≥ 0, |z| > a_p}`, where the odd Laurent series is `O(1/|z|)` and `K` is the Cauchy
+integral of the real-analytic, exponentially decaying density `ω`. Needed for the bound
+`|J_p(z)| ≤ C |z|^{-2/p} e^{-π Im z}` in `ContourKernelStatement` (`Positivity`). The values of
+`ρ` and `deriv ρ` there are determined by `IsPhaseMap`, since `Ω_p` is open and `Υ_p` is
+injective. -/
+def PhaseQuadrantAsymptoticStatement (p : ℝ) : Prop :=
+  0 < p → ∀ φ W Υ ρ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
+    IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →
+    ImagAxisPhaseStatement p W → IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
+    IsPhaseMap p W Υ ρ (phaseDomain p W) →
+    ∃ C R : ℝ, 0 < R ∧ ∀ z : ℂ, 0 ≤ z.re → 0 < z.im → R ≤ ‖z‖ →
+      z ∈ phaseDomain p W ∧ ‖ρ z - (z + 1 / 2 - 1 / p)‖ ≤ C / ‖z‖ ∧
+        ‖deriv ρ z - 1‖ ≤ C / ‖z‖
 
 /-! ### Self-contained ingredients of Lemma 6.5 -/
 
@@ -244,7 +294,7 @@ and has the Laplace representation (6.7), with a kernel real on the real axis, o
 def LaplaceRepresentationStatement (p : ℝ) : Prop :=
   0 < p → ∀ φ W Υ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
     ∃ a : ℝ, 0 < a ∧ ∃ ρ : ℂ → ℂ,
       IsPhaseMap p W Υ ρ (phaseDomain p W) ∧ LaplaceRepresentation p a ρ
@@ -253,6 +303,26 @@ def LaplaceRepresentationStatement (p : ℝ) : Prop :=
 the continued phase map, since `IsPhaseMap` only covers points of `ℍ`. -/
 def PhaseRealOnRay (ρ : ℂ → ℂ) (a : ℝ) : Prop :=
   ∀ x : ℝ, a < x → (ρ (x : ℂ)).im = 0
+
+/-- A Laplace representation with a real kernel forces `ϱ` to be real on `(a, ∞)`. -/
+theorem LaplaceRepresentation.phaseRealOnRay {p a : ℝ} {ρ : ℂ → ℂ}
+    (h : LaplaceRepresentation p a ρ) : PhaseRealOnRay ρ a := by
+  obtain ⟨B, -, -, hconj, -, hρ⟩ := h
+  intro x hx
+  have hx' : a < (x : ℂ).re := by simpa using hx
+  rw [hρ x hx']
+  have hreal : ∀ ξ : ℝ, starRingEnd ℂ (Complex.exp (-(x : ℂ) * ξ) * B ξ) =
+      Complex.exp (-(x : ℂ) * ξ) * B ξ := by
+    intro ξ
+    rw [map_mul, ← hconj, Complex.conj_ofReal, ← Complex.exp_conj]
+    simp
+  have hint : starRingEnd ℂ (∫ ξ in Ioi (0 : ℝ), Complex.exp (-(x : ℂ) * ξ) * B ξ) =
+      ∫ ξ in Ioi (0 : ℝ), Complex.exp (-(x : ℂ) * ξ) * B ξ := by
+    rw [← integral_conj]
+    simp_rw [hreal]
+  have him := Complex.conj_eq_iff_im.mp hint
+  rw [add_im, him]
+  simp
 
 /-- `ϱ_p(τ_n) = n` for all large `n` (abstract of the paper, §6): `(τ_n, τ_{n+1})` and
 `(n, n + 1)` have the same image arc under `Ψ_p` and `Υ_p`. A property of the continued phase
@@ -267,7 +337,7 @@ is real on `(a, ∞)` (`PhaseRealOnRay`) and interpolates the zeros, `ϱ_p(τ_n)
 def PhaseContinuationStatement (p : ℝ) : Prop :=
   0 < p → ∀ (φ W Υ : ℂ → ℂ) (τ : ℕ → ℝ), IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     ZeroEnumeration φ τ → IsNormalizedPrimitive p φ W → CorrectionLimit p φ →
-    ConformalImage p W → (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ConformalImage p W → ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
     ∃ a : ℝ, 0 < a ∧ ∃ ρ : ℂ → ℂ,
       IsPhaseMap p W Υ ρ (phaseDomain p W) ∧
@@ -281,26 +351,45 @@ exactly at every point `iy` of `Ω_p`, because `Υ_p` maps the line `Re w = 1/2 
 into the line `Im w = π/2`, which contains `Ψ_p(iℝ₊)`. -/
 def PhaseAxisResonantStatement (p : ℝ) : Prop :=
   0 < p → (∃ N : ℕ, 2 / p = N) → ∀ W Υ ρ : ℂ → ℂ,
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → IsPhaseMap p W Υ ρ (phaseDomain p W) →
     ∀ y : ℝ, 0 < y → (y : ℂ) * I ∈ phaseDomain p W → (ρ (y * I)).re = 1 / 2 - 1 / p
 
-/-- Laplace representation with an entire density of exponential type at most `a`: the form
-of Lemma 6.5 when `K ≡ 0` (used for the last assertion of Theorem 1.3). -/
+/-- Laplace representation with an entire, even density of exponential type at most `a`, real
+on the real axis: the form of Lemma 6.5 when `K ≡ 0` (used for the last assertion of
+Theorem 1.3). -/
 def LaplaceEntire (p a : ℝ) (ρ : ℂ → ℂ) : Prop :=
   ∃ B : ℂ → ℂ, Differentiable ℂ B ∧ (∀ ξ, B (-ξ) = B ξ) ∧
+    (∀ ξ, B (starRingEnd ℂ ξ) = starRingEnd ℂ (B ξ)) ∧
     (∀ ε > 0, ∃ C : ℝ, ∀ ξ : ℂ, ‖B ξ‖ ≤ C * Real.exp ((a + ε) * ‖ξ‖)) ∧
     ∀ z : ℂ, a < z.re →
       ρ z = z + 1 / 2 - 1 / p + ∫ ξ in Ioi (0 : ℝ), Complex.exp (-z * ξ) * B ξ
 
+/-- An entire Laplace density gives the interface `LaplaceRepresentation`, with the same
+kernel. -/
+theorem LaplaceEntire.laplaceRepresentation {p a : ℝ} {ρ : ℂ → ℂ} (ha : 0 ≤ a)
+    (h : LaplaceEntire p a ρ) : LaplaceRepresentation p a ρ := by
+  obtain ⟨B, hd, hev, hconj, hb, hρ⟩ := h
+  refine ⟨B, hd.differentiableOn, hev, hconj, fun ε hε δ _ _ ↦ ?_, hρ⟩
+  obtain ⟨C, hC⟩ := hb ε hε
+  refine ⟨max C 0 * Real.exp ((a + ε) * δ), fun ξ hξ ↦ ?_⟩
+  have hn : ‖ξ‖ ≤ |ξ.re| + δ := (Complex.norm_le_abs_re_add_abs_im ξ).trans (by linarith)
+  have _hae : 0 ≤ a + ε := by linarith
+  calc ‖B ξ‖ ≤ C * Real.exp ((a + ε) * ‖ξ‖) := hC ξ
+    _ ≤ max C 0 * Real.exp ((a + ε) * (|ξ.re| + δ)) := by
+        gcongr
+        · exact le_max_left _ _
+    _ = max C 0 * Real.exp ((a + ε) * δ) * Real.exp ((a + ε) * |ξ.re|) := by
+        rw [mul_add, Real.exp_add]; ring
+
 /-- Lemma 6.5 in the resonant case `2/p ∈ ℤ`: the density `B` can be taken entire of
-exponential type at most `a`. -/
+exponential type at most `a` (and then `LaplaceEntire.laplaceRepresentation` gives the interface
+`LaplaceRepresentation` with the same kernel). -/
 def LaplaceRepresentationResonantStatement (p : ℝ) : Prop :=
   0 < p → (∃ N : ℕ, 2 / p = N) → ∀ φ W Υ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →
-    (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
+    ImagAxisPhaseStatement p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
-    ∃ a : ℝ, 0 < a ∧ ∃ ρ : ℂ → ℂ, IsPhaseMap p W Υ ρ (phaseDomain p W) ∧
-      LaplaceRepresentation p a ρ ∧ LaplaceEntire p a ρ
+    ∃ a : ℝ, 0 < a ∧ ∃ ρ : ℂ → ℂ, IsPhaseMap p W Υ ρ (phaseDomain p W) ∧ LaplaceEntire p a ρ
 
 end PWExtremals

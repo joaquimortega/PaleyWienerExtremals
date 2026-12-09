@@ -103,13 +103,14 @@ def LogAxisGrowth (φ : ℂ → ℂ) : Prop :=
 (used in §5.2, tex lines 774–775). The source attributes it to Theorem 1.4; it follows from the
 real amplitude formula of §7.1 (`φ_p(x) = α_p x^{-2/p} ϱ_p'(x)^{-1/p} sin(πϱ_p(x))`) for large
 `|x|`. Supplied by `envelopeBound_of_realAmplitude` (module `Amplitudes`, from
-`RealAmplitudeStatement`); used by `Monotonicity`. -/
+`RealAmplitudeStatement`, `IsExtremal.norm_le_one` and `UniqueExtremal.even`); used by
+`Monotonicity`. -/
 def EnvelopeBound (p : ℝ) (φ : ℂ → ℂ) : Prop :=
   ∃ C : ℝ, ∀ x : ℝ, x ^ 2 * ‖φ (x : ℂ)‖ ^ p ≤ C
 
 /-- Equation (4.4) (`eq:L-axis`): `Im Ψ_p(iy) = π/2` for `y > 0`. Supplied by
 `imagAxisPhase_of_even` (module `Uniqueness`, from the symmetry (4.2) of `Ψ_p` when `|φ_p|` is
-even on `ℝ`); used by `Positivity` and `PhaseMap`. -/
+even on `ℝ`); used by `PhaseMap`, `Positivity` and `ZeroExpansion`. -/
 def ImagAxisPhaseStatement (p : ℝ) (W : ℂ → ℂ) : Prop :=
   ∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2
 
@@ -117,7 +118,8 @@ def ImagAxisPhaseStatement (p : ℝ) (W : ℂ → ℂ) : Prop :=
 `y → 0⁺` and `F(z_k) → w` with `z_k ∈ ℍ`, then `z_k → x`. For `F = Ψ_p` it complements
 Theorem 3.6 and the boundary curves (Groups B–C); for `F = Υ_p` it is the periodic analogue.
 Supplied for `Ψ_p` by `ShiftedMapBoundaryCorrespondenceStatement` (module `ConformalImage`) and
-for `Υ_p` by its analogue in `PeriodicMap`; used by `Monotonicity` and `ZeroExpansion`. -/
+for `Υ_p` by `PeriodicBoundaryCorrespondenceStatement` (module `PeriodicMap`); used by
+`Monotonicity` and `ZeroExpansion`. -/
 def HasBoundaryCorrespondence (F : ℂ → ℂ) : Prop :=
   ∀ (x : ℝ) (w : ℂ), Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 w) →
     ∀ z : ℕ → ℂ, (∀ k, z k ∈ upperHalfPlane) →

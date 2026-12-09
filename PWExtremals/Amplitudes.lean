@@ -27,11 +27,13 @@ phase map `ϱ_p` (the display after (7.2), the amplitudes `A_±` of (7.3) and th
 * `amplitude p ρ s z = ρ'(z)^{-1/p} e^{± iπ (ρ(z) - z)} = A_±(z)`.
 
 Proved here: the symmetry relations (7.6) `T_±(0) = 1`, `T_+(-ξ) = T_-(ξ)` and
-`T_-(ξ) = conj T_+(conj ξ)`, and the convolution bounds (7.8) (without the superfluous factor
-`π^{n-1}`). The exact logarithmic forms (4.3) and (6.2) used to derive the amplitude identity
-are `LogFormulaStatement` (`PowerIdentity`) and `UpsilonEqOnStatement` with
-`LogSinPiStatement` (`PeriodicMap`). The statements `AmplitudeIdentityStatement`,
-`AmplitudeRepresentationStatement`,
+`T_-(ξ) = conj T_+(conj ξ)`, the convolution bounds (7.8) (without the superfluous factor
+`π^{n-1}`), and the envelope `sup_x x² |φ_p(x)|^p < ∞` from the real amplitude formula
+(`envelopeBound_of_realAmplitude`, supplier of the interface `EnvelopeBound` used in §5.2).
+The exact logarithmic forms (4.3) and (6.2) used to derive the amplitude identity are
+`LogFormulaStatement` (`PowerIdentity`) and `UpsilonEqOnStatement` with `LogSinPiStatement`
+(`PeriodicMap`); the holomorphy of `ϱ_p` on `Ω_p` is `PhaseMapHolomorphicStatement`
+(`PhaseMap`). The statements `AmplitudeIdentityStatement`, `AmplitudeRepresentationStatement`,
 `RealAmplitudeStatement`, `AmplitudeLaplaceStatement`, `AmpTRegularStatement` and
 `AmpTEntireStatement` are proved in the implementation phase; see
 `blueprint/modules/Amplitudes.md`.
@@ -72,6 +74,13 @@ theorem laplaceRepresentation_of_isLaplaceKernel {p a : ℝ} {B ρ : ℂ → ℂ
     (hB : IsLaplaceKernel a B) (hρ : ∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z) :
     LaplaceRepresentation p a ρ :=
   ⟨B, hB.differentiableOn, hB.even, hB.conj_apply, hB.bound, hρ⟩
+
+/-- The interface `LaplaceRepresentation` gives a Laplace kernel representing `ρ`. -/
+theorem LaplaceRepresentation.exists_isLaplaceKernel {p a : ℝ} {ρ : ℂ → ℂ}
+    (h : LaplaceRepresentation p a ρ) :
+    ∃ B : ℂ → ℂ, IsLaplaceKernel a B ∧ ∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z := by
+  obtain ⟨B, h1, h2, h3, h4, h5⟩ := h
+  exact ⟨B, ⟨h1, h2, h3, h4⟩, h5⟩
 
 /-! ### Segment convolutions and the series `e_±`, `d`, `a_±`, `T_±` -/
 
@@ -127,11 +136,11 @@ def AmplitudeRepresentationStatement (p : ℝ) (φ ρ : ℂ → ℂ) : Prop :=
         Complex.exp (-(Real.pi * I * z)) * amplitude p ρ (-1) z)
 
 /-- The real form of the amplitude identity (displayed after (7.2)): for large real `x`, `ϱ_p(x)`
-and `ϱ_p'(x)` are real, `ϱ_p'(x) > 0`, and
+and `ϱ_p'(x)` are real, `ϱ_p'(x) > 1/2`, and
 `φ_p(x) = α_p x^{-2/p} ϱ_p'(x)^{-1/p} sin(πϱ_p(x))`; in particular `φ_p(x)` and `sin(πϱ_p(x))`
 have the same sign. -/
 def RealAmplitudeStatement (p : ℝ) (φ ρ : ℂ → ℂ) : Prop :=
-  ∃ σ : ℝ, ∀ x : ℝ, σ < x → (ρ x).im = 0 ∧ (deriv ρ x).im = 0 ∧ 0 < (deriv ρ x).re ∧
+  ∃ σ : ℝ, ∀ x : ℝ, σ < x → (ρ x).im = 0 ∧ (deriv ρ x).im = 0 ∧ 1 / 2 < (deriv ρ x).re ∧
     φ x = ((alphaP p * x ^ (-(2 / p)) * (deriv ρ x).re ^ (-(1 / p)) *
       Real.sin (Real.pi * (ρ x).re) : ℝ) : ℂ)
 
@@ -155,6 +164,63 @@ def AmpTRegularStatement (p : ℝ) (B : ℂ → ℂ) : Prop :=
 /-- The integer case of §7.3: if `B` is entire of exponential type, so are `T_±`. -/
 def AmpTEntireStatement (p : ℝ) (B : ℂ → ℂ) : Prop :=
   ∀ s : ℂ, (s = 1 ∨ s = -1) → ∃ c : ℝ, HasExpTypeLE (ampT p s B) c
+
+/-! ### The envelope (supplier of the interface `EnvelopeBound`) -/
+
+/-- The envelope `sup_x x² |φ_p(x)|^p < ∞` (interface `EnvelopeBound`, used in §5.2) from the real
+amplitude formula: `x² |φ_p(x)|^p = |α_p|^p |sin πϱ_p(x)|^p / ϱ_p'(x) ≤ 2 |α_p|^p` for large `x`,
+`|φ_p| ≤ 1` on bounded sets, and evenness. -/
+theorem envelopeBound_of_realAmplitude {p : ℝ} (hp : 0 < p) {φ ρ : ℂ → ℂ}
+    (hle : ∀ x : ℝ, ‖φ x‖ ≤ 1) (heven : ∀ z, φ (-z) = φ z)
+    (hA : RealAmplitudeStatement p φ ρ) : EnvelopeBound p φ := by
+  obtain ⟨σ, hσ⟩ := hA
+  set σ' := max σ 1
+  have key : ∀ x : ℝ, σ' < x → x ^ 2 * ‖φ (x : ℂ)‖ ^ p ≤ 2 * |alphaP p| ^ p := by
+    intro x hx
+    have hx1 : 1 < x := lt_of_le_of_lt (le_max_right _ _) hx
+    have hx0 : 0 < x := by linarith
+    obtain ⟨-, -, hd, hφx⟩ := hσ x (lt_of_le_of_lt (le_max_left _ _) hx)
+    set d := (deriv ρ x).re
+    have hd0 : 0 < d := by linarith
+    rw [hφx, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_mul, abs_mul,
+      abs_of_pos (Real.rpow_pos_of_pos hx0 _), abs_of_pos (Real.rpow_pos_of_pos hd0 _),
+      Real.mul_rpow (by positivity) (by positivity),
+      Real.mul_rpow (by positivity) (by positivity),
+      Real.mul_rpow (by positivity) (by positivity),
+      ← Real.rpow_mul hx0.le, ← Real.rpow_mul hd0.le]
+    have e1 : -(2 / p) * p = -2 := by field_simp
+    have e2 : -(1 / p) * p = -1 := by field_simp
+    rw [e1, e2, Real.rpow_neg_one]
+    have hs : |Real.sin (Real.pi * (ρ x).re)| ^ p ≤ 1 :=
+      Real.rpow_le_one (abs_nonneg _) (Real.abs_sin_le_one _) hp.le
+    have hx2 : x ^ 2 * x ^ (-2 : ℝ) = 1 := by
+      rw [Real.rpow_neg hx0.le, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+      field_simp
+    have hdinv : d⁻¹ ≤ 2 := by
+      rw [inv_le_comm₀ hd0 (by norm_num)]; linarith
+    calc x ^ 2 * (|alphaP p| ^ p * x ^ (-2 : ℝ) * d⁻¹ * |Real.sin (Real.pi * (ρ x).re)| ^ p)
+        = |alphaP p| ^ p * (x ^ 2 * x ^ (-2 : ℝ)) * d⁻¹ *
+            |Real.sin (Real.pi * (ρ x).re)| ^ p := by ring
+      _ ≤ |alphaP p| ^ p * 1 * 2 * 1 := by
+          rw [hx2]
+          gcongr
+      _ = 2 * |alphaP p| ^ p := by ring
+  refine ⟨max (2 * |alphaP p| ^ p) (σ' ^ 2), fun x ↦ ?_⟩
+  rcases lt_or_ge σ' |x| with h | h
+  · rcases le_or_gt 0 x with hx | hx
+    · rw [abs_of_nonneg hx] at h
+      exact (key x h).trans (le_max_left _ _)
+    · rw [abs_of_neg hx] at h
+      have := key (-x) h
+      have hn : φ ((-x : ℝ) : ℂ) = φ (x : ℂ) := by push_cast; exact heven _
+      rw [hn, neg_sq] at this
+      exact this.trans (le_max_left _ _)
+  · have h1 : ‖φ (x : ℂ)‖ ^ p ≤ 1 := Real.rpow_le_one (norm_nonneg _) (hle x) hp.le
+    have h2 : x ^ 2 ≤ σ' ^ 2 := by
+      rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h 2
+    calc x ^ 2 * ‖φ (x : ℂ)‖ ^ p ≤ σ' ^ 2 * 1 := by
+          exact mul_le_mul h2 h1 (by positivity) (by positivity)
+      _ ≤ _ := by rw [mul_one]; exact le_max_right _ _
 
 /-! ### Symmetries of the convolution series (proof of (7.6)) -/
 

@@ -61,7 +61,8 @@ def amplitude (p : ℝ) (ρ : ℂ → ℂ) (s z : ℂ) : ℂ :=
 paper's `∫₀^ξ f(t)g(ξ-t)dt` along `[0, ξ]`, for real and complex `ξ` alike. `IsLaplaceKernel a B`
 together with `∀ z, a < re z → ρ z = laplacePhase p B z` is exactly the interface
 `LaplaceRepresentation p a ρ` unpacked (which includes the reality of `B` since the
-consolidation; proved direction: `laplaceRepresentation_of_isLaplaceKernel`).
+consolidation; both directions are proved: `laplaceRepresentation_of_isLaplaceKernel` and
+`LaplaceRepresentation.exists_isLaplaceKernel`).
 
 **Cross-group facts** (see §3). The exact logarithmic forms used to derive the amplitude
 identity are stated in their canonical modules: (4.3) is `LogFormulaStatement p φ W L`
@@ -72,7 +73,8 @@ branch `logSinPi` of `log sin(πz)`). The former local restatements `LogIdentity
 `PeriodicLogIdentityStatement` were removed at the consolidation.
 
 **Amplitude identities.** The display after (7.2), continued to `Ω`; (7.4) on a right half-plane;
-the real form with the sign claim.
+the real form with the sign claim. After review E (RC1) the real form records `ϱ_p'(x) > 1/2`
+(not only `> 0`), which the proof in §4.3 gives and which yields the envelope `EnvelopeBound`.
 
 ```lean
 def AmplitudeIdentityStatement (p : ℝ) (φ ρ : ℂ → ℂ) (Ω : Set ℂ) : Prop :=
@@ -84,9 +86,24 @@ def AmplitudeRepresentationStatement (p : ℝ) (φ ρ : ℂ → ℂ) : Prop :=
       (Complex.exp (Real.pi * I * z) * amplitude p ρ 1 z -
         Complex.exp (-(Real.pi * I * z)) * amplitude p ρ (-1) z)
 def RealAmplitudeStatement (p : ℝ) (φ ρ : ℂ → ℂ) : Prop :=
-  ∃ σ : ℝ, ∀ x : ℝ, σ < x → (ρ x).im = 0 ∧ (deriv ρ x).im = 0 ∧ 0 < (deriv ρ x).re ∧
+  ∃ σ : ℝ, ∀ x : ℝ, σ < x → (ρ x).im = 0 ∧ (deriv ρ x).im = 0 ∧ 1 / 2 < (deriv ρ x).re ∧
     φ x = ((alphaP p * x ^ (-(2 / p)) * (deriv ρ x).re ^ (-(1 / p)) *
       Real.sin (Real.pi * (ρ x).re) : ℝ) : ℂ)
+```
+
+**The envelope** (supplier of the interface `EnvelopeBound`, used in §5.2 by `Monotonicity`;
+proved): for `x > max σ 1`, `x² |φ_p(x)|^p = |α_p|^p |sin πϱ_p(x)|^p / ϱ_p'(x) ≤ 2 |α_p|^p`;
+on `[-max σ 1, max σ 1]`, `|φ_p| ≤ 1` (`IsExtremal.norm_le_one`); for `x < 0`, evenness
+(`UniqueExtremal.even`). No circularity: §§6–7 use only Lemma 5.2 from §5 (`CorrectionLimit`).
+
+```lean
+/-- The envelope `sup_x x² |φ_p(x)|^p < ∞` (interface `EnvelopeBound`, used in §5.2) from the real
+amplitude formula: `x² |φ_p(x)|^p = |α_p|^p |sin πϱ_p(x)|^p / ϱ_p'(x) ≤ 2 |α_p|^p` for large `x`,
+`|φ_p| ≤ 1` on bounded sets, and evenness. -/
+theorem envelopeBound_of_realAmplitude {p : ℝ} (hp : 0 < p) {φ ρ : ℂ → ℂ}
+    (hle : ∀ x : ℝ, ‖φ x‖ ≤ 1) (heven : ∀ z, φ (-z) = φ z)
+    (hA : RealAmplitudeStatement p φ ρ) : EnvelopeBound p φ := by
+  ...
 ```
 
 **Lemma 7.1.**
@@ -112,6 +129,9 @@ def AmpTEntireStatement (p : ℝ) (B : ℂ → ℂ) : Prop :=
 theorem laplaceRepresentation_of_isLaplaceKernel {p a : ℝ} {B ρ : ℂ → ℂ}
     (hB : IsLaplaceKernel a B) (hρ : ∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z) :
     LaplaceRepresentation p a ρ
+theorem LaplaceRepresentation.exists_isLaplaceKernel {p a : ℝ} {ρ : ℂ → ℂ}
+    (h : LaplaceRepresentation p a ρ) :
+    ∃ B : ℂ → ℂ, IsLaplaceKernel a B ∧ ∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z
 theorem segConv_neg {f g f' g' : ℂ → ℂ} {c₁ c₂ : ℂ} (hf : ∀ ζ, f (-ζ) = c₁ * f' ζ)
     (hg : ∀ ζ, g (-ζ) = c₂ * g' ζ) (ξ : ℂ) :
     segConv f g (-ξ) = -(c₁ * c₂) * segConv f' g' ξ
@@ -201,10 +221,11 @@ kernel of every exponent `a`).
 | | `0 < (cauchyG p φ z).im` | `CauchyTransform.im_cauchyG_pos` (group B) |
 | | `0 < (periodicH p w).im` | `PeriodicMap.PeriodicHImPosStatement` (group D) |
 | | `0 < extremalValue p`, `0 < ellP p` | `Competitors.IsExtremal.extremalValue_pos`, `PeriodicMap.ellP_pos` |
-| | `ρ` holomorphic on `Ω` | PhaseMap (inverse of the univalent `Υ_p`) |
+| | `IsOpen Ω`, `ρ` holomorphic on `Ω` (for `Ω = phaseDomain p W`) | `PhaseMap.PhaseMapHolomorphicStatement` (group D; openness is the proved `isOpen_phaseDomain`) |
 | `amplitudeRepresentation` | `IsLaplaceKernel a B` + representation | the interface `LaplaceRepresentation` (supplied by `PhaseMap.LaplaceRepresentationStatement`, group D) |
 | | `Ω ⊇ {Re z > R, Im z > 0}` | Lemma 6.3 (`PhaseMap.PhaseDomainQuadrantStatement`) |
 | `amplitudeLaplace`, `ampTRegular`, `ampTEntire`, `laplace_cpow_mul_exp` | none (pure analysis) | — |
+| `envelopeBound_of_realAmplitude` (proved) | `RealAmplitudeStatement`, `\|φ\| ≤ 1` on `ℝ`, evenness | `realAmplitude`; `Competitors.IsExtremal.norm_le_one`, `UniqueExtremal.even` |
 
 No `...Input` is needed: every step is either formalizable now or a cross-group result.
 
@@ -255,7 +276,9 @@ interior one with exact logarithms; no root of unity has to be determined.
 ### 4.3 The real form and the sign claim (`realAmplitude`), formalizable now
 
 `B` real on `ℝ` (`conj_apply`) gives `laplacePhase p B x` and `𝓛B₁(x)` real for real `x > a`
-(`integral_conj`). With `σ` as in 4.2, `ρ'(x) = 1 + 𝓛B₁(x) ∈ (1/2, 3/2)`. For real `x > 0`,
+(`integral_conj`). With `σ` as in 4.2, `ρ'(x) = 1 + 𝓛B₁(x) ∈ (1/2, 3/2)`; the lower bound
+`ρ'(x) > 1/2` is the clause of `RealAmplitudeStatement` used by
+`envelopeBound_of_realAmplitude`. For real `x > 0`,
 `(x : ℂ)^{-2/p} = ((x^{-2/p} : ℝ) : ℂ)` and `(ρ' x)^{-1/p}` real (`Complex.ofReal_cpow`), and
 `sin(π ρ(x))` is real. The positive factor `α_p x^{-2/p} ρ'(x)^{-1/p}` gives the sign claim.
 
@@ -316,7 +339,7 @@ Notation: `𝓛f(z) = ∫₀^∞ e^{-zξ} f(ξ) dξ`, `b = ρ - z = 1/2 - 1/p + 
 
 | Theorem | Status | Difficulty |
 | --- | --- | --- |
-| symmetry lemmas, `ampT_zero`, `ampT_imaginaryAxis_im`, (7.8) bounds | **proved** | — |
+| symmetry lemmas, `ampT_zero`, `ampT_imaginaryAxis_im`, (7.8) bounds, `LaplaceRepresentation.exists_isLaplaceKernel`, `envelopeBound_of_realAmplitude` | **proved** | — |
 | `‖Ring.choose (-(1/p)) n‖ ≤ (1+1/p)^n` | formalizable now | easy |
 | `laplace_cpow_mul_exp` (Gamma step, complex rate) | formalizable now | medium |
 | Laplace convolution theorem on `[0,∞)` | formalizable now | medium |

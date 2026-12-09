@@ -1,7 +1,7 @@
 # Module `PeriodicMap` (Group D)
 
-Lean file: `PWExtremals/PeriodicMap.lean` (imports `PWExtremals.Interfaces` and
-`PWExtremals.BoundarySurjectivity`).
+Lean file: `PWExtremals/PeriodicMap.lean` (imports `PWExtremals.Interfaces`,
+`PWExtremals.BoundarySurjectivity` and `PWExtremals.ImageDomain`).
 
 ## 1. Source
 
@@ -163,12 +163,10 @@ Uniqueness of the normalized primitive (proved):
 (uniqueness of `Υ_p`). -/
 theorem IsPeriodicPrimitive.eqOn {p : ℝ} {Υ₁ Υ₂ : ℂ → ℂ} (h₁ : IsPeriodicPrimitive p Υ₁)
     (h₂ : IsPeriodicPrimitive p Υ₂) : EqOn Υ₁ Υ₂ upperHalfPlane := by
-  have hopen : IsOpen upperHalfPlane := isOpen_lt continuous_const Complex.continuous_im
-  have hconv : Convex ℝ upperHalfPlane := convex_halfSpace_im_gt 0
   have hmem : (1 / 2 + I : ℂ) ∈ upperHalfPlane := by
     change 0 < (1 / 2 + I : ℂ).im
     simp
-  refine hopen.eqOn_of_deriv_eq hconv.isPreconnected
+  refine isOpen_upperHalfPlane.eqOn_of_deriv_eq isPreconnected_upperHalfPlane
     (fun z hz ↦ (h₁.hasDerivAt z hz).differentiableAt.differentiableWithinAt)
     (fun z hz ↦ (h₂.hasDerivAt z hz).differentiableAt.differentiableWithinAt)
     (fun z hz ↦ ?_) hmem ?_
@@ -271,12 +269,42 @@ def PeriodicMapsToStatement (p : ℝ) : Prop :=
   0 < p → ∀ Υ, IsPeriodicPrimitive p Υ → MapsTo Υ upperHalfPlane (periodicDomain p)
 
 /-- The periodic analogue of Theorem 3.6 (`e:cf:onto`): `Υ_p` maps `ℍ` conformally onto `Σ_p`
-(tex line 977). Planned proof: `UpsilonInjOnStatement`, `PeriodicMapsToStatement`,
-`PeriodicBoundaryFrontierStatement` and Lemma 3.7 (`BoundarySurjectivityStatement` of
-`BoundarySurjectivity`) applied to `D = Σ_p` (open, simply connected and proper by
-`ImageDomain`). -/
+(tex line 977). Proved by `periodicImageStatement_of` from `UpsilonInjOnStatement`,
+`PeriodicMapsToStatement`, `PeriodicBoundaryFrontierStatement` and Lemma 3.7
+(`BoundarySurjectivityStatement` of `BoundarySurjectivity`) applied to `D = Σ_p`. -/
 def PeriodicImageStatement (p : ℝ) : Prop :=
   0 < p → ∀ Υ, IsPeriodicPrimitive p Υ → PeriodicImage p Υ
+
+/-- Boundary correspondence of `Υ_p` (supplier of the interface `HasBoundaryCorrespondence` for
+`Υ_p`, used by `ZeroExpansion`; the periodic analogue of
+`ShiftedMapBoundaryCorrespondenceStatement` of `ConformalImage`): if `Υ_p(x + iy) → w` as
+`y → 0⁺` and `Υ_p(z_k) → w` with `z_k ∈ ℍ`, then `z_k → x`. The finite points of `∂Σ_p` are arc
+points and (for `p < 1`) corners, each the boundary value at a single real point. Planned; a
+Carathéodory-type statement (see the module guide). -/
+def PeriodicBoundaryCorrespondenceStatement (p : ℝ) : Prop :=
+  0 < p → ∀ Υ, IsPeriodicPrimitive p Υ → PeriodicImage p Υ → HasBoundaryCorrespondence Υ
+```
+
+Proved (P19): the image theorem from the statements above and Lemma 3.7. The integers form a
+null set, so the boundary values at every non-integer point give the a.e. hypothesis of
+Lemma 3.7.
+
+```lean
+/-- `Υ_p(ℍ) = Σ_p` from univalence, `Υ_p(ℍ) ⊆ Σ_p`, boundary values on `∂Σ_p` at every
+non-integer real point, and Lemma 3.7 applied to `D = Σ_p`. The integers form a null set. -/
+theorem periodicImage_of_boundary {p : ℝ} (hp : 0 < p) {Υ : ℂ → ℂ}
+    (hΥ : IsPeriodicPrimitive p Υ) (hinj : InjOn Υ upperHalfPlane)
+    (hmaps : MapsTo Υ upperHalfPlane (periodicDomain p))
+    (hfr : ∀ x : ℝ, (∀ n : ℤ, x ≠ n) →
+      ∃ w ∈ frontier (periodicDomain p), Tendsto Υ (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 w))
+    (hBS : BoundarySurjectivityStatement) : PeriodicImage p Υ := by
+  ...
+
+/-- The periodic analogue of Theorem 3.6 from the statements of this module and Lemma 3.7. -/
+theorem periodicImageStatement_of {p : ℝ} (hinj : UpsilonInjOnStatement p)
+    (hmaps : PeriodicMapsToStatement p) (hfr : PeriodicBoundaryFrontierStatement p)
+    (hBS : BoundarySurjectivityStatement) : PeriodicImageStatement p := fun hp Υ hΥ ↦
+  periodicImage_of_boundary hp hΥ (hinj hp Υ hΥ) (hmaps hp Υ hΥ) (hfr hp Υ hΥ) hBS
 ```
 
 **Sanity check, `p = 2`.** `ℓ_2 = π²/2`. `H_2(z) = (iπ/2)(1 - e^{2πiz})` (the only nonzero
@@ -301,10 +329,14 @@ two line values hold exactly.
   - Lemma 3.7 is Group C's `BoundarySurjectivityStatement` (`BoundarySurjectivity`, imported).
     The local copy `SurjectivityFromBoundaryStatement`, with the same body, was removed at the
     consolidation.
-  - The geometry of `Σ_p` comes from Group C `ImageDomain`: `isOpen_periodicDomain`,
-    `IsSimplyConnected` (they prove `isSimplyConnected_imageDomain` for `Δ_p`; the `Σ_p`
-    analogue is still to be added) and `arcPoint_mem_frontier`-type lemmas. Importing
-    `ImageDomain` is allowed (the import graph stays acyclic).
+  - The geometry of `Σ_p` comes from Group C `ImageDomain` (imported): `isOpen_periodicDomain`,
+    `isSimplyConnected_periodicDomain`, `periodicDomain_ne_univ` (used in
+    `periodicImage_of_boundary`) and, for P17, `periodicArcRange` and
+    `arcPoint_mem_frontier_periodicDomain`.
+  - The boundary correspondence `PeriodicBoundaryCorrespondenceStatement` is the `Υ_p` half of
+    the interface `HasBoundaryCorrespondence`; its consumer is `ZeroExpansion`
+    (`IntegerCaseHerglotzStatement`). The `Ψ_p` half is Group C's
+    `ShiftedMapBoundaryCorrespondenceStatement`.
   - Univalence: Group B `Univalence` proves `IsPeriodicPrimitive.injOn` from
     `0 < p * ellP p` and `Im H_p > 0`. `PeriodicMap` may import `Univalence` to prove
     `UpsilonInjOnStatement` (cross-group imports are allowed when acyclic).
@@ -359,7 +391,8 @@ Throughout, `0 < p`.
    `n = 0` plus the pairs `±n` (`HasSum.nat_add_neg` / `tsum_of_nat_of_neg_add_one`). Result:
    `Σ_{n∈ℤ}(1/(t-z+n) - 1/(t+n)) = π cot(π(t-z)) - π cot(πt)`.
 4. `∫₀¹ f(t) cot(πt) dt = 0`:
-   - integrability: `|f cot(π·)| = sin^{p-1}(πt)|cos(πt)| ≤ (2 min(t, 1-t))^{p-1}`;
+   - integrability: `|f cot(π·)| = sin^{p-1}(πt)|cos(πt)| ≤ max(1, (2 min(t, 1-t))^{p-1})`
+     (for `p > 1` the right side is `1`; for `p ≤ 1` use `sin(πt) ≥ 2 min(t, 1-t)`);
    - the substitution `t ↦ 1-t` (`intervalIntegral.integral_comp_sub_left`) sends `I` to `-I`.
 5. On `[0,1]`, `f(t) = Real.sin(πt)^p`. Hence
    `H_p(z) = π ∫₀¹ sin^p(πt) cot(π(t-z)) dt`.
@@ -474,9 +507,11 @@ convex, hence preconnected, set `ℍ`, with matching values at `1/2 + i`.
    same local integrals `J_p(η)` and can be reused.
 
 **P17. Frontier** *(formalizable once P16 holds)*. For `θ` in the range above,
-`log sin θ + i(-pnπ - θ)` lies on `∂S_n^+` and outside every other pocket. For `S_{n±1}^+`
-this is `sin(θ - pπ) < sin θ` when `θ < π(1+p)/2`. Group C proves the `Δ_p` version
-(`arcPoint_mem_frontier`); the `Σ_p` version is the same computation with `n ∈ ℤ`.
+`log sin θ + i(-pnπ - θ)` lies on `∂S_n^+` and outside every other pocket `S_{n+k}^+`, `k ≠ 0`
+(for small `p` pockets other than `S_{n±1}^+` reach the same heights):
+`sin θ - sin(θ - kpπ) = 2 cos(θ - kpπ/2) sin(kpπ/2) > 0` in the arc range. Group C proves it:
+`arcPoint_mem_frontier_periodicDomain` (`θ ∈ periodicArcRange p`, `n ∈ ℤ`). So P17 is P16
+followed by that lemma.
 
 **P18. `Υ(ℍ) ⊆ Σ_p`** *(gap in the source; missing theory)*. Proposed argument.
 1. By P16, `Υ` extends holomorphically across each `(n, n+1)` with nonzero derivative. If
@@ -489,20 +524,28 @@ this is `sin(θ - pπ) < sin θ` when `θ < π(1+p)/2`. Group C proves the `Δ_p
    This needs every point of `∂Σ_p` to be a boundary value, which P16, P17 and the explicit
    arcs give.
 
-**P19. Image** *(conditional)*. Apply `BoundarySurjectivityStatement` with `D = Σ_p`, which
-needs:
-- `IsOpen` and `IsSimplyConnected` (Group C: `isOpen_periodicDomain`; the `Σ_p` analogue of
-  `isSimplyConnected_imageDomain` is still to be added);
-- `Σ_p ≠ univ`;
-- P2 and P11;
+**P19. Image** *(proved: `periodicImage_of_boundary`, `periodicImageStatement_of`)*. Apply
+`BoundarySurjectivityStatement` with `D = Σ_p`, which needs:
+- `IsOpen`, `IsSimplyConnected` and `Σ_p ≠ univ` (Group C: `isOpen_periodicDomain`,
+  `isSimplyConnected_periodicDomain`, `periodicDomain_ne_univ`);
+- holomorphy on `ℍ` (from `IsPeriodicPrimitive.hasDerivAt`) and P11;
 - P18;
-- P17 for the a.e. boundary limits: every non-integer `x`.
+- P17 for the a.e. boundary limits: every non-integer `x`; the integers are a null set
+  (`Set.Countable.measure_zero`, `measure_eq_zero_iff_ae_notMem`).
+
+**P20. Boundary correspondence** (`PeriodicBoundaryCorrespondenceStatement`) *(missing theory:
+Carathéodory)*. If `Υ(x + iy) → w` and `Υ(z_k) → w`, then `z_k → x`. Route: the finite points
+of `∂Σ_p` are the arc points of P16–P17 and, for `p < 1`, the corners `Υ(n)`; near an arc point
+`Υ` continues holomorphically and univalently across `(n, n+1)` (P16.1, `Υ' ≠ 0`), so a local
+inverse exists on a neighbourhood of `w`, and `z_k` eventually lies in its image. At a corner
+the local model `Υ(z) - Υ(n) ≍ (z - n)^{1-p}` gives the same conclusion. A general route is
+Carathéodory's prime-end theory, which Mathlib lacks. No consumer before §9.
 
 ## 5. Implementation plan
 
 | Theorem | Status | Difficulty |
 | --- | --- | --- |
-| `ellP_pos`, `logSinPi_add_one`, `IsPeriodicPrimitive.eqOn` | **proved** | — |
+| `ellP_pos`, `logSinPi_add_one`, `IsPeriodicPrimitive.eqOn`, `periodicImage_of_boundary` | **proved** | — |
 | P1 `PeriodicHImPosStatement`, P5 `PeriodicHReflectStatement` | now | easy–medium |
 | P2 `PeriodicHDifferentiableStatement` | now | medium |
 | P7 `LogSinPiStatement` | now | easy |
@@ -515,15 +558,19 @@ needs:
 | P16 `PeriodicBoundaryArcStatement` | conditional (contour deformation, local analysis at integers) | hard |
 | P17 `PeriodicBoundaryFrontierStatement` | from P16 + Group C geometry | medium |
 | P18 `PeriodicMapsToStatement` | conditional (gap; P16 + local inverse) | hard |
-| P19 `PeriodicImageStatement` | conditional on P18, P17, Lemma 3.7, Group C | easy given inputs |
+| P19 `PeriodicImageStatement` | **proved** (`periodicImageStatement_of`, from P11, P17, P18 and Lemma 3.7) | — |
+| P20 `PeriodicBoundaryCorrespondenceStatement` | conditional (Carathéodory-type; local inverse at arcs and corners) | hard |
 
 Everything that §§6.2, 7, 8 and 9 use from this module, apart from `PeriodicImage`, is in the
 "now" rows.
 
 ## 6. Source issues
 
-1. Tex 929: the second form `∫ |sin πx|^p/(x - z) dx` of `H_p` is not absolutely convergent.
-   `Objects.lean` uses `z ∫ |sin πx|^p/(x(x-z)) dx = ∫ |sin πx|^p (1/(x-z) - 1/x) dx`.
+1. Tex 927–930 (the formula is on tex 928): the second form `∫ |sin πx|^p/(x - z) dx` of `H_p`
+   is not absolutely convergent (a clarification, not an error: its symmetric limit
+   `lim_R ∫_{-R}^{R}` exists and equals the absolutely convergent form, since
+   `∫_{-R}^{R} |sin πx|^p/x dx = 0`). `Objects.lean` uses
+   `z ∫ |sin πx|^p/(x(x-z)) dx = ∫ |sin πx|^p (1/(x-z) - 1/x) dx`.
 2. Tex 938: the periodization holds, but needs the absolutely convergent
    `Σ_n(1/(x+n-z) - 1/(x+n)) = π cot(π(x-z)) - π cot(πx)` and `∫₀¹ sin^p(πx) cot(πx) dx = 0`
    (P3).
@@ -533,12 +580,13 @@ Everything that §§6.2, 7, 8 and 9 use from this module, apart from `PeriodicIm
    are not specified. Take the branch real on `Re z = 1/2` (equivalently
    `Im log sin(π(x+i0)) = -πn` on `(n, n+1)`) and principal `log H_p`; this is
    `IsPeriodicPrimitive`.
-5. Tex 968 typos:
+5. Tex 967 typos:
    - `\im H_px+i0)` should be `Im H_p(x+i0)`;
    - `p\mathscr \ell_p` should be `p ℓ_p`;
    - `ϑ(x)` "the argument of `H_p(x)`" should read `H_p(x+i0)`;
    - "continues analytically by Lemma 3.2" — Lemma 3.2 is about zeros of `φ_p`; continuation
-     across integer-free intervals is the contour-deformation fact P16.1.
+     across integer-free intervals is the contour-deformation fact P16.1 (the same miscitation
+     occurs in Lemma 3.4, tex 531).
 6. Tex 974–978: `Υ_p(ℍ) ⊆ Σ_p` is never shown (gap; Theorem 3.6 has the same gap for
    `Ψ_p(ℍ) ⊆ Δ_p`, tex 666). Lemma 3.7 assumes `F : ℍ → D`, and boundary values on `∂D` alone
    do not imply it. Proposed fix: P18.

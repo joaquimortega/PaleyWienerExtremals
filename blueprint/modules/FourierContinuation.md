@@ -87,7 +87,8 @@ theorem exactCosine {p a : ℝ} (hp : 0 < p) {φ ρ B : ℂ → ℂ} (hφ : IsEx
     (hA : AmplitudeRepresentationStatement p φ ρ) :
     ExactCosineStatement p φ (ampT p 1 B)
 theorem remainderVanishes {p a : ℝ} (hp : 0 < p) {φ ρ B : ℂ → ℂ} (hφ : IsExtremal p φ)
-    (heven : ∀ z, φ (-z) = φ z) (hB : IsLaplaceKernel a B)
+    (heven : ∀ z, φ (-z) = φ z) (hM : 0 < extremalValue p) (hℓ : 0 < ellP p)
+    (hB : IsLaplaceKernel a B)
     (hρ : ∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z)
     (hA : AmplitudeRepresentationStatement p φ ρ) :
     RemainderVanishesStatement p (ampT p 1 B) (ampT p (-1) B)
@@ -98,9 +99,21 @@ theorem analyticity {p a : ℝ} (hp : 0 < p) {φ ρ B : ℂ → ℂ} (hφ : IsEx
     (heven : ∀ z, φ (-z) = φ z) (hM : 0 < extremalValue p) (hℓ : 0 < ellP p)
     (hB : IsLaplaceKernel a B) (hρ : ∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z)
     (hA : AmplitudeRepresentationStatement p φ ρ)
-    (hint : (∃ N : ℕ, 2 / p = N) → ∃ c, HasExpTypeLE B c) :
+    (hint : (∃ N : ℕ, 2 / p = N) → ∃ B' : ℂ → ℂ, ∃ c : ℝ, HasExpTypeLE B' c ∧
+      EqOn B' B (horizontalStrip (2 * Real.pi))) :
     AnalyticityStatement p φ
+theorem ampT_eqOn {p : ℝ} {B B' : ℂ → ℂ} (s : ℂ)
+    (h : EqOn B' B (horizontalStrip (2 * Real.pi))) :
+    EqOn (ampT p s B') (ampT p s B) (horizontalStrip (2 * Real.pi))
 ```
+
+`remainderVanishes` divides by `α_p/(2iΓ(r))`, so it needs `α_p ≠ 0`, i.e. `hM` and `hℓ`
+(`FourierContinuation` imports neither `Competitors` nor `PeriodicMap`; review E, RC4).
+The hypothesis `hint` of `analyticity` asks for *some* entire kernel of exponential type that
+agrees with `B` on the strip (review E, RC3): `IsLaplaceKernel a B` does not constrain `B` off
+the strip, so "`B` itself entire" cannot be derived for an arbitrary kernel. `ampT_eqOn` (the
+segments `[0, ξ]` stay in the strip; induction on `convPow`) transfers the integer case from
+`B'` to `B`.
 
 ## 3. Dependencies
 
@@ -109,7 +122,7 @@ theorem analyticity {p a : ℝ} (hp : 0 < p) {φ ρ B : ℂ → ℂ} (hφ : IsEx
 | `AmplitudeRepresentationStatement p φ ρ` (7.4) | `Amplitudes.amplitudeRepresentation` (from `amplitudeIdentity`, cross-group data) |
 | `AmplitudeLaplaceStatement`, `AmpTRegularStatement`, `AmpTEntireStatement`, `ampT_neg`, `ampT_conj`, `ampT_zero`, `ampT_imaginaryAxis_im` | `Amplitudes` |
 | `IsLaplaceKernel a B` + `ρ = laplacePhase p B` on `Re z > a` | the interface `LaplaceRepresentation` (with real kernel), supplied by `PhaseMap.LaplaceRepresentationStatement` (group D) |
-| `hint` (entire `B` when `2/p ∈ ℕ`) | `PhaseMap.LaplaceEntire` (group D); its kernel coincides with the `B` above on the strip by `laplace_eq_zero` and the identity theorem |
+| `hint` (an entire kernel agreeing with `B` on the strip when `2/p ∈ ℕ`) | `PhaseMap.LaplaceRepresentationResonantStatement` (group D) gives `ρ` with `LaplaceEntire p a ρ`, whose kernel `B'` is entire, even and real on `ℝ`; the proof of `PhaseMap.LaplaceEntire.laplaceRepresentation` shows that `B'` itself satisfies the bounds of `IsLaplaceKernel` (the theorem only states the existential interface), so the caller may take `B = B'` (then `hint` holds with `EqOn` by `rfl`). Otherwise `B'` and `B` agree on the strip by `laplace_eq_zero` on `(0, ∞)` and the identity theorem |
 | `heven` | `Competitors.UniqueExtremal.even` with `UniqueExtremal p` (interface) |
 | `0 < extremalValue p`, `0 < ellP p` | `Competitors.IsExtremal.extremalValue_pos`, `PeriodicMap.ellP_pos` |
 | exponential type of `φ` | `hφ.1.1.1 : HasExpTypeLE φ π` (definition of `PW`) |
@@ -196,8 +209,10 @@ Hence `F ≡ 0` gives `h(s) = h(2π - s)` on `{π - it : t > 0}`, which accumula
    `(-π, 0)` by evenness of both sides.
 5. `F(±π) = Φ₀(π) = απ/Γ(r) (2π)^{1-r} T₊(0) = απ/Γ(r) (2π)^{1-r} > 0` (`ampT_zero`;
    `α_p > 0` from `hM`, `hℓ`, `hp`; `Real.Gamma_pos_of_pos`).
-6. Integer case `r = N ∈ ℕ` (`N ≥ 1`): `ampTEntire` gives `T₊` entire of exponential type `c`.
-   `G(ξ) = απ/Γ(r) (π - ξ)^{N-1} T₊(i(π - ξ))` (natural power) is entire with
+6. Integer case `r = N ∈ ℕ` (`N ≥ 1`): `hint` gives `B'` entire, agreeing with `B` on the
+   strip; `ampTEntire` gives `ampT p 1 B'` entire of exponential type `c`, and `ampT_eqOn`
+   identifies it with `T₊` on the strip, in particular on `i[0, 2π)`.
+   `G(ξ) = απ/Γ(r) (π - ξ)^{N-1} ampT p 1 B' (i(π - ξ))` (natural power) is entire with
    `HasExpTypeLE G (max c 0)` (polynomial factor absorbed in `e^{ε‖ξ‖}`). On `[0, π)`,
    `G ξ = g ξ` (`Real.rpow_natCast`); on `(-π, 0)`, `g ξ = g(-ξ) = απ/Γ(r) h(π + ξ) =
    απ/Γ(r) h(π - ξ) = G ξ` by (7.14).
@@ -208,6 +223,7 @@ Hence `F ≡ 0` gives `h(s) = h(2π - s)` on `{π - it : t > 0}`, which accumula
 | --- | --- | --- |
 | `fourierFormula_of_exactCosine`, `fourierDensity_neg` | **proved** | — |
 | `laplace_eq_zero` | formalizable now | medium |
+| `ampT_eqOn` | formalizable now | easy (induction on `convPow`) |
 | contour shift over rectangles (two half-strips) | formalizable now | medium–hard |
 | `exactCosine` (PL + Liouville) | formalizable now, given Amplitudes | hard |
 | `remainderVanishes`, `reflection` | formalizable now | medium |

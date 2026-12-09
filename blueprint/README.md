@@ -32,9 +32,10 @@ Morera's theorem on discs (`Complex.IsConservativeOn.isExactOn_ball`), and only 
 towards the Riemann mapping theorem, as private lemmas
 (`Mathlib/Analysis/Complex/RiemannMapping.lean`). It lacks Paley–Wiener spaces, the Riemann
 mapping theorem itself, Hardy spaces of the half-plane, the Herglotz–Nevanlinna representation
-of Pick functions, the Schwarz reflection principle, the Hopf lemma, Laplace transforms (and
-their injectivity), the Hadamard factorization, the Cartwright–Levinson theorem, Bernstein's
-inequality, Montel's theorem, the area theorem and Carathéodory's boundary correspondence. The
+of Pick functions and the Stieltjes inversion formula, the Schwarz reflection principle, the
+Hopf lemma, Laplace transforms (and their injectivity), the Hadamard factorization, the
+Cartwright–Levinson theorem, Bernstein's inequality, Montel's theorem, the area theorem and
+Carathéodory's boundary correspondence. The
 paper also imports results of [BCOS], [Levin–Lubinsky] and Levin's books. The formalization
 therefore states the main theorems in full, proves the self-contained parts, and proves the main
 theorems **conditionally** on explicitly named `...Input` propositions. There is no `sorry` and
@@ -44,10 +45,10 @@ no `axiom`. See [CONVENTIONS.md](CONVENTIONS.md) and the [implementation ledger]
 
 | File | Content |
 | --- | --- |
-| `PWExtremals/Basic.lean` | `PW p`, `lpMass`, `extremalValue` (`𝓜_p`), `IsExtremal`, `ZeroEnumeration`, `referenceZero`, `upperHalfPlane` and its topology (`isOpen_upperHalfPlane`, `convex_upperHalfPlane`, `isPreconnected_upperHalfPlane`, `ofReal_mul_I_mem_upperHalfPlane`, `nhdsWithin_upperHalfPlane_neBot`, `nhdsWithin_upperHalfPlane_zero_neBot`, `tendsto_ofReal_mul_I_nhdsWithin`) |
+| `PWExtremals/Basic.lean` | `PW p`, `lpMass`, `extremalValue` (`𝓜_p`), `IsExtremal`, `ZeroEnumeration`, `referenceZero`, `upperHalfPlane` and its topology (`isOpen_upperHalfPlane`, `convex_upperHalfPlane`, `isPreconnected_upperHalfPlane`, `ofReal_mul_I_mem_upperHalfPlane`, `nhdsWithin_upperHalfPlane_neBot`, `nhdsWithin_upperHalfPlane_zero_neBot`, `tendsto_ofReal_mul_I_nhdsWithin`, `tendsto_add_ofReal_mul_I_nhdsWithin`, `tendsto_vertical_of_tendsto_nhdsWithin`) |
 | `PWExtremals/Objects.lean` | `cauchyG` (`G_p`), `periodicH` (`H_p`), `ellP` (`ℓ_p`), `IsNormalizedPrimitive` (`W_p`), `shiftedMap` (`Ψ_p`) with `shiftedMap_im`, `injOn_shiftedMap`, `IsNormalizedPrimitive.differentiableOn_shiftedMap`, `IsPeriodicPrimitive` (`Υ_p`), `pocketPlus/Minus` (`S_n^±`), `imageDomain` (`Δ_p`), `periodicDomain` (`Σ_p`), `boundaryValue` (`F(x + i0)`), `boundaryArg` (`θ_p`) |
-| `PWExtremals/Inputs.lean` | Shared external inputs: `HerglotzRepresentationInput`, `SchwarzReflectionInput` |
-| `PWExtremals/Interfaces.lean` | Cross-group results: `TailBound`, `LocalBound`, `RealSimpleZeros`, `IsLogBranch`, `PowerIdentity`, `ConformalImage`, `UniqueExtremal`, `PeriodicImage`, `CorrectionLimit`, `IsPhaseMap`, `LaplaceRepresentation` (with a real kernel), `LogAxisGrowth`, `EnvelopeBound` |
+| `PWExtremals/Inputs.lean` | Shared external inputs: `HerglotzRepresentationInput`, `SchwarzReflectionInput`, `StieltjesInversionInput` |
+| `PWExtremals/Interfaces.lean` | Cross-group results: `TailBound`, `LocalBound`, `RealSimpleZeros`, `IsLogBranch`, `PowerIdentity`, `ConformalImage`, `UniqueExtremal`, `PeriodicImage`, `CorrectionLimit`, `IsPhaseMap`, `LaplaceRepresentation` (with a real kernel), `LogAxisGrowth`, `EnvelopeBound`, `ImagAxisPhaseStatement` ((4.4)), `HasBoundaryCorrespondence` |
 
 ## Modules and dependency graph
 
@@ -55,18 +56,18 @@ Every module imports `Interfaces` (hence `Basic`, `Objects`, `Inputs`), directly
 another module. Cross-group imports are allowed as long as the graph stays acyclic; the column
 "Direct imports" is generated from the `import` lines. A topological order is
 
-`Basic`, `Objects`, `Inputs`, `Interfaces`, `Amplitudes`, `BetaIntegral`,
-`BoundarySurjectivity`, `Competitors`, `CauchyTransform`, `ImageDomain`, `ConformalImage`,
-`SimpleZeros`, `DifferentialEquation`, `CorrectionLimit`, `FourierContinuation`, `LocalCauchy`,
-`LocalMaximal`, `TailEstimate`, `MassDerivative`, `PeriodicMap`, `PhaseMap`, `ZeroExpansion`,
-`Monotonicity`, `Positivity`, `Univalence`, `PowerIdentity`, `Uniqueness`.
+`Basic`, `Objects`, `Inputs`, `Interfaces`, `Amplitudes`, `BetaIntegral`, `BoundarySurjectivity`,
+`Competitors`, `CauchyTransform`, `FourierContinuation`, `ImageDomain`, `LocalCauchy`,
+`LocalMaximal`, `PeriodicMap`, `PhaseMap`, `Positivity`, `SimpleZeros`, `DifferentialEquation`,
+`CorrectionLimit`, `TailEstimate`, `MassDerivative`, `Univalence`, `PowerIdentity`,
+`ConformalImage`, `Monotonicity`, `Uniqueness`, `ZeroExpansion`.
 
 The dependency graph is **not** the section order: §6 uses Lemma 5.2, so `CorrectionLimit` is
 upstream of `PhaseMap` (through the interface `CorrectionLimit`); §5.2 uses the envelope
 `sup x² |φ_p(x)|^p < ∞` of §7.1 (the interface `EnvelopeBound`; the paper attributes it to
 Theorem 1.4) and `log |φ_p(iy)|/y → π` from the proof of Lemma 5.2 (the interface
-`LogAxisGrowth`). `Monotonicity` imports `ZeroExpansion` only for the definition
-`HasBoundaryCorrespondence`.
+`LogAxisGrowth`). The table and the topological order are rewritten by
+`python3 scripts/mkstatus.py`.
 
 | Group | Module | Paper | Direct imports |
 | --- | --- | --- | --- |
@@ -82,17 +83,17 @@ Theorem 1.4) and `log |φ_p(iy)|/y → π` from the proof of Lemma 5.2 (the inte
 | B | [PowerIdentity](modules/PowerIdentity.md) | §3.3: `W_p` (3.13), Lemma 3.4 ((3.14)–(3.15)), (3.16)–(3.18), Lemma 3.5 | `CauchyTransform`, `DifferentialEquation`, `LocalCauchy`, `Univalence` |
 | C | [ImageDomain](modules/ImageDomain.md) | `S_n^±`, `Δ_p`, `Σ_p`; `Σ_p ⊆ Δ_p ↔ 2/p ∈ ℤ` | `Interfaces` |
 | C | [BoundarySurjectivity](modules/BoundarySurjectivity.md) | Lemma 3.7 (`lem:boundary-surjectivity`) | `Interfaces` |
-| C | [ConformalImage](modules/ConformalImage.md) | Theorem 3.6 (`e:cf:onto`) | `ImageDomain`, `BoundarySurjectivity` |
+| C | [ConformalImage](modules/ConformalImage.md) | Theorem 3.6 (`e:cf:onto`) | `ImageDomain`, `BoundarySurjectivity`, `PowerIdentity` |
 | C | [Uniqueness](modules/Uniqueness.md) | §4, Theorem 1.1 (`thm:uniqueness`), (4.1)–(4.4) | `ConformalImage`, `Competitors` |
-| D | [PeriodicMap](modules/PeriodicMap.md) | §6.1: Lemmas 6.1–6.2 ((6.1)–(6.4)), `Υ_p(ℍ) = Σ_p`, (8.1) | `Interfaces`, `BoundarySurjectivity` |
+| D | [PeriodicMap](modules/PeriodicMap.md) | §6.1: Lemmas 6.1–6.2 ((6.1)–(6.4)), `Υ_p(ℍ) = Σ_p`, (8.1) | `Interfaces`, `BoundarySurjectivity`, `ImageDomain` |
 | D | [CorrectionLimit](modules/CorrectionLimit.md) | Lemma 5.2 (`e:lem:correction`); `log ‖φ_p(iy)‖/y → π` | `Interfaces`, `DifferentialEquation` |
 | D | [PhaseMap](modules/PhaseMap.md) | §6.2: `ϱ_p`, Lemmas 6.3–6.5, (6.5)–(6.7) | `PeriodicMap`, `ImageDomain` |
 | E | [Amplitudes](modules/Amplitudes.md) | §7.1: (7.1)–(7.10), Lemma 7.1 | `Interfaces` |
 | E | [FourierContinuation](modules/FourierContinuation.md) | §7.2–7.3: Lemma 7.2, (7.11)–(7.14), Theorem 1.3 (`thm:analyticity`) | `Amplitudes` |
 | E | [Positivity](modules/Positivity.md) | §8: (8.1)–(8.2), formula (1.7) `eq:positive-integral` | `Amplitudes`, `FourierContinuation`, `PeriodicMap`, `PhaseMap` |
 | F | [ZeroExpansion](modules/ZeroExpansion.md) | §9, Theorem 1.4 (`thm:radius`), (1.8) | `Interfaces`, `PhaseMap` |
-| F | [MassDerivative](modules/MassDerivative.md) | Lemma 5.1 (`e:env:derivative`, (5.1)–(5.3)) | `Interfaces`, `TailEstimate` |
-| F | [Monotonicity](modules/Monotonicity.md) | §5.2–5.3 ((5.4)–(5.8)), Lemma 5.3, Theorem 1.2 (`thm:monotonicity`, (1.6)) | `MassDerivative`, `ZeroExpansion` |
+| F | [MassDerivative](modules/MassDerivative.md) | Lemma 5.1 (`e:env:derivative`, (5.1)–(5.3)) | `Interfaces`, `TailEstimate`, `CorrectionLimit` |
+| F | [Monotonicity](modules/Monotonicity.md) | §5.2–5.3 ((5.4)–(5.8)), Lemma 5.3, Theorem 1.2 (`thm:monotonicity`, (1.6)) | `MassDerivative`, `ConformalImage` |
 | — | MainTheorems (planned, no file yet) | Theorems 1.1–1.4 assembled | all |
 
 ## Other blueprint files
@@ -101,7 +102,9 @@ Theorem 1.4) and `log |φ_p(iy)|/y → π` from the proof of Lemma 5.2 (the inte
 - [STATUS.md](STATUS.md): the implementation ledger (proved theorems, statements to be proved,
   external inputs, per module).
 - `staging/`: the groups' notebook candidates and shared proposals, as received.
-- Planned, not yet written: `NOTEBOOK.md` (the formalization notebook of mistakes, gaps,
-  clarifications and simplifications found in the source; the candidates are in `staging/` and
-  in §6 of each guide), `modules/MainTheorems.md` with its Lean file, and reviews of the module
-  guides (the directory `reviews/` is empty).
+- `reviews/`: the independent reviews of the six groups (`A.md` to `F.md`), with their required
+  changes and verdicts on the staging entries. Their required changes were applied to the
+  scaffold of 9–10 December 2026; the guides (§6) and the ledger record what remains open.
+- In preparation: `NOTEBOOK.md` (the formalization notebook of mistakes, gaps, clarifications
+  and simplifications found in the source; the candidates are in `staging/`, in the reviews and
+  in §6 of each guide). Planned: `modules/MainTheorems.md` with its Lean file.

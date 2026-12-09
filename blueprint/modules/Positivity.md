@@ -1,7 +1,7 @@
 # Module `Positivity` (group E)
 
-File: `PWExtremals/Positivity.lean`. Imports `Amplitudes` and `FourierContinuation` (for
-`alphaP`, `AmplitudeIdentityStatement` and `CosineRepresentation`), `PeriodicMap` (for
+File: `PWExtremals/Positivity.lean`. Imports `Amplitudes` (for `alphaP`,
+`AmplitudeIdentityStatement`), `FourierContinuation` (for `CosineRepresentation`), `PeriodicMap` (for
 `UpsilonImAxisStatement`, `UpsilonImHalfLineStatement`) and `PhaseMap` (for `phaseDomain` in
 `ContourKernelStatement`). Downstream: `MainTheorems`.
 
@@ -138,18 +138,25 @@ theorem positiveIntegral {p : ℝ} (hp : 2 < p) {φ W Υ ρ : ℂ → ℂ} {Ω :
 ```
 
 `hΨ`, `hax` and `hhalf` are supplied by groups C and D (§3); `positiveIntegral` does not re-prove
-them. `hJ` is supplied by `ContourKernelStatement` (gap in §8, §4.4).
+them. `hJ` is supplied by `ContourKernelStatement` (gap in §8, §4.4). Its planned proof
+`contourKernel` takes as hypotheses the uniform asymptotics `PhaseQuadrantAsymptoticStatement p`
+(`PhaseMap`, also a gap of the source), `SchwarzReflectionInput`, the phase-map package
+(`PhaseContinuationStatement p`, `PhaseMapHolomorphicStatement p`, `PhaseRealBoundaryStatement p`)
+and the hypotheses of `amplitudeIdentity` (`Amplitudes`); its exact signature will be fixed
+together with the local analysis of `H_p` at `0` (§4.4, step 3).
 
 ## 3. Dependencies
 
 | Item | Source |
 | --- | --- |
-| `ImagAxisPhaseStatement p W` (4.4) | `Uniqueness.im_shiftedMap_I_mul` (group C, proved from `hW` and `‖φ(-x)‖ = ‖φ(x)‖`) |
+| `ImagAxisPhaseStatement p W` (4.4) | the interface in `Interfaces`, supplied by `Uniqueness.imagAxisPhase_of_even` (group C, proved from `hW` and `‖φ(-x)‖ = ‖φ(x)‖`) |
 | `UpsilonImAxisStatement p` (8.1), `UpsilonImHalfLineStatement p` | `PeriodicMap` (group D, imported) |
 | `0 < Im H_p` on `ℍ`, `0 < ℓ_p` | `PeriodicMap.PeriodicHImPosStatement`, `PeriodicMap.ellP_pos` (group D) |
 | `IsPhaseMap p W Υ ρ Ω`, `iℝ₊ ⊆ Ω` (`p ≥ 3/2`) | PhaseMap (`isPhaseMap_phaseMap`, `PhaseDomainThreeHalvesStatement`) |
 | `AmplitudeIdentityStatement p φ ρ Ω` | `Amplitudes.amplitudeIdentity` |
 | `IsContourKernel p φ (jFun p ρ)` | `ContourKernelStatement` (this module): **gap in §8**, see §4.4 and §6 |
+| uniform asymptotics of `ϱ_p` up to the imaginary axis (for `ContourKernelStatement`) | `PhaseMap.PhaseQuadrantAsymptoticStatement` (group D): also a gap of the source (review E, RC8) |
+| holomorphy of `ϱ_p` on `Ω_p` | `PhaseMap.PhaseMapHolomorphicStatement` (group D) |
 | `phaseDomain` | `PhaseMap` (group D, imported) |
 | `AnalyticityStatement p φ` | `FourierContinuation.analyticity` (only for the cosine-representation clause) |
 | evenness, reality, real zeros of `φ`, `φ(0) = 1` | `Competitors` (`UniqueExtremal.even`, `UniqueExtremal.conj_conj`), `RealSimpleZeros` (SimpleZeros), `hφ.1.2` |
@@ -233,10 +240,15 @@ it holds:
    for `p > 1`), `|ϱ_p(z)| ≍ |z|^{1/(p-1)}` and `|J_p(z)| ≍ |z|^{-1/(p-1)}` near `0`. Since
    `1/(p-1) < 2/p` for `p > 2`, this gives the bound with exponent `-2/p` near `0`.
 4. *Bound at `∞`.* `|J_p| = α_p |z|^{-2/p} |ϱ_p'|^{-1/p} e^{-π Im ϱ_p}`; it suffices that
-   `|ϱ_p'| ≥ c > 0` and `Im ϱ_p(z) ≥ Im z - C` on `{z ∈ Q̄ : |z| ≥ 1}`. On `Re z > a_p` this follows
-   from Lemma 6.5; on the strip `0 ≤ Re z ≤ a_p` it needs the representation (6.5)
-   `ϱ_p = z + 1/2 - 1/p + K + R` with `K, R = O(1/|z|)` uniformly up to the imaginary axis (and the
-   corresponding derivative bounds) — PhaseMap material.
+   `|ϱ_p'| ≥ c > 0` and `Im ϱ_p(z) ≥ Im z - C` on `{z ∈ Q̄ : |z| ≥ R}`. On `Re z > a_p` this follows
+   from Lemma 6.5. Lemma 6.4 does not suffice on the strip `0 ≤ Re z ≤ a_p`: it gives only
+   `Im ϱ_p(iy) = y + o(y)`, and `e^{-π(y + o(y))}` is not `O(e^{-πy})`. The missing input is
+   **`PhaseQuadrantAsymptoticStatement`** (`PhaseMap`, group D, a gap of the source):
+   `ϱ_p(z) = z + 1/2 - 1/p + O(1/|z|)` and `ϱ_p'(z) = 1 + O(1/|z|)` uniformly on
+   `{Re z ≥ 0, Im z > 0, |z| ≥ R}`, in particular `Im ϱ_p(iy) = y + O(1/y)`. It follows from
+   (6.5)–(6.6) on `{Re z ≥ 0, |z| > a_p}`, where `R` is analytic and `K` is the Cauchy integral
+   of the real-analytic density `ω`, which decays like `e^{-(2-ε)πt}` (plan: `PhaseMap.md`, Q10).
+   On the positive real axis the bound follows by continuity from the quadrant.
 
 ## 5. Implementation plan
 
@@ -247,7 +259,7 @@ it holds:
 | `contourIdentity` | formalizable now | medium–hard (three limits) |
 | cosine-representation clause of (1.7) from the improper integral and Theorem 1.3 (Dirichlet kernel: `2∫₀^R φ cos(ξx) dx = π⁻¹∫₀^π g(η)[D_R(η-ξ) + D_R(η+ξ)] dη → g(ξ)` for `g` real-analytic on `(-π,π)`; Riemann–Lebesgue `tendsto_integral_exp_inner_smul_cocompact`) | formalizable now | medium |
 | `positiveIntegral` | conditional on `IsContourKernel p φ (jFun p ρ)` and the cross-group data of §3 | medium |
-| `ContourKernelStatement` (**gap in §8**, plan §4.4) | conditional (PhaseMap asymptotics, local behaviour of `H_p` at `0`); kept in this module | hard |
+| `ContourKernelStatement` (**gap in §8**, plan §4.4) | conditional on `PhaseQuadrantAsymptoticStatement` (also a gap), the local behaviour of `H_p` at `0` and `SchwarzReflectionInput`; kept in this module | hard |
 
 ## 6. Source issues
 
@@ -268,7 +280,8 @@ it holds:
    which covers only `Re z > a_p`. Correct bound: `|J_p(z)| ≤ C|z|^{-2/p} e^{-π Im z}` on the
    closed quadrant minus `0`; it follows from `J_p = α_p z^{-2/p} ϱ_p'^{-1/p} e^{iπϱ_p}` (amplitude
    identity), the local behaviour of `ϱ_p` at `0`, and uniform asymptotics of `ϱ_p` (from (6.5))
-   near the imaginary axis.
+   near the imaginary axis, `Im ϱ_p(iy) = y + O(1/y)` (`PhaseQuadrantAsymptoticStatement`), which
+   the source states nowhere.
 4. **Simplification: `J_p = α_p z^{-2/p} ϱ_p'^{-1/p} e^{iπϱ_p}`.** By the amplitude identity,
    this formula holds on `Ω_p` and makes the analyticity of `J_p` at the `τ_n` and elsewhere
    immediate.

@@ -16,8 +16,10 @@ an explicit hypothesis.
 
 * `HerglotzRepresentationInput`: the Herglotz–Nevanlinna representation of Pick functions
   (used in `CorrectionLimit` for Lemma 5.2 and in `ZeroExpansion` for §9).
-* `SchwarzReflectionInput`: the Schwarz reflection principle (used in `PhaseMap` for §6.2 and in
-  the plans of `Positivity` and `ZeroExpansion`).
+* `SchwarzReflectionInput`: the Schwarz reflection principle (used in `PhaseMap` for §6.2, in
+  `ZeroExpansion` for §9 and in the plan of `Positivity`).
+* `StieltjesInversionInput`: the Stieltjes inversion formula, the companion of the Herglotz
+  representation that identifies its measure (used in `ZeroExpansion` for §9).
 -/
 
 @[expose] public noncomputable section
@@ -50,5 +52,21 @@ def SchwarzReflectionInput : Prop :=
     DifferentiableOn ℂ f (U ∩ upperHalfPlane) → ContinuousOn f (U ∩ {z | 0 ≤ z.im}) →
     (∀ x : ℝ, (x : ℂ) ∈ U → (f x).im = 0) →
     DifferentiableOn ℂ (fun z ↦ if 0 ≤ z.im then f z else starRingEnd ℂ (f (starRingEnd ℂ z))) U
+
+/-- External input: the Stieltjes inversion formula [Teschl, *Mathematical Methods in Quantum
+Mechanics*, 2nd ed., GSM 157, AMS 2014, §3.4] (theorem number to be checked). If
+`F = a + b z + ∫ (1/(t - z) - t/(1 + t²)) dμ` on `ℍ` and `Im F` extends continuously to `[α, β]`
+with boundary values `m`, then `μ = π⁻¹ m dx` on `(α, β)`. (Continuous boundary values of `Im F`
+on a compact interval rule out point masses there and give the density by the classical
+inversion formula.) Used for §9, where `m = Im μ_p(· + i0)`. -/
+def StieltjesInversionInput : Prop :=
+  ∀ (a b : ℝ) (μ : Measure ℝ) (F : ℂ → ℂ) (α β : ℝ) (m : ℝ → ℝ),
+    Integrable (fun t : ℝ ↦ 1 / (1 + t ^ 2)) μ →
+    (∀ z ∈ upperHalfPlane,
+      F z = a + b * z + ∫ t, (1 / ((t : ℂ) - z) - (t : ℂ) / (1 + (t : ℂ) ^ 2)) ∂μ) →
+    ContinuousOn m (Icc α β) →
+    (∀ x ∈ Icc α β, Tendsto (fun z ↦ (F z).im) (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 (m x))) →
+    μ.restrict (Ioo α β) =
+      (volume.restrict (Ioo α β)).withDensity (fun x ↦ ENNReal.ofReal (m x / Real.pi))
 
 end PWExtremals
