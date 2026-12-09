@@ -94,14 +94,6 @@ structure HerglotzZeroData (p : ℝ) (τ : ℕ → ℝ) (m : ℝ → ℝ) : Prop
     1 / Real.pi * ∫ x in (-herglotzHalfWidth p)..(herglotzHalfWidth p),
       m x / (x - referenceZero p n)
 
-/-- Boundary correspondence for a map `F` on `ℍ` (Carathéodory-type): if `F(x + iy) → w` as
-`y → 0⁺` and `F(z_k) → w` with `z_k ∈ ℍ`, then `z_k → x`. For `F = Ψ_p` it complements
-Theorem 3.6 and the boundary curves (Groups B–C); for `F = Υ_p` it is the periodic analogue. -/
-def HasBoundaryCorrespondence (F : ℂ → ℂ) : Prop :=
-  ∀ (x : ℝ) (w : ℂ), Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 w) →
-    ∀ z : ℕ → ℂ, (∀ k, z k ∈ upperHalfPlane) →
-      Tendsto (fun k ↦ F (z k)) atTop (𝓝 w) → Tendsto z atTop (𝓝 (x : ℂ))
-
 /-- Section 9, case `2/p = N`: the zeros of the extremal have a Herglotz representation,
 through `μ_p = Ψ_p⁻¹ ∘ Υ_p(· - 1/p + 1/2)`, a univalent self-map of `ℍ` because
 `Σ_p ⊆ Δ_p` (Group C, `periodicDomain_subset_imageDomain_iff`). The proof also uses Schwarz

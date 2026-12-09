@@ -28,6 +28,9 @@ Structure of the formalization.
   (tex lines 344–374), which uses `BetaNegStatement` when `m p < 1`.
 * `CartwrightLevinsonInput` gives (2.7) for a real function of exact type `π` with real simple
   zeros; the exact type of an extremal function is proved in `Competitors`.
+* `ZeroEnumerationExistsStatement`: the positive zeros form an increasing sequence `τ_n → ∞`
+  (the hypothesis `ZeroEnumeration φ τ` of the later sections); `ZeroEnumeration.tendsto_atTop`
+  and `ZeroEnumeration.exists_mem_Ioo` are the elementary facts about such enumerations.
 -/
 
 @[expose] public noncomputable section
@@ -66,11 +69,13 @@ def zeroCountPos (φ : ℂ → ℂ) (R : ℝ) : ℕ :=
 def zeroCountNeg (φ : ℂ → ℂ) (R : ℝ) : ℕ :=
   Set.ncard {x : ℝ | -R ≤ x ∧ x < 0 ∧ φ x = 0}
 
-/-- External input: the Cartwright–Levinson theorem (B. Ya. Levin, *Distribution of zeros of
-entire functions*, p. 129; *Lectures on entire functions*, Lecture 17), specialized: let `p > 0`
-and `f ∈ PW^p` (hence of Cartwright class) be real on `ℝ`, with `f(0) = 1` and only real simple
-zeros, and of exact type `π`, expressed as `f(c ·) ∉ PW^p` for every `c > 1`. Then
-`n_±(R) / R → 1`. Exact type and reality are needed: `sinc (π z / 2) ∈ PW²` has density `1/2`. -/
+/-- External input: the Cartwright–Levinson theorem (B. Ya. Levin, *Lectures on entire
+functions*, AMS 1996, Lecture 17 "Zeros of functions of class C"; the paper's
+[Levin, p. 129]), specialized: let `p > 0` and `f ∈ PW^p` (hence of Cartwright class) be real on
+`ℝ`, with `f(0) = 1` and only real simple zeros, and of exact type `π`, expressed as
+`f(c ·) ∉ PW^p` for every `c > 1`. Then `n_±(R) / R → 1`. Exact type and reality are both
+needed: `sinc(πz/2)` (real, type `π/2`) and `e^{iπz/2} sinc(πz/2)` (type `π`, zeros `2ℤ \ {0}`
+real and simple, not real on `ℝ`) lie in `PW²` and have zero density `1/2`. -/
 def CartwrightLevinsonInput : Prop :=
   ∀ p : ℝ, 0 < p → ∀ f ∈ PW p, f 0 = 1 → (∀ x : ℝ, (f x).im = 0) → RealSimpleZeros f →
     (∀ c : ℝ, 1 < c → (fun z ↦ f (c * z)) ∉ PW p) →
@@ -91,16 +96,26 @@ def ZeroOrderStatement : Prop :=
   ∀ φ : ℂ → ℂ, Differentiable ℂ φ → φ 0 ≠ 0 → ∀ t : ℂ, φ t = 0 → deriv φ t = 0 →
     ∃ m : ℕ, 2 ≤ m ∧ HasZeroOfOrder φ t m
 
-/-- Admissibility of `φ_{p,ε}` (tex line 341), for `0 < p`. -/
+/-- Membership of `φ_{p,ε}` in `PW^p` (tex line 341) for `φ ∈ PW^p` (not necessarily
+normalized) with a double zero at a real `t ≠ 0` and `0 < ε < |t|`. This is the form used by
+the proof of `ZeroSplitDecreaseStatement`. Only claimed for `0 < p`. -/
+def ZeroSplitMemStatement (p : ℝ) : Prop :=
+  ∀ φ ∈ PW p, ∀ t ε : ℝ, t ≠ 0 → φ t = 0 → deriv φ t = 0 → 0 < ε → ε < |t| →
+    zeroSplit φ t ε ∈ PW p
+
+/-- Admissibility of `φ_{p,ε}` (tex line 341). Only claimed for `0 < p`; false for
+`p = -3/10`, `φ = (1 - z/4)²(1 - z/5)³ cosh(πz)`, `t = 4`, `ε = 1`. It follows from
+`ZeroSplitMemStatement` (`zeroSplitAdmissible_of_mem`). -/
 def ZeroSplitAdmissibleStatement (p : ℝ) : Prop :=
   ∀ φ ∈ Admissible p, ∀ t ε : ℝ, t ≠ 0 → φ t = 0 → deriv φ t = 0 → 0 < ε → ε < |t| →
     zeroSplit φ t ε ∈ Admissible p
 
-/-- The small-`ε` expansion of Lemma 2.3 (tex lines 344–374), for `0 < p`: if `φ ∈ PW^p` has a zero
-of order `m ≥ 2` at a real `t ≠ 0` with `m p ≤ 1`, then some `φ_{p,ε}` lies in `PW^p` and has
-strictly smaller mass. (For `m p < 1`: `‖φ_{p,ε}‖_p^p - ‖φ‖_p^p = c^p ε^{mp+1} I(m,p) + O(ε²)`; for
-`m p = 1`: `= -2p c^p ε² log(1/ε) + O(ε²)`.) Membership in `PW^p` is part of the conclusion so
-that the statement is not vacuous (`lpMass` of a non-integrable function is `0`). -/
+/-- The small-`ε` expansion of Lemma 2.3 (tex lines 344–374), only claimed for `0 < p`: if
+`φ ∈ PW^p` has a zero of order `m ≥ 2` at a real `t ≠ 0` with `m p ≤ 1`, then some `φ_{p,ε}`
+lies in `PW^p` and has strictly smaller mass. (For `m p < 1`:
+`‖φ_{p,ε}‖_p^p - ‖φ‖_p^p = c^p ε^{mp+1} I(m,p) + O(ε²)`; for `m p = 1`:
+`= -2p c^p ε² log(1/ε) + O(ε²)`.) Membership in `PW^p` is part of the conclusion so that the
+statement is not vacuous (`lpMass` of a non-integrable function is `0`). -/
 def ZeroSplitDecreaseStatement (p : ℝ) : Prop :=
   ∀ φ ∈ PW p, ∀ (t : ℝ) (m : ℕ), t ≠ 0 → 2 ≤ m → HasZeroOfOrder φ t m → (m : ℝ) * p ≤ 1 →
     ∃ ε : ℝ, 0 < ε ∧ ε < |t| ∧ zeroSplit φ t ε ∈ PW p ∧
@@ -116,6 +131,61 @@ def ZeroDensityStatement (p : ℝ) : Prop :=
   ∀ φ : ℂ → ℂ, IsExtremal p φ →
     Tendsto (fun R : ℝ ↦ (zeroCountPos φ R : ℝ) / R) atTop (𝓝 1) ∧
       Tendsto (fun R : ℝ ↦ (zeroCountNeg φ R : ℝ) / R) atTop (𝓝 1)
+
+/-- The positive zeros of an extremal function can be listed as `τ_1 < τ_2 < ⋯` with
+`τ_n → ∞` (tex line 192; assumed as `ZeroEnumeration φ τ` by `PowerIdentity`,
+`ConformalImage`, `Monotonicity`, `PhaseMap`, `ZeroExpansion` and `Uniqueness`). It follows
+from (2.7) (infinitely many positive zeros) and the finiteness of the zero set on bounded
+intervals (`φ 0 = 1` and the identity theorem). The second conjunct also follows from the first
+(`ZeroEnumeration.tendsto_atTop`). -/
+def ZeroEnumerationExistsStatement (p : ℝ) : Prop :=
+  ∀ φ : ℂ → ℂ, IsExtremal p φ → ∃ τ : ℕ → ℝ, ZeroEnumeration φ τ ∧ Tendsto τ atTop atTop
+
+/-- The negative zeros: apply `ZeroEnumerationExistsStatement` to the reflection
+`z ↦ φ (-z)`, which is extremal (`IsExtremal.reflect`). -/
+theorem ZeroEnumerationExistsStatement.reflect {p : ℝ} {φ : ℂ → ℂ}
+    (hE : ZeroEnumerationExistsStatement p) (h : IsExtremal p φ) :
+    ∃ σ : ℕ → ℝ, ZeroEnumeration (fun z ↦ φ (-z)) σ ∧ Tendsto σ atTop atTop :=
+  hE _ h.reflect
+
+/-- An enumeration of the positive zeros of an entire function with `φ 0 ≠ 0` tends to `∞`:
+otherwise the zeros `τ_n` accumulate at a finite point and `φ ≡ 0` by the identity theorem. -/
+theorem ZeroEnumeration.tendsto_atTop {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hφ : Differentiable ℂ φ)
+    (h0 : φ 0 ≠ 0) (h : ZeroEnumeration φ τ) : Tendsto τ atTop atTop := by
+  refine h.strictMono.monotone.tendsto_atTop_atTop fun b ↦ ?_
+  by_contra! hb
+  have hbdd : BddAbove (range τ) := ⟨b, by rintro _ ⟨n, rfl⟩; exact (hb n).le⟩
+  set L := ⨆ n, τ n
+  have hlt : ∀ n, τ n < L := fun n ↦
+    (h.strictMono (Nat.lt_succ_self n)).trans_le (le_ciSup hbdd (n + 1))
+  have hlim : Tendsto (fun n ↦ ((τ (n + 1) : ℝ) : ℂ)) atTop (𝓝[≠] (L : ℂ)) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, Eventually.of_forall fun n ↦ ?_⟩
+    · exact (continuous_ofReal.tendsto L).comp
+        ((tendsto_atTop_ciSup h.strictMono.monotone hbdd).comp (tendsto_add_atTop_nat 1))
+    · simpa [Complex.ofReal_inj] using (hlt (n + 1)).ne
+  have hfreq : ∃ᶠ z in 𝓝[≠] (L : ℂ), φ z = 0 :=
+    hlim.frequently (Frequently.of_forall fun n ↦ h.isZero (n + 1) (by omega))
+  exact h0 (AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero
+    (fun z _ ↦ hφ.analyticAt z) isPreconnected_univ (mem_univ _) hfreq (mem_univ 0))
+
+/-- If the enumeration `τ` of the positive zeros tends to `∞`, every `t > 0` with `φ t ≠ 0`
+lies in some gap `(τ_n, τ_{n+1})`, `n ≥ 0` (with `τ_0 = 0`). -/
+theorem ZeroEnumeration.exists_mem_Ioo {φ : ℂ → ℂ} {τ : ℕ → ℝ} (h : ZeroEnumeration φ τ)
+    (hτ : Tendsto τ atTop atTop) {t : ℝ} (ht : 0 < t) (hφt : φ t ≠ 0) :
+    ∃ n, t ∈ Ioo (τ n) (τ (n + 1)) := by
+  have hex : ∃ m, t ≤ τ m := (hτ.eventually_ge_atTop t).exists
+  classical
+  have hm0 : Nat.find hex ≠ 0 := by
+    intro h0
+    have := Nat.find_spec hex
+    rw [h0, h.zero_eq] at this
+    linarith
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hm0
+  have hspec := Nat.find_spec hex
+  rw [hn] at hspec
+  refine ⟨n, not_le.1 (Nat.find_min hex (by omega)), hspec.lt_of_ne ?_⟩
+  rintro heq
+  exact hφt (heq ▸ h.isZero (n + 1) (by omega))
 
 /-- The double difference quotient at a double zero: `dslope (dslope φ t) t z = φ z / (z - t)²`
 for `z ≠ t`, if `φ(t) = φ'(t) = 0`. -/
@@ -155,6 +225,11 @@ theorem zeroSplit_zero {φ : ℂ → ℂ} {t ε : ℝ} (ht : t ≠ 0) (h0 : φ t
   have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 ht
   rw [zeroSplit_eq ht h0 h1 (Ne.symm ht')]
   simp
+
+/-- Admissibility of `φ_{p,ε}` follows from membership and `zeroSplit_zero`. -/
+theorem zeroSplitAdmissible_of_mem {p : ℝ} (h : ZeroSplitMemStatement p) :
+    ZeroSplitAdmissibleStatement p := fun φ hφ t ε ht h0 h1 hε0 hε1 ↦
+  ⟨h φ hφ.1 t ε ht h0 h1 hε0 hε1, by rw [zeroSplit_zero ht h0 h1, hφ.2]⟩
 
 /-- Equation (2.9) (`eq:perturb`): on the real line, with `x = t + ξ`, `ξ ≠ 0`,
 `φ_{p,ε}(t + ξ) = (ξ² - ε²) / (ξ² (1 - ε²/t²)) · φ(t + ξ)`. -/

@@ -12,7 +12,10 @@ File: `PWExtremals/CauchyTransform.lean`. Imports `Interfaces` and `Competitors`
 - `Im G_p(x + iy) = ∫ t² y |φ(t)|^p / |t - z|² dt > 0` (tex 503).
 - Proof of Lemma 3.4 (tex 531–532): "`x|φ_p(x)|^p` is real analytic on each interval on which it
   does not vanish. Hence `G_p` continues analytically ..., with `Im G_p(x + i0) = π x²|φ_p(x)|^p`".
-- The orthogonality relation (1.2) `eq:ortho1` (tex 110–113), [BCOS, Lemma 3.1].
+- The orthogonality relation (1.2) `eq:ortho1` (tex 110–113), cited by the paper as
+  [BCOS, Lemma 3.1]; in the revised BCOS manuscript it is [BCOS, Lemma 3.3(a)], derived from the
+  first-variation Lemma 3.1 with `r(z) = z/(z - τ)` (to be checked against the published
+  J. Anal. Math. 153 (2024) version).
 
 ## 2. Statements
 
@@ -136,8 +139,9 @@ Sanity check `p = 2`, `φ = sinc(πz)`: `G_2(z) = (i/2π)(1 - e^{2πiz}) = π⁻
 ## 3. Dependencies
 
 - `TailBound p φ` (Lemma 2.1, `TailEstimate`): only for the growth bound.
-- `OrthogonalityInput p φ`: external input [BCOS, Lemma 3.1]; used in `DifferentialEquation`
-  and `LocalCauchy` (placed here because both import this module).
+- `OrthogonalityInput p φ`: external input [BCOS, Lemma 3.3(a)] (via the first variation
+  [BCOS, Lemma 3.1]); true at every real zero of any multiplicity for `0 < p < ∞`. Used in
+  `DifferentialEquation` and `LocalCauchy` (placed here because both import this module).
 - Realness `∀ x : ℝ, (φ x).im = 0` (`Competitors.IsExtremal.im_eq_zero`): only to simplify the
   continuation statements (see step 8).
 - Imports: `Interfaces` (with `Basic`, `Objects`, `Inputs`) and `Competitors` (group A:

@@ -34,7 +34,8 @@ open MeasureTheory Complex Set Filter Topology
 
 /-- External input: Bernstein's inequality for entire functions of exponential type at most `π`
 bounded on the real line, `sup_ℝ |f'| ≤ π sup_ℝ |f|` (S. N. Bernstein; see B. Ya. Levin,
-*Lectures on entire functions*, Lecture 28, or R. P. Boas, *Entire functions*, Theorem 11.1.2).
+*Lectures on entire functions*, Lecture 28, or R. P. Boas, *Entire functions*, Theorem 11.1.2
+(reference to be checked)).
 Used in Lemma 2.1 (tex line 266) with `M = 1`. -/
 def BernsteinInput : Prop :=
   ∀ f : ℂ → ℂ, HasExpTypeLE f Real.pi → ∀ M : ℝ, (∀ x : ℝ, ‖f x‖ ≤ M) →

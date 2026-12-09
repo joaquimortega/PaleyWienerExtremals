@@ -99,20 +99,30 @@ theorem peetreBounded {p N : ℝ} (hp : 0 < p) (hN : 0 < N) (hR : ReproducingInp
 theorem peetre {p N : ℝ} (hp : 0 < p) (hN : 0 < N) (hR : ReproducingInput)
     (hPP : PlancherelPolyaInput) : PeetreStatement p N
 theorem localBound {p : ℝ} (hp : 0 < p) (hR : ReproducingInput) (hB : BernsteinInput) :
-    LocalBoundStatement p      -- uses TailEstimate.tailBound; lives in MainTheorems if the
-                               -- lead prefers not to import TailEstimate here
+    LocalBoundStatement p      -- from localBound_of, peetreBounded, TailEstimate.tailBound;
+                               -- needs an import of TailEstimate, or a later home
 theorem localHolder_of {p : ℝ} {φ : ℂ → ℂ} (hp : 0 < p) (h : IsExtremal p φ)
     (hL : LocalBound p φ) : LocalHolderStatement p φ
 ```
 
 Sanity `p = 2`, `φ = sinc(πz)`: `|φ|² + |φ'|² ≲ 1/(1+x²) ≤ C/(1+|x|)`; (2.6) holds with exponent 1.
 
+`PeetreStatement` and `PeetreBoundedStatement` carry no guard on `p, N` and are only claimed for
+`0 < p`, `0 < N` (stated in their docstrings): with `N < 0` the integrand of `peetreIntegral` need
+not be integrable and the Bochner integral is `0` (e.g. `sinc(πz)`, `p = 2`, `N = -2`, `x = 0`),
+and for `p < 0`, `(1 + n z²) cosh(πz) ∈ PW^p` has value `1` at `0` and mass `→ 0`. The planned
+theorems carry `hp` and `hN`.
+
 ## 3. Dependencies
 
 - `ReproducingInput` (Paley–Wiener–Schwartz; e.g. Hörmander, *ALPDO I*, Thm 7.3.1, with
   Plancherel–Pólya) for `peetreBounded`.
-- `PlancherelPolyaInput` (Plancherel–Pólya 1937; Levin, *Lectures*, Lecture 20) only for the
-  general-`f` `PeetreStatement`. **Not** needed for (2.5)/(2.6): `‖φ‖ ≤ 1` (`Competitors`).
+- `PlancherelPolyaInput` (Plancherel–Pólya, Comment. Math. Helv. 10 (1937), 110–163, confirmed;
+  Levin, *Lectures*, Lecture 20, locator unverified) only for the general-`f` `PeetreStatement`.
+  **Not** needed for (2.5)/(2.6): `‖φ‖ ≤ 1` (`Competitors`).
+- `localBound`: `localBound_of` (proved), `peetreBounded` (`ReproducingInput`) and
+  `TailEstimate.tailBound` (`BernsteinInput`); this needs an import of `TailEstimate` (not
+  imported here) or a later home.
 - Interface `TailBound p φ` (from `TailEstimate`) for `localBound_of`.
 - `Competitors`: `IsExtremal.norm_le_one`, `lpMass_eq`, `continuous_norm_rpow`.
 
@@ -174,7 +184,13 @@ inequality: `‖φ(x+u) - φ(x+v)‖ ≤ |u-v| sup‖φ'‖`.
 | `peetreHolder` | to do, no input | medium (Hölder in Mathlib form) |
 | `peetreBounded` | to do, conditional on `ReproducingInput` | medium (Schwartz decay API + the two cores) |
 | `localHolder_of` | to do, no input beyond `LocalBound` | medium |
-| `peetre`, `localBound` | one-liners | easy |
+| `peetre` | one-liner | easy |
+| `localBound` | assembly, needs `peetreBounded` (`ReproducingInput`) and `tailBound` (`BernsteinInput`), and an import of `TailEstimate` | easy once `peetreBounded` is done |
+
+(2.6) is not referenced in the paper (only at tex 319 and 322) and has no consumer in Lean. Before
+lowering the priority of `localHolder_of`, check with group B whether the continuity of
+`G_p(x + i0)` at the zeros (`CauchyContinuationStatement`, the `LocalExpansion…Statement`s used
+by `PowerIdentity`; `Monotonicity.md` §4.2 asks for local Hölder bounds) will use it.
 
 After implementation, (2.5) for an extremal function depends on `ReproducingInput` and (through
 `TailBound`) `BernsteinInput` only; `PlancherelPolyaInput` is used only by the general-`f`

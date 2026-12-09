@@ -95,7 +95,7 @@ theorem periodicDomain_subset_imageDomain_iff {p : ℝ} (hp : 0 < p) :
 theorem imageDomain_two : imageDomain 2 = periodicDomain 2
 ```
 
-### Topology (hypotheses of Lemma 3.7 for `D = Δ_p`)
+### Topology (hypotheses of Lemma 3.7 for `D = Δ_p` and `D = Σ_p`)
 
 ```lean
 theorem locallyFinite_pocketPlus {p : ℝ} (hp : 0 < p) :
@@ -105,9 +105,19 @@ theorem isClosed_iUnion_pocketPlus {p : ℝ} (hp : 0 < p) :
 theorem isOpen_periodicDomain {p : ℝ} (hp : 0 < p) : IsOpen (periodicDomain p)
 theorem isOpen_imageDomain {p : ℝ} (hp : 0 < p) : IsOpen (imageDomain p)
 theorem imageDomain_ne_univ (p : ℝ) : imageDomain p ≠ univ
+theorem isSimplyConnected_of_add_ofReal_mem {U : Set ℂ}
+    (hpos : ∀ w : ℂ, 0 < w.re → w ∈ U) (hadd : ∀ w ∈ U, ∀ t : ℝ, 0 ≤ t → w + t ∈ U) :
+    IsSimplyConnected U
 theorem isSimplyConnected_imageDomain (p : ℝ) : IsSimplyConnected (imageDomain p)
+theorem isSimplyConnected_periodicDomain (p : ℝ) : IsSimplyConnected (periodicDomain p)
 theorem isPathConnected_imageDomain (p : ℝ) : IsPathConnected (imageDomain p)
+theorem periodicDomain_ne_univ (p : ℝ) : periodicDomain p ≠ univ
 ```
+
+`Σ_p` needs the same three hypotheses as `Δ_p` when Lemma 3.7 is applied to `Υ_p` in §6.1
+(tex 977, "completely analogous"); `PeriodicMap` uses them. `periodicDomain_ne_univ` (the tip
+`-iπ/2` of `S_0^+` is missing) can replace `ZeroExpansion`'s
+`neg_pi_div_two_mul_I_notMem_periodicDomain`.
 
 ### (d) Boundary arcs, tips, corners
 
@@ -150,13 +160,33 @@ theorem pocketPlus_disjoint {p : ℝ} (hp : 1 ≤ p) {m n : ℤ} (h : m ≠ n) :
     Disjoint (pocketPlus p m) (pocketPlus p n)
 ```
 
+The periodic analogue: for every `n ∈ ℤ` the arc of `S_n^+` with parameter
+`(π/2)(1 - min(1,p)) < θ < (π/2)(1 + min(1,p))` lies on `∂Σ_p`; it is the image of `(n, n+1)`
+under `Υ_p` (tex 975).
+
+```lean
+def periodicArcRange (p : ℝ) : Set ℝ :=
+  Ioo (Real.pi / 2 * (1 - min 1 p)) (Real.pi / 2 * (1 + min 1 p))
+
+theorem arcPoint_add_mem_periodicDomain {p : ℝ} (hp : 0 < p) {n : ℤ} {θ : ℝ}
+    (hθ : θ ∈ periodicArcRange p) {ε : ℝ} (hε : 0 < ε) :
+    arcPoint p n θ + ε ∈ periodicDomain p
+theorem arcPoint_mem_frontier_periodicDomain {p : ℝ} (hp : 0 < p) {n : ℤ} {θ : ℝ}
+    (hθ : θ ∈ periodicArcRange p) : arcPoint p n θ ∈ frontier (periodicDomain p)
+```
+
 ### Open: characterization of `∂Δ_p`
 
 ```lean
 def FrontierImageDomainStatement (p : ℝ) : Prop :=
-  ∀ w ∈ frontier (imageDomain p), ∃ n : ℕ, ∃ θ ∈ closure (arcRange p n) ∩ Ioo 0 Real.pi,
-    w = arcPoint p n θ ∨ w = reflectHalf (arcPoint p n θ)
+  0 < p → ∀ w ∈ frontier (imageDomain p), ∃ n : ℕ,
+    ∃ θ ∈ closure (arcRange p n) ∩ Ioo 0 Real.pi,
+      w = arcPoint p n θ ∨ w = reflectHalf (arcPoint p n θ)
 ```
+
+The guard `0 < p` is part of the statement: for `p = 0` all `S_n^+` coincide, `arcRange 0 n = ∅`
+for `n ≥ 1`, and `arcPoint 0 0 (3π/4) ∈ ∂Δ_0` is neither an arc point with `θ ∈ [0, π/2]` nor a
+reflected one, so the unguarded statement is false.
 
 Sanity check `p = 2`: `arcRange 2 n = (0, π)`, the pockets are disjoint, `Δ_2 = Σ_2`, and the
 boundary of `S_n^+` is `u = log sin θ`, `v = -2πn - θ`, which is the image of `(n, n+1)` under
@@ -168,8 +198,10 @@ No external input, no interface result. Only `Objects.lean` (`pocketPlus`, `pock
 `imageDomain`, `periodicDomain`).
 
 Consumers: `ConformalImage` (open, simply connected, `≠ univ`, strip, right half-plane, frontier
-lemmas), `Uniqueness` (right half-plane), `PeriodicMap`/`PhaseMap`/`ZeroExpansion` (resonance,
-`sub_period_mem_periodicDomain`, `imageDomain_two`), `Monotonicity` (`mem_pocketPlus_reflect_center`).
+lemmas, `arcPoint`/`arcRange` for the boundary arcs), `Uniqueness` (right half-plane),
+`PeriodicMap` (the `Σ_p` topology and periodic arcs, to apply Lemma 3.7 to `Υ_p`; it must import
+this module), `PhaseMap`/`ZeroExpansion` (resonance, `sub_period_mem_periodicDomain`,
+`imageDomain_two`), `Monotonicity` (`mem_pocketPlus_reflect_center`).
 
 ## 4. Detailed proof (all proved; recorded for the reader)
 
@@ -191,11 +223,13 @@ lemmas), `Uniqueness` (right half-plane), `PeriodicMap`/`PhaseMap`/`ZeroExpansio
    integer interval (`Int.floor_le`, `Int.le_ceil`), so the family is `LocallyFinite`;
    `LocallyFinite.comp_injective` (ℕ ↪ ℤ), `LocallyFinite.preimage_continuous` (for `S_n^-`) and
    `LocallyFinite.isClosed_iUnion` give closed unions.
-6. *Simple connectivity* (proved, for every `p`). `Δ_p + t ⊆ Δ_p` for `t ≥ 0`, and
-   `{Re w > 0} ⊆ Δ_p`. The homotopy `w + t(|Re w| + 1)` deforms the identity to a map into
+6. *Simple connectivity* (proved, for every `p`, for `Δ_p` and `Σ_p`). The general lemma
+   `isSimplyConnected_of_add_ofReal_mem`: a set `U` with `{Re w > 0} ⊆ U` and `U + t ⊆ U` for
+   `t ≥ 0` is contractible. The homotopy `w + t(|Re w| + 1)` deforms the identity to a map into
    `{Re ≥ 1}`, and the straight-line homotopy to the constant `1` stays in `{Re > 0}`.
    `ContinuousMap.Homotopic.trans`, `contractible_iff_id_nullhomotopic`,
-   `SimplyConnectedSpace.ofContractible`.
+   `SimplyConnectedSpace.ofContractible`. Both `Δ_p` and `Σ_p` satisfy the hypotheses
+   (`mem_*_of_re_pos`, `add_ofReal_mem_*`). `Σ_p ≠ ℂ`: the tip of `S_0^+` (`tip_mem_pocketPlus`).
 7. *Arcs on the frontier* (proved). For `θ ∈ arcRange p n` and `m ≠ n`, put
    `θ' = θ + πp(n - m)` (the parameter of `S_m^+` at height `v = -πpn - θ`). The inequality
    `|θ - π/2| ≤ |θ' - π/2|` reduces to `πp(n-m)(2(θ - π/2) + πp(n-m)) ≥ 0`, which follows from
@@ -204,11 +238,14 @@ lemmas), `Uniqueness` (right half-plane), `PeriodicMap`/`PhaseMap`/`ZeroExpansio
    `Real.cos_le_cos_of_nonneg_of_le_pi`), so `arcPoint + ε ∉ S_m^+`; `S_m^-` lies in `v > 0`.
    Hence `arcPoint ∈ closure Δ_p \ Δ_p = ∂Δ_p` (`IsOpen.frontier_eq`, `mem_closure_of_tendsto`).
    Corners are limits of arc points (`Real.continuousAt_log`, `Ioo_mem_nhdsLT`) and the frontier
-   is closed.
+   is closed. For `Σ_p` (`arcPoint_mem_frontier_periodicDomain`) the same comparison works for
+   every `m ≠ n` in `ℤ` (`θ' = θ + πp(n - m)` is at least as far from `π/2`), on the symmetric
+   range `periodicArcRange p`.
 
 ## 5. Implementation plan
 
-Done: everything except `FrontierImageDomainStatement`.
+Done: everything except `FrontierImageDomainStatement` (including the `Σ_p` geometry requested
+by review C: `isSimplyConnected_periodicDomain`, `periodicDomain_ne_univ`, the periodic arcs).
 
 `FrontierImageDomainStatement p` (for `0 < p`), elementary, ≈120 lines:
 1. `w ∈ ∂Δ_p`, `Δ_p` open ⇒ `w ∉ Δ_p` ⇒ `w ∈ S_n^+` or `w ∈ S_n^-` for some `n : ℕ`; by
@@ -229,7 +266,9 @@ Difficulty: easy/medium.
 - **Clarification** (tex 666, 667): Lemma 3.7 is applied to `D = Δ_p`, which requires `Δ_p` to be
   open, simply connected and `≠ ℂ`; the paper does not say why. Openness: local finiteness of the
   pockets. Simple connectivity: `Δ_p + t ⊆ Δ_p` (`t ≥ 0`) and `{Re > 0} ⊆ Δ_p`, so `Δ_p` is
-  contractible.
+  contractible. The same applies to `Σ_p` (tex 977, "completely analogous"): open, simply
+  connected, `≠ ℂ` (`-iπ/2 ∉ Σ_p`), and its arcs `θ ∈ periodicArcRange p` lie on `∂Σ_p` for every
+  `n ∈ ℤ`.
 - **Clarification** (tex 666): "every point `x` … is mapped to a finite point of `∂Δ_p`" needs
   that the arcs `θ ∈ (θ^+, θ^-)` of (3.18) are not covered by the neighbouring pockets when
   `p < 1`; this is `arcPoint_mem_frontier` (strict inequality `|θ' - π/2| > |θ - π/2|`).

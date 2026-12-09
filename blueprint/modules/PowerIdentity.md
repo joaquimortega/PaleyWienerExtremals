@@ -17,6 +17,9 @@ File: `PWExtremals/PowerIdentity.lean`. Imports `CauchyTransform`, `Differential
 - Lemma 3.5 (`lem:thetaV`).
 
 Also used: (4.3) `eq:L-formula` from §4 (tex 717), which is the logarithmic form of (3.14).
+Not stated in the source: for `0 < p < 1`, the limits of `W_p` at the zeros (the corners of
+`Δ_p`), which follow from Lemma 3.2, (3.6) (`LocalCauchy`) and Lemma 3.5; they are used
+implicitly in §4 (tex 701) and supply `BoundaryExtensionStatement` (`Uniqueness`).
 
 ## 2. Statements
 
@@ -111,6 +114,31 @@ def ZeroImWLimitStatement (p : ℝ) (W : ℂ → ℂ) (τ σ : ℕ → ℝ) : Pr
     Tendsto (fun x : ℝ ↦ (boundaryValue W x).im) (𝓝[<] (-σ n)) (𝓝 (Real.pi - vPlus p n))
 ```
 
+**Corners: limits at the zeros for `0 < p < 1`.**
+
+```lean
+def ZeroLimitExistsStatement (φ W : ℂ → ℂ) : Prop :=
+  ∀ t : ℝ, φ t = 0 → ∃ w : ℂ, Tendsto W (𝓝[upperHalfPlane] (t : ℂ)) (𝓝 w)
+
+def ZeroCornerLimitStatement (p : ℝ) (W : ℂ → ℂ) (τ σ : ℕ → ℝ) : Prop :=
+  ∀ n : ℕ, 1 ≤ n →
+    Tendsto W (𝓝[upperHalfPlane] (τ n : ℂ))
+      (𝓝 (((Real.log (extremalValue p / Real.pi) + Real.log (Real.cos (Real.pi * p / 2)) : ℝ)
+        : ℂ) + (vPlus p n : ℂ) * I)) ∧
+    Tendsto W (𝓝[upperHalfPlane] (-(σ n : ℂ)))
+      (𝓝 (((Real.log (extremalValue p / Real.pi) + Real.log (Real.cos (Real.pi * p / 2)) : ℝ)
+        : ℂ) + ((Real.pi - vPlus p n : ℝ) : ℂ) * I))
+```
+
+These are the full `𝓝[ℍ]` limits (unrestricted approach in `ℍ`), not the one-sided limits of
+`V(x + i0)` along `ℝ` given by `ZeroImWLimitStatement`. `ZeroLimitExistsStatement` is what
+`BoundaryExtensionStatement` needs at the zeros (`boundaryExtension_of_boundaryArc` in
+`Uniqueness`). `ZeroCornerLimitStatement` gives the values: `sin θ^±(τ) = cos(πp/2)` and
+`V⁺ = V⁻` at the zeros when `p < 1`. In the coordinates of `ImageDomain` the value at `τ_n` is
+`arcPoint p n (π(1 - p)/2)` shifted by `log(𝓜_p/π)` (`arcPoint_corner_eq` and
+`ZeroCornerLimitStatement.tendsto_shiftedMap` in `ConformalImage`). Both statements fail for
+`p ≥ 1`, where the zeros are mapped to `Re w = -∞`; the planned theorems carry `p < 1`.
+
 **Boundary curves (3.17)–(3.18) and their reflections.**
 
 ```lean
@@ -127,6 +155,9 @@ def BoundaryCurveStatement (p : ℝ) (W : ℂ → ℂ) (τ σ : ℕ → ℝ) : P
     (fun w ↦ conj w + (Real.pi : ℂ) * I) '' boundaryArc p n
 ```
 
+`boundaryArc p n` is the arc `arcPoint p n '' arcRange p n` of `ImageDomain` shifted by
+`log(𝓜_p/π)` (`boundaryArc_eq`, proved in `ConformalImage`, which imports this module).
+
 Sanity check `p = 2`. Here `G_2 = π⁻¹ sin(πz) e^{iπz}` and `W_2 = -iπz + log(sin(πz)/π)`.
 - On `(n, n+1)`: `θ = π(x - n)` and `V = -πx - nπ = -2πn - θ`; on `(-n-1, -n)`: `V = π(2 + 2n) - θ`.
 - `e^U = |sin πx|/π = π⁻¹ sin θ` and `V' = -π = Im(1/G_2)`.
@@ -142,10 +173,10 @@ Sanity check `p = 2`. Here `G_2 = π⁻¹ sin(πz) e^{iπz}` and `W_2 = -iπz + 
 | `IsExtremal.extremalValue_pos` | group A | `Competitors` (through `CauchyTransform`) |
 | `boundaryValue`, `boundaryArg`, `boundaryValue_eq_of_tendsto`; `isOpen_upperHalfPlane`, `convex_upperHalfPlane`, `nhdsWithin_upperHalfPlane_neBot` | shared | `Objects`, `Basic` |
 | `DifferentialEquationStatement` | same group (conditional) | `DifferentialEquation` |
-| `LocalExpansion{Small,One,Large}Statement`, `LocalZeroLimitStatement` | same group (conditional) | `LocalCauchy` |
+| `LocalExpansion{Small,One,Large}Statement`, `LocalZeroLimitStatement`, `localConstSmall_pos` | same group (conditional) | `LocalCauchy` |
 | `IsNormalizedPrimitive.injOn`, `convex_upperHalfPlane` | same group | `Univalence` |
 | `RealSimpleZeros φ` | interface | `SimpleZeros` |
-| `ZeroEnumeration` | `Basic` | — |
+| `ZeroEnumeration` | `Basic` | — (existence: `ZeroEnumerationExistsStatement`, `SimpleZeros`) |
 | realness of `φ` on `ℝ` | cross-group | `Competitors.IsExtremal.im_eq_zero` |
 
 No new external input.
@@ -201,7 +232,23 @@ theorem boundaryCurve (hp : 0 < p) (hφ : IsExtremal p φ) (hτ : ZeroEnumeratio
     (hneg : NegativeIntervalStatement p φ W σ)
     (harg : ∀ t : ℝ, φ t = 0 → ZeroArgLimitStatement p φ t) :
     BoundaryCurveStatement p W τ σ
+theorem zeroLimitExists (hp : 0 < p) (hp1 : p < 1) (hφ : IsExtremal p φ)
+    (hZ : RealSimpleZeros φ) (hW : IsNormalizedPrimitive p φ W)
+    (hexp : ∀ t : ℝ, φ t = 0 → LocalExpansionSmallStatement p φ t) :
+    ZeroLimitExistsStatement φ W
+theorem zeroCornerLimit (hp : 0 < p) (hp1 : p < 1) (hφ : IsExtremal p φ)
+    (hτ : ZeroEnumeration φ τ) (hσ : ZeroEnumeration (fun z ↦ φ (-z)) σ)
+    (hlim : ZeroLimitExistsStatement φ W) (hrel : BoundaryRelationStatement p φ W)
+    (hV : ZeroImWLimitStatement p W τ σ)
+    (harg : ∀ t : ℝ, φ t = 0 → ZeroArgLimitStatement p φ t) :
+    ZeroCornerLimitStatement p W τ σ
 ```
+
+`zeroLimitExists` is the theorem requested by review C as `cornerLimit_of_localExpansion`
+(`CornerLimitStatement` there is `ZeroLimitExistsStatement` in `Ψ_p` coordinates; the zero `t = 0`
+is excluded automatically by `φ 0 = 1`). It needs `LocalExpansionSmallStatement` at zeros of
+either sign; Lemma 3.2 is stated in the tex for positive zeros only, but the Lean statement and
+its proof are for any real zero.
 
 The assembled interface result is
 `PowerIdentity p φ W := powerIdentity_of_logFormula hL (logFormula …) hM hG`.
@@ -301,6 +348,31 @@ The assembled interface result is
       `conj w + iπ`, `w ∈ boundaryArc p n`, since `sin(π - θ') = sin θ'`. The ranges match: the
       left end is `θ^+(-σ_{n+1}) = (π/2)(1 - m)`, the right end is `θ^-(-σ_n) = (π/2)(1 + m)`,
       or `π` for `n = 0`.
+15. *`ZeroLimitExistsStatement`* (`zeroLimitExists`, `0 < p < 1`) — formalizable now, moderate.
+    Fix a real zero `t` (`t ≠ 0` since `φ(0) = 1`).
+    1. `C₁ > 0` by `localConstSmall_pos` (`t ≠ 0`, `φ'(t) ≠ 0` by `RealSimpleZeros`).
+    2. The `O(η)` remainder of (3.6) gives `|G(t + η)| ≥ (C₁/2)|η|^p` on `ℍ ∩ ball 0 ρ` with
+       `ρ ≤ (C₁/2K)^{1/(1-p)}`, hence `‖W'(t + η)‖ ≤ (2𝓜/C₁)|η|^{-p}`.
+    3. Join `ζ ∈ ℍ ∩ ball t ρ` to `t + i|ζ - t|` by the chord; its points stay at distance
+       `≥ |ζ - t|/√2` from `t`, so `Convex.norm_image_sub_le_of_norm_hasDerivWithin_le` gives
+       `|W(ζ) - W(t + i|ζ - t|)| ≤ C'|ζ - t|^{1-p}`.
+    4. Along the imaginary segment,
+       `|W(t + is) - W(t + is')| ≤ (2𝓜/C₁)|s^{1-p} - s'^{1-p}|/(1-p)`. The sup-bound mean value
+       inequality does not give this (`sup u^{-p}` blows up as `s' → 0`); use the FTC along the
+       segment (`intervalIntegral.integral_eq_sub_of_hasDerivAt`,
+       `intervalIntegral.norm_integral_le_of_norm_le`, `integral_rpow` with `-p > -1`), or
+       `image_norm_le_of_norm_deriv_right_le_deriv_boundary` with majorant
+       `B(s) = C s^{1-p}/(1-p)`.
+    5. Hence `W` is Cauchy along `𝓝[ℍ] t` and has a limit by completeness
+       (`cauchy_map_iff_exists_tendsto`; `𝓝[ℍ] t ≠ ⊥` by `nhdsWithin_upperHalfPlane_neBot`).
+16. *`ZeroCornerLimitStatement`* (`zeroCornerLimit`) — formalizable now, easy–moderate.
+    1. If `W → w` at `τ_n` in `𝓝[ℍ]`, then `bv W x → w` as `x → τ_n⁺` (diagonal argument: for
+       each `x` pick `z_x ∈ ℍ` with `|z_x - x| < x - τ_n` and `|W z_x - bv W x| < x - τ_n`).
+    2. `Im w = vPlus p n` (`ZeroImWLimitStatement`).
+    3. `e^{Re w} = (𝓜/π) sin θ⁺(τ_n) = (𝓜/π) cos(πp/2)` (`BoundaryRelationStatement`,
+       `ZeroArgLimitStatement`; `cos(πp/2) > 0`).
+    4. At `-σ_n`, use the right-hand limit `π - vMinus p n` and `vMinus p n = vPlus p n` for
+       `p < 1` (`simp only [vMinus, vPlus, min_eq_right hp1.le]; ring`).
 
 ## 5. Implementation plan
 
@@ -313,6 +385,8 @@ The assembled interface result is
 | `primitiveContinuation`, `boundaryRelation`, `aroundZero` | formalizable now | moderate |
 | `positiveInterval`, `negativeInterval` | formalizable now | hard (jump of `Im L` at zeros, induction) |
 | `zeroArgLimit`, `zeroImWLimit`, `boundaryCurve` | formalizable now | moderate–hard |
+| `zeroLimitExists` | formalizable now (given `LocalExpansionSmallStatement`) | moderate |
+| `zeroCornerLimit` | formalizable now | easy–moderate |
 
 Everything is conditional only on the same-group statements listed above, and through them on
 `OrthogonalityInput` and `HadamardPartialFractionInput`.
@@ -338,3 +412,8 @@ Everything is conditional only on the same-group statements listed above, and th
 - **`V_p' = -θ_p'` "by (3.2)".** This uses that `φ_p'/φ_p` is real on `ℝ`; alternatively
   `V_p + θ_p` is locally constant by the log formula.
 - **`θ_p`.** "We may assume `0 < θ_p < π`" needs no choice: `Im G_p(x + i0) = π x²|φ_p(x)|^p > 0`.
+- **For `p < 1` the zeros are mapped to the corners (gap, tex 563–566).** The text describes `W_p`
+  only on the open intervals between zeros. By (3.6), `|W_p'(τ_n + η)| ≍ |η|^{-p}` is integrable
+  near `0`, so `W_p` extends continuously to `τ_n` with
+  `W_p(τ_n) = log(𝓜_p/π) + log cos(πp/2) + i V⁺(τ_n)`. This is used implicitly for the corners
+  of `∂Δ_p` and in §4 (`ZeroLimitExistsStatement`, `ZeroCornerLimitStatement`).

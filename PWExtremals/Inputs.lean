@@ -27,8 +27,10 @@ namespace PWExtremals
 open MeasureTheory Complex Set Filter Topology
 
 /-- External input: the Herglotz (Nevanlinna) representation of Pick functions
-[Teschl, *Mathematical Methods in Quantum Mechanics*, Thm. 3.20]. Every holomorphic
-`F : ℍ → ℂ` with `Im F ≥ 0` has the form
+[Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, AMS 2014, §3.4,
+Thm. 3.20] (in the 1st ed., GSM 99, Thm. 3.20 is only the case `|F z| ≤ M / Im z`). Teschl
+assumes `F(ℍ) ⊆ ℍ`; if `Im F` vanishes somewhere, `F` is a real constant (take `b = 0`,
+`μ = 0`). Every holomorphic `F : ℍ → ℂ` with `Im F ≥ 0` has the form
 `F(z) = a + b z + ∫ (1/(t - z) - t/(1 + t²)) dμ(t)` with `a ∈ ℝ`, `b ≥ 0` and a positive Borel
 measure `μ` on `ℝ` with `∫ dμ(t)/(1 + t²) < ∞`. Its companion, the Stieltjes inversion
 formula, identifies `μ` from the boundary values of `Im F`. -/

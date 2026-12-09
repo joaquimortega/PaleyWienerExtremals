@@ -99,13 +99,13 @@ Sanity check `p = 2`: `G_2' = e^{2πiz}`, and `G_2(2φ'/φ + 2/z) - 1 = G_2 · 2
 | Used | Kind | Supplier |
 | --- | --- | --- |
 | `CauchyDerivStatement`, `cauchyG_eq_mass_add`, integrability lemmas | same group | `CauchyTransform` |
-| `OrthogonalityInput` | external input [BCOS, Lemma 3.1] | `CauchyTransform` (stated) |
+| `OrthogonalityInput` | external input [BCOS, Lemma 3.3(a)] (via the first variation, [BCOS, Lemma 3.1]) | `CauchyTransform` (stated) |
 | `OrthogonalityIntegrableStatement` | same group | `CauchyTransform` |
 | `LocalBound p φ` (2.5) | interface | `LocalMaximal` |
 | `RealSimpleZeros φ` | interface | `SimpleZeros` |
 | `LinearZeroCountStatement φ` | local statement | from `SimpleZeros`' `ZeroDensityStatement p` (2.7) by `LinearZeroCountOfDensityStatement` (this module), or Jensen's formula (`MeromorphicOn.circleAverage_log_norm`) |
 | `ZeroDensityStatement p` | cross-group (imported) | `SimpleZeros` (`zeroDensity_of`, from `CartwrightLevinsonInput`) |
-| `HadamardPartialFractionInput` | external input [Levin, Ch. I] | — |
+| `HadamardPartialFractionInput` | external input: the Hadamard factorization theorem ([Levin, Ch. I, §10] or Boas, *Entire functions*, Ch. 2; both locators unverified) | — |
 | `deriv φ 0 = 0`, `(φ x).im = 0` | cross-group facts | `Competitors` (`IsExtremal.deriv_zero`, `IsExtremal.im_eq_zero`) |
 
 Planned theorem signatures:

@@ -99,13 +99,13 @@ Proof: for `q ∈ [a, b]`, `c(q) ≥ 2^{-b-1/a}/(2π)`, so `2/c(q) ≤ K` and `A
 **Status: Lemma 2.1 is completely proved, conditional only on `BernsteinInput`, including the
 uniform version.**
 
-Sanity check `p = 2`, `φ = sinc(πz)`, `𝓜_2 = 1`: `c(2) ≈ 0.0281`, `A ≈ 609`, `C ≈ 1218`, and
+Sanity check `p = 2`, `φ = sinc(πz)`, `𝓜_2 = 1`: `c(2) ≈ 0.0281`, `A ≈ 608.3`, `C ≈ 1216.6`, and
 indeed `∫_{|x|>R} sinc²(πx) ≤ 2/(π² R)`; `sinc²(πt) < 1/2` for `|t| ≥ 609`.
 
 ## 3. Dependencies
 
-- `BernsteinInput` (Bernstein 1923; Levin, *Lectures on entire functions*, Lecture 28; Boas,
-  *Entire functions*, Thm 11.1.2) for `LocalMassStatement` only.
+- `BernsteinInput` (Bernstein 1923; Levin, *Lectures on entire functions*, Lecture 28, confirmed;
+  Boas, *Entire functions*, Thm 11.1.2, locator unverified) for `LocalMassStatement` only.
 - `Competitors`: `IsExtremal.norm_le_one` (gives `M = 1` in Bernstein and `|φ(ay)|^p ≤ 1`),
   `IsExtremal.lpMass_eq`, `extremalValue_pos`, `sincCompetitor_mem_admissible`,
   `selfCompetitor_mem_admissible`, `lpMass_sincCompetitor`, `lpMass_selfCompetitor`,

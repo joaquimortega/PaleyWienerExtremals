@@ -21,7 +21,8 @@ paper's branch `0 < arg η < π`. Check at `η = iy`: `i^{1-p}(iy)^p = i y^p`, m
 `J_p(iy) ≈ i A y^p`.
 
 **Constants (positivity proved).** They are explicit: `C₁ = A τ²|φ'(τ)|^p`, `C₂ = 2τ²|φ'(τ)|`,
-`C₃` as in the paper.
+`C₃` as in the paper. `localConstantA` takes the junk value `0` when `cos(πp/2) = 0` (e.g.
+`p = 1`); it is used only for `-1 < p < 1`.
 
 ```lean
 def localConstantA (p : ℝ) : ℝ := Real.pi / Real.cos (Real.pi * p / 2)
@@ -98,7 +99,7 @@ Sanity checks:
 
 ## 3. Dependencies
 
-- `CauchyTransform`: integrability lemmas, `OrthogonalityInput` (external, [BCOS, Lemma 3.1]),
+- `CauchyTransform`: integrability lemmas, `OrthogonalityInput` (external, [BCOS, Lemma 3.3(a)]),
   `OrthogonalityIntegrableStatement`, `SegmentContinuationStatement`,
   `CauchyContinuationStatement` (for `CauchyBoundaryContinuityStatement`).
 - `RealSimpleZeros φ` (interface, `SimpleZeros`): `φ'(τ) ≠ 0`, needed for the constants
@@ -159,13 +160,17 @@ paper's series argument.
   `f(η) = K(η)/η^q` satisfies `η f'(η) = 0` (differentiate `f(λη) = f(η)` at `λ = 1`), and `f` is
   constant (`IsOpen.is_const_of_deriv_eq_zero`). Since `K(i) = i ∫ |t|^q/(1 + t²) dt = iA`,
   `K(η) = A i^{1-q} η^q`.
-- `q = 0`: `J_0(η) = log(r - η) - log(-r - η) = iπ + O(η)`, since `t ↦ log(t - η)` is a primitive
+- `q = 0` needs no separate argument: the formula of the first case gives
+  `A_0 = 2∫₀^∞ dv/(1 + v²) = π`, and the homogeneity argument works verbatim. Alternatively,
+  `J_0(η) = log(r - η) - log(-r - η) = iπ + O(η)`, since `t ↦ log(t - η)` is a primitive
   (`t - η` stays in the lower half-plane); this agrees with `A i η⁰ = iπ`.
 
 The paper's route also works. Compute `J_p(iy) = i^{1-p}(iy)^p (A - 2∫_{r/y}^∞ ...)`. Expand
 `y^p ∫_{r/y}^∞ v^p/(1 + v²) dv = ∑_{k≥0} (-1)^k r^{p-1-2k} y^{2k+1}/(2k + 1 - p)` for `y < r`
 (this needs `p < 1`). Then use the identity theorem from agreement on the segment
 `{iy : 0 < y < r}`, which has an accumulation point (`AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq`).
+This route is correct (its remainder `-2i·S(-iη)`, with `S` the odd series, is holomorphic in
+`|η| < r`); homogeneity is a simplification, not a correction.
 
 **C. `LocalJOneStatement`** — formalizable now. Since `t ↦ t² - η²` stays in the slit plane for
 `t ∈ [0, r]`, `J_1(η) = ∫₀^r 2tη/(t² - η²) dt = η(log(r² - η²) - log(-η²))`. Moreover
@@ -226,8 +231,8 @@ follows from `LocalZeroLimitStatement` at zeros and `CauchyContinuationStatement
 | --- | --- | --- |
 | positivity of `A`, `C₁`, `C₂` | proved | — |
 | `localJDivision` | formalizable now | easy |
-| `localJOne`, `localJSmall` (`q = 0` case) | formalizable now | moderate |
-| `localJSmall` (homogeneity) | formalizable now | moderate–hard |
+| `localJOne` | formalizable now | moderate |
+| `localJSmall` (homogeneity, all `-1 < q < 1` including `q = 0`) | formalizable now | moderate–hard |
 | `localIntegralA` | formalizable now; Mathlib has Beta/Gamma but not this Mellin transform | moderate |
 | `verticalLimit`, `localConstLarge_pos` | formalizable now | moderate |
 | `localExpansion*` | from E–H | hard (bookkeeping of holomorphic remainders) |

@@ -20,6 +20,9 @@ Compiled equation numbers: (1.7) `eq:positive-integral` ((1.5) is `eq:fueq`), (4
 
 ## 2. Statements
 
+(`ImagAxisPhaseStatement`, (4.4), is now defined in `Interfaces`; it was moved there from this
+module after review E, RC6. It is listed below for reference.)
+
 ```lean
 def closedQuadrant : Set ℂ := {z | 0 ≤ z.re ∧ 0 ≤ z.im}
 def jFun (p : ℝ) (ρ : ℂ → ℂ) (z : ℂ) : ℂ :=

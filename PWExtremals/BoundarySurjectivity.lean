@@ -17,8 +17,8 @@ point, then `F(ℍ) = D`.
 The proof of the paper composes `F` with a Cayley map and a Riemann map `R : D → 𝔻`, so that
 `f = R ∘ F ∘ T` is an inner function with `f(0) = 0`, and compares `Σ |a_n|² = 1` with the
 area bound `Σ n |a_n|² ≤ 1`. The Riemann mapping theorem, the Parseval identity for
-unimodular boundary values and the area theorem are not in Mathlib; they are stated here as
-external inputs. The elementary coefficient argument is proved:
+unimodular boundary values and the area formula for univalent maps of the disc are not in
+Mathlib; they are stated here as external inputs. The elementary coefficient argument is proved:
 
 * `coeff_eq_zero_of_hasSum`: if `a 0 = 0`, `Σ ‖a n‖² = 1` and `Σ n ‖a n‖² ≤ 1` (with
   `HasSum`, so that the second series converges), then `a n = 0` for `n ≥ 2` and
@@ -98,7 +98,8 @@ def RiemannMappingInput : Prop :=
 /-- External input (Parseval identity for unimodular radial limits): if `f` is holomorphic
 on the unit disc, maps it into itself, and `|f(r e^{iθ})| → 1` as `r → 1⁻` for almost every
 `θ`, then `Σ |a_n|² = 1` for its Taylor coefficients `a_n`. For an inner function this is
-`‖f‖²_{H²} = 1` [Duren, *Theory of H^p spaces*, §1.1 and §2.4]. It follows from Parseval on
+`‖f‖²_{H²} = 1` [Garnett, *Bounded analytic functions*, Ch. II; Duren, *Theory of H^p spaces*,
+§1.1 and §2.4 (sections to be checked)]. It follows from Parseval on
 the circles `|z| = r` (Mathlib: `tsum_sq_fourierCoeff`), dominated convergence (`|f| ≤ 1`)
 and monotone convergence in `r`. -/
 def UnimodularParsevalInput : Prop :=
@@ -106,10 +107,12 @@ def UnimodularParsevalInput : Prop :=
     (∀ᵐ θ : ℝ, Tendsto (fun r : ℝ ↦ ‖f ((r : ℂ) * exp ((θ : ℂ) * I))‖) (𝓝[<] 1) (𝓝 1)) →
     HasSum (fun n ↦ ‖taylorCoeff f n‖ ^ 2) 1
 
-/-- External input (area theorem): if `f` is holomorphic and injective on the unit disc and
-maps it into itself, then `Σ n |a_n|² = area(f(𝔻)) / π ≤ 1`, the series being convergent
-[Duren, *Univalent functions*, §2.1 (area theorem); Pommerenke, *Univalent functions*,
-§1.3]. Mathlib has the injective change of variables formula
+/-- External input (area formula for univalent maps of `𝔻`, `area f(𝔻) = π Σ n |a_n|²`; not
+Gronwall's area theorem, which concerns the exterior class `Σ`): if `f` is holomorphic and
+injective on the unit disc and maps it into itself, then `Σ n |a_n|² = area(f(𝔻)) / π ≤ 1`, the
+series being convergent [Duren, *Univalent functions*, Ch. 2; Pommerenke, *Univalent
+functions*, §1.3 (sections to be checked)]. Injectivity is essential: `z²` gives
+`Σ n |a_n|² = 2`. Mathlib has the injective change of variables formula
 (`MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul`), but not the computation
 `∫_𝔻 |f'|² = π Σ n |a_n|²`. -/
 def AreaInequalityInput : Prop :=

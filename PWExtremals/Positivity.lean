@@ -33,10 +33,10 @@ Proved here: the identity (8.2) `Re(e^{iw}/sin w) = sin 2u / (cosh 2v - cos 2u)`
 positivity for `0 < u < π/2`; the localization `0 < Re ϱ_p(iy) < 1/2` from (8.1), the value of
 `Im Υ_p` on `Re w = 1/2` and (4.4) (by strict monotonicity of `Im Υ_p` in `Re w`); the
 positivity of `φ_p(iy)`; and `Re J_p(iy) > 0`. The values (8.1) and `Im Υ_p(1/2 + iy) = -π/2`
-are `UpsilonImAxisStatement` and `UpsilonImHalfLineStatement` of `PeriodicMap`. The statements
-`ImagAxisPhaseStatement`, `ContourKernelStatement`, `ContourIdentityStatement`,
-`PositiveIntegralStatement` and `AbsolutelyMonotoneStatement` are proved in the implementation
-phase; see `blueprint/modules/Positivity.md`.
+are `UpsilonImAxisStatement` and `UpsilonImHalfLineStatement` of `PeriodicMap`; (4.4) is the
+interface `ImagAxisPhaseStatement` (`Interfaces`). The statements `ContourKernelStatement`,
+`ContourIdentityStatement`, `PositiveIntegralStatement` and `AbsolutelyMonotoneStatement` are
+proved in the implementation phase; see `blueprint/modules/Positivity.md`.
 -/
 
 @[expose] public noncomputable section
@@ -72,10 +72,6 @@ structure IsContourKernel (p : ℝ) (φ J : ℂ → ℂ) : Prop where
   im_eq : ∀ x : ℝ, 0 < x → (J x).im = (φ x).re
   bound : ∃ C : ℝ, ∀ z ∈ closedQuadrant, z ≠ 0 →
     ‖J z‖ ≤ C * ‖z‖ ^ (-(2 / p)) * Real.exp (-(Real.pi * z.im))
-
-/-- Equation (4.4): `Im Ψ_p(iy) = π/2` for `y > 0` (for even `φ_p`). -/
-def ImagAxisPhaseStatement (p : ℝ) (W : ℂ → ℂ) : Prop :=
-  ∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2
 
 /-- **Gap in §8 (tex 1303–1311), not proved correctly in the source; notebook entry E1.** For
 `p > 2`, the continued phase map `ρ` (a phase map on `Ω_p` satisfying the amplitude identity

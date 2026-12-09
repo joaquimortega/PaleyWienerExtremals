@@ -26,9 +26,12 @@ replace the information at `∞`, since `z ↦ z / (1 + κ z)` preserves it.
   boundary extensions coincide on `ℍ` (the proof of Theorem 1.1 for `0 < p < 1`).
 * `eq_of_eqOn_normalizedPrimitive`: `W_p` determines `φ_p` through (3.14).
 * `uniqueExtremal_of_inputs`: Theorem 1.1, assembled from the external inputs.
+* `boundaryExtension_of_boundaryArc`: the hypothesis `BoundaryExtensionStatement` from the
+  boundary arcs (`ConformalImage`) and the limits at the zeros (`PowerIdentity`).
 * `cauchyG_neg_conj`, `normalizedPrimitive_neg_conj`, `shiftedMap_neg_conj`,
-  `im_shiftedMap_I_mul`: the symmetries in (4.2) and (4.4). Identity (4.4) follows from the
-  symmetry of `Ψ_p` in (4.2); the paired product (4.1) is not needed for it.
+  `im_shiftedMap_I_mul`, `imagAxisPhase_of_even`: the symmetries in (4.2) and (4.4). Identity
+  (4.4) follows from the symmetry of `Ψ_p` in (4.2); the paired product (4.1) is not needed for
+  it.
 * `PairedProductStatement` (4.1), `CauchyGExpansionStatement` (first part of (4.2)),
   `FirstQuadrantStatement` (proved: `firstQuadrant_of_conformalImage`). The logarithmic form
   (4.3) of (3.14) is `LogFormulaStatement` in `PowerIdentity`.
@@ -51,7 +54,10 @@ def mobius (a b c d : ℝ) (z : ℂ) : ℂ := (a * z + b) / (c * z + d)
 /-- External input: two univalent maps of `ℍ` with the same image differ by an automorphism
 of `ℍ`, and the automorphisms of `ℍ` are the real Möbius maps with positive determinant
 [Ahlfors, *Complex Analysis*, Ch. 4, §3 (Schwarz lemma) and Ch. 6; Rudin, *Real and Complex
-Analysis*, Thm. 12.6, transported by a Cayley map]. -/
+Analysis*, Thm. 12.6 (automorphisms of the disc), transported by a Cayley map]. It also uses
+that the inverse of an injective holomorphic map is holomorphic (Rudin, *Real and Complex
+Analysis*, Thm. 10.33, numbering to be checked). No simple connectivity is needed: `F⁻¹ ∘ F'`
+is a biholomorphism of `ℍ`. -/
 def ConformalEquivalenceInput : Prop :=
   ∀ F F' : ℂ → ℂ, DifferentiableOn ℂ F upperHalfPlane → InjOn F upperHalfPlane →
     DifferentiableOn ℂ F' upperHalfPlane → InjOn F' upperHalfPlane →
@@ -62,16 +68,22 @@ def ConformalEquivalenceInput : Prop :=
 `ℍ`, for every real `x ≠ 0`. For `0 < p < 1` this follows from Lemma 3.4 (analytic
 continuation across the intervals between zeros) and Lemma 3.2, (3.6) (near a zero
 `Ψ_p' = 𝓜_p / G_p ≍ η^{-p}` is integrable, the zero is mapped to a corner). It fails for
-`p ≥ 1`, where the zeros are mapped to `Re w = -∞`. -/
+`p ≥ 1`, where the zeros are mapped to `Re w = -∞`. Supplied by
+`boundaryExtension_of_boundaryArc` from `BoundaryArcStatement` (`ConformalImage`) and
+`ZeroLimitExistsStatement` (`PowerIdentity`). -/
 def BoundaryExtensionStatement (p : ℝ) (W : ℂ → ℂ) : Prop :=
   ∀ x : ℝ, x ≠ 0 → ∃ w : ℂ, Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 w)
 
-/-- External input: existence of an extremal function for every `p > 0`
-[Levin–Lubinsky; BCOS, §2]. -/
+/-- External input: existence of an extremal function for every `p > 0` [Levin–Lubinsky;
+BCOS, §2], where [Levin–Lubinsky] is E. Levin and D. S. Lubinsky, *`L_p` Christoffel
+functions, `L_p` universality, and Paley–Wiener spaces*, J. Anal. Math. 125 (2015), 243–283
+(cited at tex line 107; locator to be checked). -/
 def ExtremalExistenceInput (p : ℝ) : Prop := ∃ φ : ℂ → ℂ, IsExtremal p φ
 
-/-- External input: uniqueness of the extremal function for `p ≥ 1` [Levin–Lubinsky]
-(strict convexity for `p > 1`; Hörmander–Bernhardsson for `p = 1`). -/
+/-- External input: uniqueness of the extremal function for `p ≥ 1` [Levin–Lubinsky,
+J. Anal. Math. 125 (2015), 243–283; locator to be checked]. The paper (tex line 107) attributes
+the whole case `p ≥ 1`, including `p = 1`, to [Levin–Lubinsky]; for `p > 1` it is the strict
+convexity of `L^p`. -/
 def UniquenessOneLeInput (p : ℝ) : Prop :=
   ∀ φ ψ : ℂ → ℂ, IsExtremal p φ → IsExtremal p ψ → φ = ψ
 
@@ -79,7 +91,9 @@ def UniquenessOneLeInput (p : ℝ) : Prop :=
 (3.13), the identity (3.14) (`PowerIdentity`), Theorem 3.6 (`ConformalImage`) and the
 continuous extension of `Ψ_p` to `ℝ \ {0}`. Supplied, for `0 < p < 1`, by `CauchyTransform`,
 `DifferentialEquation`, `LocalCauchy`, `Univalence`, `PowerIdentity` and
-`conformalImage_of_boundary`. -/
+`conformalImage_of_boundary`; the boundary extension is `boundaryExtension_of_boundaryArc`
+applied to `BoundaryArcStatement` and to `ZeroLimitExistsStatement` (`PowerIdentity`, planned
+from Lemma 3.2, (3.6)). -/
 def ConformalDataStatement (p : ℝ) : Prop :=
   ∀ φ : ℂ → ℂ, IsExtremal p φ → ∃ W : ℂ → ℂ, IsNormalizedPrimitive p φ W ∧
     PowerIdentity p φ W ∧ ConformalImage p W ∧ BoundaryExtensionStatement p W
@@ -166,6 +180,28 @@ theorem mobius_inv_near {a b c d : ℝ} (h : 0 < a * d - b * c) (hc : c ≠ 0) {
     by ring]
 
 /-! ### Behaviour of `Ψ_p` near the boundary -/
+
+/-- `BoundaryExtensionStatement` from the boundary arcs and the limits at the zeros: a real
+`x ≠ 0` is either a zero of `φ` (`ZeroLimitExistsStatement`) or lies in a gap
+`(τ_n, τ_{n+1})` or `(-σ_{n+1}, -σ_n)` between consecutive zeros (the enumerations tend to `∞`
+by the identity theorem, `ZeroEnumeration.tendsto_atTop`), where `BoundaryArcStatement` gives
+the limit. -/
+theorem boundaryExtension_of_boundaryArc {p : ℝ} {φ W : ℂ → ℂ} (hφ : Differentiable ℂ φ)
+    (hφ0 : φ 0 = 1) (h : BoundaryArcStatement p φ W) (hc : ZeroLimitExistsStatement φ W) :
+    BoundaryExtensionStatement p W := by
+  obtain ⟨τ, σ, hτ, hσ, hpos, -, hneg, -⟩ := h
+  intro x hx
+  by_cases hz : φ x = 0
+  · obtain ⟨w, hw⟩ := hc x hz
+    exact ⟨_, hw.sub_const _⟩
+  rcases hx.lt_or_gt with hx | hx
+  · have hσt := hσ.tendsto_atTop (hφ.comp differentiable_neg) (by simp [hφ0])
+    obtain ⟨n, hn⟩ := hσ.exists_mem_Ioo hσt (neg_pos.2 hx) (by simpa using hz)
+    obtain ⟨θ, -, hθ⟩ := hneg n (-x) hn
+    exact ⟨_, by simpa using hθ⟩
+  · obtain ⟨n, hn⟩ := hτ.exists_mem_Ioo (hτ.tendsto_atTop hφ (by simp [hφ0])) hx hz
+    obtain ⟨θ, -, hθ⟩ := hpos n x hn
+    exact ⟨_, hθ⟩
 
 /-- Near any real point, `Im Ψ_p` is bounded below in `ℍ`: at `x ≠ 0` by the boundary
 extension, at `0` by the normalization (`Im W_p(z) = arg z + o(1) ≥ o(1)`). -/
@@ -411,7 +447,7 @@ theorem eq_of_eqOn_normalizedPrimitive {p : ℝ} (hp : p ≠ 0) (hM : extremalVa
 /-- Theorem 1.1 (`thm:uniqueness`): for every `p > 0` the extremal function is unique.
 Existence and the case `p ≥ 1` are external inputs [Levin–Lubinsky]; the case `0 < p < 1` is
 `eqOn_of_conformalImage` and `eq_of_eqOn_normalizedPrimitive`, applied to the data of §3. -/
-theorem uniqueExtremal_of_inputs {p : ℝ} (hp : 0 < p) (hM : 0 < extremalValue p)
+theorem uniqueExtremal_of_inputs {p : ℝ} (hp : 0 < p)
     (hex : ExtremalExistenceInput p) (hge : 1 ≤ p → UniquenessOneLeInput p)
     (hlt : p < 1 → ConformalDataStatement p) (hE : ConformalEquivalenceInput) :
     UniqueExtremal p := by
@@ -421,7 +457,8 @@ theorem uniqueExtremal_of_inputs {p : ℝ} (hp : 0 < p) (hM : 0 < extremalValue 
   · exact hge h1 ψ φ hψ hφ
   · obtain ⟨W, hW, hPW, hCW, hBW⟩ := hlt h1 φ hφ
     obtain ⟨V, hV, hPV, hCV, hBV⟩ := hlt h1 ψ hψ
-    exact (eq_of_eqOn_normalizedPrimitive hp.ne' hM.ne' hφ.1.1.1.1 hψ.1.1.1.1 hW hV hPW hPV
+    exact (eq_of_eqOn_normalizedPrimitive hp.ne' (hφ.extremalValue_pos hp).ne' hφ.1.1.1.1
+      hψ.1.1.1.1 hW hV hPW hPV
       (eqOn_of_conformalImage hE hW hV hCW hCV hBW hBV)).symm
 
 /-! ### The symmetries (4.2) and (4.4) -/
@@ -536,6 +573,12 @@ theorem im_shiftedMap_I_mul {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNormalizedPri
     mul_zero, add_zero] at this
   linarith
 
+/-- (4.4) in the form of the interface `ImagAxisPhaseStatement`, when `|φ|` is even on `ℝ`
+(`im_shiftedMap_I_mul`). -/
+theorem imagAxisPhase_of_even {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNormalizedPrimitive p φ W)
+    (hφ : ∀ x : ℝ, ‖φ (-(x : ℂ))‖ = ‖φ (x : ℂ)‖) : ImagAxisPhaseStatement p W :=
+  fun _ hy ↦ im_shiftedMap_I_mul hW hφ hy
+
 /-! ### Further statements of Section 4 -/
 
 /-- External input (Hadamard factorization, even case) [Levin, *Lectures on entire functions*,
@@ -560,7 +603,9 @@ theorem pairedProduct_of_hadamard {p : ℝ} {φ : ℂ → ℂ} {τ : ℕ → ℝ
 
 /-- First identity of (4.2) (`eq:origin-symmetry`): `G_p(z) = 𝓜_p z + iπ z² + O(z³)` as
 `z → 0` in `ℍ`. The coefficient `iπ` is `iπ |φ_p(0)|^p + PV ∫ |φ_p|^p / x`, the second term
-vanishing because `φ_p` is even; the `O(z³)` uses the analytic continuation of Lemma 3.3. -/
+vanishing because `φ_p` is even; the `O(z³)` uses the analytic continuation of Lemma 3.3.
+As written it quantifies over an arbitrary `φ`; it is to be proved for `0 < p`, `φ` extremal
+and even (`IsExtremal p φ`, `φ (-z) = φ z`). -/
 def CauchyGExpansionStatement (p : ℝ) (φ : ℂ → ℂ) : Prop :=
   ∃ C δ : ℝ, 0 < δ ∧ ∀ z ∈ upperHalfPlane, ‖z‖ < δ →
     ‖cauchyG p φ z - ((extremalValue p : ℂ) * z + Real.pi * I * z ^ 2)‖ ≤ C * ‖z‖ ^ 3

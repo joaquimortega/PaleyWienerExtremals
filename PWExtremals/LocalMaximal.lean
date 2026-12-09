@@ -45,8 +45,10 @@ def ReproducingInput : Prop :=
     f x = ∫ t : ℝ, η (x - t) * f t ∧ deriv f x = ∫ t : ℝ, deriv (⇑η) (x - t) * f t
 
 /-- External input: the Plancherel–Pólya theorem, functions in `PW^p` (`p > 0`) are bounded on
-`ℝ` (M. Plancherel and G. Pólya, Comment. Math. Helv. 10 (1937); B. Ya. Levin, *Lectures on
-entire functions*, Lecture 20). Needed only for Lemma 2.2 for a general `f`, `0 < p < 1`. -/
+`ℝ` (M. Plancherel and G. Pólya, *Fonctions entières et intégrales de Fourier multiples*,
+Comment. Math. Helv. 10 (1937), 110–163; B. Ya. Levin, *Lectures on entire functions*,
+Lecture 20 (reference to be checked)). Needed only for Lemma 2.2 for a general `f`,
+`0 < p < 1`. -/
 def PlancherelPolyaInput : Prop :=
   ∀ p : ℝ, 0 < p → ∀ f ∈ PW p, ∃ M : ℝ, ∀ x : ℝ, ‖f x‖ ≤ M
 
@@ -55,12 +57,17 @@ def peetreIntegral (p N : ℝ) (f : ℂ → ℂ) (x : ℝ) : ℝ :=
   ∫ t : ℝ, ‖f t‖ ^ p * (1 + |x - t|) ^ (-N)
 
 /-- Lemma 2.2 (`u:lem:local`, (2.2)): for fixed `p, N > 0` there is `C` such that
-`|f(x)|^p + |f'(x)|^p ≤ C ∫ |f(t)|^p (1 + |x - t|)^{-N} dt` for all `f ∈ PW^p` and `x ∈ ℝ`. -/
+`|f(x)|^p + |f'(x)|^p ≤ C ∫ |f(t)|^p (1 + |x - t|)^{-N} dt` for all `f ∈ PW^p` and `x ∈ ℝ`.
+Only claimed for `0 < p` and `0 < N` (the planned theorems carry both hypotheses): it fails for
+`N < 0` (`f = sinc(πz)`, `p = 2`, `N = -2`, `x = 0`: the Bochner integral of the non-integrable
+`sinc²(πt) (1 + |t|)²` is `0`) and for `p < 0` (`(1 + n z²) cosh(πz) ∈ PW^p` has value `1` at `0`
+and mass `→ 0` as `n → ∞`). -/
 def PeetreStatement (p N : ℝ) : Prop :=
   ∃ C : ℝ, ∀ f ∈ PW p, ∀ x : ℝ, ‖f x‖ ^ p + ‖deriv f x‖ ^ p ≤ C * peetreIntegral p N f x
 
 /-- Lemma 2.2 restricted to functions bounded on `ℝ`; this version does not need the
-Plancherel–Pólya theorem and suffices for extremal functions. -/
+Plancherel–Pólya theorem and suffices for extremal functions. Only claimed for `0 < p` and
+`0 < N`; it fails for `N < 0` (same example as `PeetreStatement`, `sinc(πz)` is bounded). -/
 def PeetreBoundedStatement (p N : ℝ) : Prop :=
   ∃ C : ℝ, ∀ f ∈ PW p, (∃ M : ℝ, ∀ x : ℝ, ‖f x‖ ≤ M) →
     ∀ x : ℝ, ‖f x‖ ^ p + ‖deriv f x‖ ^ p ≤ C * peetreIntegral p N f x

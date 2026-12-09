@@ -2,7 +2,8 @@
 
 File: `PWExtremals/SimpleZeros.lean`. Imports `Interfaces`, `Competitors`, `BetaIntegral`.
 Compiles with `lake build PWExtremals.SimpleZeros`. Supplies the interface `RealSimpleZeros`
-(Lemma 2.3) and the density limits (2.7).
+(Lemma 2.3), the density limits (2.7) and the existence of the zero enumeration
+(`ZeroEnumerationExistsStatement`, the hypothesis `ZeroEnumeration φ τ` of §§3–9).
 
 ## 1. Source
 
@@ -11,7 +12,8 @@ Lemma 2.3 (`u:lem:zeros`, tex 329–375) and (2.7) `eq:LC` (tex 331). Proof: Car
 reduction to `mp ≤ 1` by [BCOS, proof of Lemma 3.2] (tex 336); the perturbation `φ_{p,ε}`
 (tex 339–342), (2.9) `eq:perturb` (tex 345–347), the region `|ξ| > 1` (tex 349), (2.10) `eq:int1`
 and (2.11) `eq:int2` (tex 350–353), the case `mp = 1` (tex 354–357), the case `mp < 1` and
-`I(m,p)` (tex 359–374). Uses: Lemma 3.1 (tex 407: `n_±(R) = O(1+R)`), canonical product (tex 706).
+`I(m,p)` (tex 359–374). Uses: Lemma 3.1 (tex 407: `n_±(R) = O(1+R)`), canonical product (tex 706),
+the enumeration `τ_1 < τ_2 < ⋯` of the positive zeros (tex 192, used from §3 on).
 
 ## 2. Statements
 
@@ -54,8 +56,11 @@ appeal to [BCOS, Theorem 1.4] for `p ≥ 1/2`: for `p > 1/2` every `m ≥ 2` has
 `p = 1/2, m = 2` is the case `mp = 1` handled below. Sanity at `p = 2`: `sinc` has simple zeros, the
 hypothesis `HasZeroOfOrder φ t m`, `m ≥ 2`, never holds; the input is true.
 `CartwrightLevinsonInput` pins exact type `π` (as "`f(c·) ∉ PW^p` for `c > 1`") and reality; both
-are needed (`sinc(πz/2) ∈ PW²` has density `1/2`). Sanity: `sinc(πz)` satisfies all hypotheses and
-`n_+(R) = ⌊R⌋`.
+are needed: `sinc(πz/2)` (real, type `π/2`) and `e^{iπz/2} sinc(πz/2)` (type `π`, real simple
+zeros `2ℤ \ {0}`, not real on `ℝ`) lie in `PW²` and have density `1/2`. Locator: the paper's
+`[Levin, p. 129]` is B. Ya. Levin, *Lectures on entire functions* (AMS 1996), Lecture 17 "Zeros of
+functions of class C" (not *Distribution of zeros*). Sanity: `sinc(πz)` satisfies all hypotheses
+and `n_+(R) = ⌊R⌋`.
 
 **Statements.**
 
@@ -65,6 +70,9 @@ def RealZerosStatement (p : ℝ) : Prop :=
 def ZeroOrderStatement : Prop :=
   ∀ φ : ℂ → ℂ, Differentiable ℂ φ → φ 0 ≠ 0 → ∀ t : ℂ, φ t = 0 → deriv φ t = 0 →
     ∃ m : ℕ, 2 ≤ m ∧ HasZeroOfOrder φ t m
+def ZeroSplitMemStatement (p : ℝ) : Prop :=
+  ∀ φ ∈ PW p, ∀ t ε : ℝ, t ≠ 0 → φ t = 0 → deriv φ t = 0 → 0 < ε → ε < |t| →
+    zeroSplit φ t ε ∈ PW p
 def ZeroSplitAdmissibleStatement (p : ℝ) : Prop :=
   ∀ φ ∈ Admissible p, ∀ t ε : ℝ, t ≠ 0 → φ t = 0 → deriv φ t = 0 → 0 < ε → ε < |t| →
     zeroSplit φ t ε ∈ Admissible p
@@ -78,10 +86,20 @@ def ZeroDensityStatement (p : ℝ) : Prop :=
   ∀ φ : ℂ → ℂ, IsExtremal p φ →
     Tendsto (fun R : ℝ ↦ (zeroCountPos φ R : ℝ) / R) atTop (𝓝 1) ∧
       Tendsto (fun R : ℝ ↦ (zeroCountNeg φ R : ℝ) / R) atTop (𝓝 1)
+def ZeroEnumerationExistsStatement (p : ℝ) : Prop :=
+  ∀ φ : ℂ → ℂ, IsExtremal p φ → ∃ τ : ℕ → ℝ, ZeroEnumeration φ τ ∧ Tendsto τ atTop atTop
 ```
 
 `ZeroSplitDecreaseStatement` contains `zeroSplit φ t ε ∈ PW p` in its conclusion; without it the
 strict inequality would be vacuous (`lpMass` of a non-integrable function is `0`).
+`ZeroSplitMemStatement` is the membership form used by `zeroSplitDecrease` (for `φ ∈ PW^p` with
+arbitrary `φ(0)`); `ZeroSplitAdmissibleStatement` is its corollary (`zeroSplitAdmissible_of_mem`).
+Neither carries a guard: both are only claimed for `0 < p` (for `p = -3/10`,
+`φ = (1 - z/4)²(1 - z/5)³ cosh(πz)`, `t = 4`, `ε = 1`, the admissible form fails), and the
+planned theorems carry `hp`. `ZeroEnumerationExistsStatement` closes an interface gap: six
+modules (`PowerIdentity`, `ConformalImage`, `Monotonicity`, `PhaseMap`, `ZeroExpansion`,
+`Uniqueness`) assume `ZeroEnumeration φ τ`; `.reflect` gives the enumeration `σ` of the negative
+zeros through `z ↦ φ(-z)`. Its second conjunct is automatic (`ZeroEnumeration.tendsto_atTop`).
 
 **Proved.**
 
@@ -105,17 +123,30 @@ theorem simpleZeros_of {p : ℝ} (hR : RealZerosStatement p) (hM : MultiplicityB
 theorem zeroDensity_of {p : ℝ} (hp : 0 < p) (hCL : CartwrightLevinsonInput)
     (hS : SimpleZerosStatement p) : ZeroDensityStatement p
 theorem zeroOrder : ZeroOrderStatement
+theorem zeroSplitAdmissible_of_mem {p : ℝ} (h : ZeroSplitMemStatement p) :
+    ZeroSplitAdmissibleStatement p
+theorem ZeroEnumerationExistsStatement.reflect {p : ℝ} {φ : ℂ → ℂ}
+    (hE : ZeroEnumerationExistsStatement p) (h : IsExtremal p φ) :
+    ∃ σ : ℕ → ℝ, ZeroEnumeration (fun z ↦ φ (-z)) σ ∧ Tendsto σ atTop atTop
+theorem ZeroEnumeration.tendsto_atTop {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hφ : Differentiable ℂ φ)
+    (h0 : φ 0 ≠ 0) (h : ZeroEnumeration φ τ) : Tendsto τ atTop atTop
+theorem ZeroEnumeration.exists_mem_Ioo {φ : ℂ → ℂ} {τ : ℕ → ℝ} (h : ZeroEnumeration φ τ)
+    (hτ : Tendsto τ atTop atTop) {t : ℝ} (ht : 0 < t) (hφt : φ t ≠ 0) :
+    ∃ n, t ∈ Ioo (τ n) (τ (n + 1))
 ```
 
 `zeroSplit_ofReal_add` is (2.9). `simpleZeros_of` is the contradiction argument;
 `zeroDensity_of` discharges the hypotheses of the Cartwright–Levinson input with
 `IsExtremal.im_eq_zero` and `IsExtremal.comp_mul_not_mem_PW` (`Competitors`).
+`ZeroEnumeration.tendsto_atTop` (identity theorem: bounded zeros `τ_n` would accumulate) and
+`ZeroEnumeration.exists_mem_Ioo` (every non-zero `t > 0` lies in a gap `(τ_n, τ_{n+1})`) are
+used by `boundaryExtension_of_boundaryArc` in `Uniqueness`.
 
 **Planned.**
 
 ```lean
 theorem realZeros {p : ℝ} (hp : 0 < p) : RealZerosStatement p
-theorem zeroSplitAdmissible {p : ℝ} (hp : 0 < p) : ZeroSplitAdmissibleStatement p
+theorem zeroSplitMem {p : ℝ} (hp : 0 < p) : ZeroSplitMemStatement p
 theorem zeroSplitDecrease {p : ℝ} (hp : 0 < p) (hB : BetaNegStatement) :
     ZeroSplitDecreaseStatement p
 theorem simpleZeros {p : ℝ} (hp : 0 < p) (hM : MultiplicityBoundInput p) :
@@ -124,12 +155,19 @@ theorem realSimpleZeros {p : ℝ} {φ : ℂ → ℂ} (hp : 0 < p) (hM : Multipli
     (h : IsExtremal p φ) : RealSimpleZeros φ
 theorem zeroDensity {p : ℝ} (hp : 0 < p) (hM : MultiplicityBoundInput p)
     (hCL : CartwrightLevinsonInput) : ZeroDensityStatement p
+theorem zeroEnumerationExists_of {p : ℝ} (hp : 0 < p) (hD : ZeroDensityStatement p) :
+    ZeroEnumerationExistsStatement p
 ```
+
+The admissible form follows from `zeroSplitMem` by `zeroSplitAdmissible_of_mem`.
 
 ## 3. Dependencies
 
 - Inputs: `MultiplicityBoundInput` ([BCOS, Lemma 3.2] corrected / Lemma 3.1), `CartwrightLevinsonInput`
-  (Levin, *Distribution of zeros*, p. 129; *Lectures*, Lecture 17, Thm 1).
+  (Levin, *Lectures on entire functions*, Lecture 17 "Zeros of functions of class C"; the paper's
+  `[Levin, p. 129]`).
+- `zeroEnumerationExists_of`: `ZeroDensityStatement` (same module) and the identity theorem; no
+  input.
 - `BetaIntegral`: `BetaNegStatement` (case `mp < 1`), and `betaI` as the limit integral.
 - `Competitors`: `IsExtremal.im_eq_zero`, `comp_mul_not_mem_PW`, `HasExpTypeLE.dslope`, `.mul`,
   `.const`, `.id`, `.add`, `.const_mul`, `continuous_norm_rpow`, `eq_zero_of_integral_eq_zero`.
@@ -159,7 +197,8 @@ local with `φ = (z-t)^n g`, `g(t) ≠ 0` (`AnalyticAt.analyticOrderAt_ne_top`).
 `Function.update (fun z ↦ φ z / (z - t)^n) t (g t)`, entire (`Filter.EventuallyEq.differentiableAt_iff`
 at `t`; quotient elsewhere).
 
-**C. `zeroSplitAdmissible` / membership in `PW^p`** (*formalizable now*). Let `0 < ε < |t|`.
+**C. `zeroSplitMem` (membership in `PW^p`; the admissible form is `zeroSplitAdmissible_of_mem`)**
+(*formalizable now*). Let `φ ∈ PW^p`, `0 < ε < |t|`.
 1. Entire: `differentiable_zeroSplit`. Type: `dslope` twice keeps type `π`; the two linear factors
    and `t²` have type `0` (`HasExpTypeLE.const`, `.id`, `.const_mul`, `.add`); `.mul`, `.mono`.
 2. Value at `0`: `zeroSplit_zero`.
@@ -204,15 +243,29 @@ Numerical check (scratch): `φ(x) = sinc²(πx/8) sinc⁴(3πx/16)`, double zero
 **E. Assembly.** `simpleZeros = simpleZeros_of (realZeros hp) hM zeroOrder
 (zeroSplitDecrease hp betaNeg)`; `zeroDensity = zeroDensity_of hp hCL (simpleZeros hp hM)`.
 
+**F. `zeroEnumerationExists_of`** (*formalizable now*, medium; no input). Let
+`Z₊ = {t > 0 : φ t = 0}`.
+1. `Z₊` is infinite: `n_+(R)/R → 1` forces `n_+(R) → ∞`.
+2. `Z₊ ∩ (0, R]` is finite: `φ` is entire and `φ(0) = 1`, so its zeros are isolated
+   (`AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero`), and `[0, R]` is compact
+   (`IsCompact.finite`); in particular `inf Z₊ > 0`.
+3. Define `τ 0 = 0` and `τ (n+1) = sInf {t | τ n < t ∧ φ t = 0}`. The set is non-empty by 1 and
+   its infimum is attained (`IsClosed.csInf_mem` on `{t | τ n + δ ≤ t ∧ φ t = 0}` for a `δ > 0`
+   given by 2), so `τ n < τ (n+1)` and no zero lies in `(τ n, τ (n+1))`.
+4. Surjectivity onto `Z₊`: a zero `t > 0` has finitely many zeros below it (2), so it is some
+   `τ n` (induction on that number). `τ n → ∞` is `ZeroEnumeration.tendsto_atTop` (proved).
+(`Nat.nth` and `Nat.Subtype.orderIsoOfNat` enumerate subsets of `ℕ`, not of `ℝ`.)
+
 ## 5. Implementation plan
 
 | Theorem | Status | Difficulty |
 | --- | --- | --- |
-| `dslope_dslope_of_ne`, `differentiable_zeroSplit`, `zeroSplit_eq`, `zeroSplit_zero`, `zeroSplit_ofReal_add`, `simpleZeros_of`, `zeroDensity_of`, `zeroOrder` | proved | — |
-| `zeroSplitAdmissible` | to do, no input | medium (integrability glue) |
+| `dslope_dslope_of_ne`, `differentiable_zeroSplit`, `zeroSplit_eq`, `zeroSplit_zero`, `zeroSplit_ofReal_add`, `simpleZeros_of`, `zeroDensity_of`, `zeroOrder`, `zeroSplitAdmissible_of_mem`, `ZeroEnumerationExistsStatement.reflect`, `ZeroEnumeration.tendsto_atTop`, `ZeroEnumeration.exists_mem_Ioo` | proved | — |
+| `zeroSplitMem` | to do, no input | medium (integrability glue) |
 | `realZeros` | to do, no input | medium (identity theorem, strict integral inequality) |
 | `zeroSplitDecrease` | to do, needs `BetaNegStatement` | hard (dominated convergence, two cases) |
 | `simpleZeros`, `realSimpleZeros`, `zeroDensity` | one-liners | easy |
+| `zeroEnumerationExists_of` | to do, needs `ZeroDensityStatement` | medium (enumeration of a discrete subset of `ℝ`) |
 
 Remaining inputs after implementation: `MultiplicityBoundInput`, `CartwrightLevinsonInput`. (If
 `realZeros` turns out to be costly, it can be supplied as the input "[BCOS, Lemma 3.2]" without

@@ -91,6 +91,9 @@ boundary-circle gap:
 The Herglotz–Nevanlinna representation is the shared external input
 `HerglotzRepresentationInput` (`PWExtremals/Inputs.lean`); the local copy
 `NevanlinnaRepresentationInput`, with the same body, was removed at the consolidation.
+`HasBoundaryCorrespondence` is now defined in `Interfaces` (moved from this module after
+review F, RC1; supplier for `Ψ_p`: `ShiftedMapBoundaryCorrespondenceStatement` in
+`ConformalImage`). It is listed below for reference.
 
 ```lean
 def HasBoundaryCorrespondence (F : ℂ → ℂ) : Prop :=

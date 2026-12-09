@@ -29,6 +29,9 @@ Section 3.3 of the paper (tex lines 492–563): the primitive `W_p` of `𝓜_p /
   `(τ_n, τ_{n+1})` and `V_p + θ_p = π(2 + pn)` on `(τ_{-n-1}, τ_{-n})`.
 * `ZeroArgLimitStatement`, `ZeroImWLimitStatement`: Lemma 3.5, with the reflection relation
   `V^±(τ_{-n}) = π - V^∓(τ_n)`.
+* `ZeroLimitExistsStatement`, `ZeroCornerLimitStatement`: for `0 < p < 1`, `W_p` has a limit
+  at every real zero as `z → τ` in `ℍ`, and the zeros are mapped to the corners (consequence of
+  Lemma 3.2, (3.6), and Lemma 3.5; implicit in the source).
 * `BoundaryCurveStatement`: the boundary curves (3.17) `eq:boundary1`, (3.18) `eq:boundary2` and
   their reflections.
 
@@ -184,6 +187,31 @@ def ZeroImWLimitStatement (p : ℝ) (W : ℂ → ℂ) (τ σ : ℕ → ℝ) : Pr
     Tendsto (fun x : ℝ ↦ (boundaryValue W x).im) (𝓝[<] (τ n)) (𝓝 (vMinus p n)) ∧
     Tendsto (fun x : ℝ ↦ (boundaryValue W x).im) (𝓝[>] (-σ n)) (𝓝 (Real.pi - vMinus p n)) ∧
     Tendsto (fun x : ℝ ↦ (boundaryValue W x).im) (𝓝[<] (-σ n)) (𝓝 (Real.pi - vPlus p n))
+
+/-! ### The corners: limits at the zeros for `0 < p < 1` -/
+
+/-- For `0 < p < 1`, `W_p` has a limit at every real zero `t` of `φ` as `z → t` in `ℍ`:
+by (3.6) `|G_p(t + η)| ≥ (C₁/2) |η|^p` near `0`, so `|W_p'(t + η)| ≤ C |η|^{-p}` is integrable
+and `W_p` is uniformly continuous on `ℍ ∩ ball t r`. This is what `BoundaryExtensionStatement`
+(`Uniqueness`) needs at the zeros (`boundaryExtension_of_boundaryArc`). It fails for `p ≥ 1`,
+where the zeros are mapped to `Re w = -∞`. -/
+def ZeroLimitExistsStatement (φ W : ℂ → ℂ) : Prop :=
+  ∀ t : ℝ, φ t = 0 → ∃ w : ℂ, Tendsto W (𝓝[upperHalfPlane] (t : ℂ)) (𝓝 w)
+
+/-- For `0 < p < 1`, the zeros are mapped to the corners of the image domain:
+`W_p(z) → log(𝓜_p/π) + log cos(πp/2) + i V⁺(τ_n)` as `z → τ_n` in `ℍ`, and
+`W_p(z) → log(𝓜_p/π) + log cos(πp/2) + i (π - V⁺(τ_n))` as `z → τ_{-n} = -σ_n`
+(`sin θ^±(τ) = cos(πp/2)`, and `V⁺ = V⁻` at the zeros when `p < 1`). In the coordinates of
+`ImageDomain` these are the corners `arcPoint p n (π(1 - p)/2)` and their reflections
+(`arcPoint_corner_eq` in `ConformalImage`). -/
+def ZeroCornerLimitStatement (p : ℝ) (W : ℂ → ℂ) (τ σ : ℕ → ℝ) : Prop :=
+  ∀ n : ℕ, 1 ≤ n →
+    Tendsto W (𝓝[upperHalfPlane] (τ n : ℂ))
+      (𝓝 (((Real.log (extremalValue p / Real.pi) + Real.log (Real.cos (Real.pi * p / 2)) : ℝ)
+        : ℂ) + (vPlus p n : ℂ) * I)) ∧
+    Tendsto W (𝓝[upperHalfPlane] (-(σ n : ℂ)))
+      (𝓝 (((Real.log (extremalValue p / Real.pi) + Real.log (Real.cos (Real.pi * p / 2)) : ℝ)
+        : ℂ) + ((Real.pi - vPlus p n : ℝ) : ℂ) * I))
 
 /-! ### The boundary curves -/
 

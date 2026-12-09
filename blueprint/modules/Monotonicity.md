@@ -185,7 +185,8 @@ def ArgBoundaryValues (p : ℝ) (W : ℂ → ℂ) : Prop :=
       (Real.pi < w.im → Tendsto (fun k ↦ arg (z k)) atTop (𝓝 Real.pi))
 ```
 
-`HasBoundaryCorrespondence` is defined in `ZeroExpansion`.
+`HasBoundaryCorrespondence` is defined in `Interfaces` (moved from `ZeroExpansion` after
+review F).
 
 ```lean
 def KeyInequalityStatement (p : ℝ) : Prop :=

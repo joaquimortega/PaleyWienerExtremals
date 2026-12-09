@@ -78,8 +78,8 @@ Non-vacuity: `D = ℍ`, `F = id` satisfies all hypotheses (`ℍ` is convex, henc
 | Used | Kind | Source |
 | --- | --- | --- |
 | `RiemannMappingInput` | external input | Ahlfors, *Complex Analysis*, Ch. 6 §1; Mathlib has only private partial results in `Mathlib/Analysis/Complex/RiemannMapping.lean` |
-| `UnimodularParsevalInput` | external input (missing Mathlib theory: Hardy space `H²`) | Duren, *Theory of H^p spaces*, §1.1, §2.4 |
-| `AreaInequalityInput` | external input (area theorem) | Duren, *Univalent functions*, §2.1; Pommerenke, *Univalent functions*, §1.3 |
+| `UnimodularParsevalInput` | external input (missing Mathlib theory: Hardy space `H²`) | Garnett, *Bounded analytic functions*, Ch. II; Duren, *Theory of H^p spaces*, §1.1, §2.4 (sections to be checked) |
+| `AreaInequalityInput` | external input (area formula for univalent maps of `𝔻`, `area f(𝔻) = π Σ n|a_n|²`; not Gronwall's area theorem, which concerns the exterior class `Σ`) | Duren, *Univalent functions*, Ch. 2; Pommerenke, *Univalent functions*, §1.3 (sections to be checked) |
 | `coeff_eq_zero_of_hasSum`, `eq_mul_of_hasSum` | same module | proved |
 
 No interface result.
@@ -129,8 +129,9 @@ Let `D`, `F` be as in the statement.
 
 - Proved now: `coeff_eq_zero_of_hasSum`, `eq_mul_of_hasSum`.
 - To prove: `boundarySurjectivity` from the three inputs (steps 1, 3, 4, 5, 9 formalizable now).
-  Difficulty: medium–hard (≈300 lines); the measure-theoretic transfer in step 5 and the
-  properness in step 3 are the longest parts.
+  Difficulty: medium–hard (≈450–600 lines; review C: Cayley bijectivity, the properness of `R`
+  and the null-set transfer each take 100 lines or more); the measure-theoretic transfer in
+  step 5 and the properness in step 3 are the longest parts.
 - Optional: replace `UnimodularParsevalInput` and `AreaInequalityInput` by proofs (each ≈200–400
   lines; Parseval on circles is the common core).
 

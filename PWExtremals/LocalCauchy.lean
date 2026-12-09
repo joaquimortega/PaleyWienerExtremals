@@ -35,7 +35,8 @@ open MeasureTheory Complex Set Filter Topology Asymptotics
 
 /-! ### The constants -/
 
-/-- The constant `A = π / cos(πp/2)` of the proof of Lemma 3.2. -/
+/-- The constant `A = π / cos(πp/2)` of the proof of Lemma 3.2 (junk value `0` when
+`cos(πp/2) = 0`; used only for `-1 < p < 1`). -/
 def localConstantA (p : ℝ) : ℝ := Real.pi / Real.cos (Real.pi * p / 2)
 
 /-- `C₁ = A τ² |φ'(τ)|^p`, the constant of (3.6) (`0 < p < 1`). -/

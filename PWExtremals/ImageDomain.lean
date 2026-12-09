@@ -28,11 +28,15 @@ The pockets are defined in `PWExtremals.Objects` with the corrected profile
 * `periodicDomain_subset_imageDomain_iff`: for `p > 0`, `Σ_p ⊆ Δ_p ↔ 2/p ∈ ℤ_{>0}`
   (the "resonance" used in §§6–9); `pocketMinus_eq_pocketPlus` is the underlying identity
   `S_n^- = S^+_{-n-N}` when `pN = 2`.
-* `isOpen_imageDomain`, `isOpen_periodicDomain`, `isSimplyConnected_imageDomain`,
-  `imageDomain_ne_univ`: the hypotheses on `Δ_p` needed to apply Lemma 3.7.
+* `isOpen_imageDomain`, `isSimplyConnected_imageDomain`, `imageDomain_ne_univ`: the hypotheses
+  on `Δ_p` needed to apply Lemma 3.7; `isOpen_periodicDomain`,
+  `isSimplyConnected_periodicDomain`, `periodicDomain_ne_univ`: the same for `Σ_p` (§6.1, tex
+  line 977). Both domains are simply connected by `isSimplyConnected_of_add_ofReal_mem`.
 * `arcPoint_mem_pocketPlus`, `arcPoint_mem_frontier`: the boundary curves of the paper lie
   on the frontier of `Δ_p`; `corner_mem_pocketPlus` (corners for `p < 1`) and
   `pocketPlus_disjoint` (`p ≥ 1`).
+* `periodicArcRange`, `arcPoint_mem_frontier_periodicDomain`: the boundary arcs of `S_n^+`,
+  `n ∈ ℤ`, that lie on `∂Σ_p` (the images of the intervals `(n, n + 1)` under `Υ_p`).
 * `imageDomain_two`: `Δ_2 = Σ_2` (sanity check `p = 2`).
 -/
 
@@ -395,23 +399,24 @@ theorem imageDomain_ne_univ (p : ℝ) : imageDomain p ≠ univ := by
   have h' : ((3 * Real.pi / 2 : ℝ) : ℂ) * I ∈ imageDomain p := h ▸ mem_univ _
   exact ((mem_imageDomain.1 h') 0).2 (by simpa using tip_mem_pocketMinus_zero p)
 
-/-- `Δ_p` is contractible: push every point to the right into the half-plane `Re w ≥ 1`
-(which `Δ_p` contains and which is convex), then contract. Hence `Δ_p` is simply
-connected, for every `p`. -/
-theorem isSimplyConnected_imageDomain (p : ℝ) : IsSimplyConnected (imageDomain p) := by
-  have hpush : ∀ (w : imageDomain p) (t : ℝ), 0 ≤ t → (w : ℂ) + t ∈ imageDomain p :=
-    fun w _ ht ↦ add_ofReal_mem_imageDomain w.2 ht
-  let one : imageDomain p := ⟨1, mem_imageDomain_of_re_pos (by norm_num)⟩
-  let f : C(imageDomain p, imageDomain p) :=
+/-- A set `U ⊆ ℂ` that contains the open right half-plane and is stable under rightward
+horizontal translation is contractible, hence simply connected. -/
+theorem isSimplyConnected_of_add_ofReal_mem {U : Set ℂ}
+    (hpos : ∀ w : ℂ, 0 < w.re → w ∈ U) (hadd : ∀ w ∈ U, ∀ t : ℝ, 0 ≤ t → w + t ∈ U) :
+    IsSimplyConnected U := by
+  have hpush : ∀ (w : U) (t : ℝ), 0 ≤ t → (w : ℂ) + t ∈ U :=
+    fun w _ ht ↦ hadd _ w.2 _ ht
+  let one : U := ⟨1, hpos 1 (by norm_num)⟩
+  let f : C(U, U) :=
     ⟨fun w ↦ ⟨(w : ℂ) + (|(w : ℂ).re| + 1 : ℝ), hpush w _ (by positivity)⟩,
       Continuous.subtype_mk (by fun_prop) _⟩
-  have H1 : (ContinuousMap.id (imageDomain p)).Homotopic f := ⟨{
+  have H1 : (ContinuousMap.id U).Homotopic f := ⟨{
       toFun := fun x ↦ ⟨(x.2 : ℂ) + ((x.1 : ℝ) * (|(x.2 : ℂ).re| + 1) : ℝ),
         hpush x.2 _ (mul_nonneg x.1.2.1 (by positivity))⟩
       continuous_toFun := Continuous.subtype_mk (by fun_prop) _
       map_zero_left := fun w ↦ by ext; simp
       map_one_left := fun w ↦ by ext; simp [f] }⟩
-  have hre : ∀ (t : unitInterval) (w : imageDomain p),
+  have hre : ∀ (t : unitInterval) (w : U),
       0 < ((((1 - (t : ℝ) : ℝ) : ℂ) * (f w : ℂ) + (t : ℝ))).re := by
     intro t w
     have h1 : 1 ≤ (f w : ℂ).re := by
@@ -420,15 +425,25 @@ theorem isSimplyConnected_imageDomain (p : ℝ) : IsSimplyConnected (imageDomain
     have ht1 := t.2.2
     simp only [add_re, re_ofReal_mul, ofReal_re]
     nlinarith
-  have H2 : f.Homotopic (ContinuousMap.const (imageDomain p) one) := ⟨{
+  have H2 : f.Homotopic (ContinuousMap.const U one) := ⟨{
       toFun := fun x ↦ ⟨(((1 - (x.1 : ℝ) : ℝ) : ℂ) * (f x.2 : ℂ) + (x.1 : ℝ)),
-        mem_imageDomain_of_re_pos (hre x.1 x.2)⟩
+        hpos _ (hre x.1 x.2)⟩
       continuous_toFun := Continuous.subtype_mk (by fun_prop) _
       map_zero_left := fun w ↦ by ext; simp
       map_one_left := fun w ↦ by ext; simp [one] }⟩
-  have : ContractibleSpace (imageDomain p) :=
+  have : ContractibleSpace U :=
     (contractible_iff_id_nullhomotopic _).2 ⟨one, H1.trans H2⟩
   exact SimplyConnectedSpace.ofContractible _
+
+/-- `Δ_p` is simply connected, for every `p`. -/
+theorem isSimplyConnected_imageDomain (p : ℝ) : IsSimplyConnected (imageDomain p) :=
+  isSimplyConnected_of_add_ofReal_mem (fun _ ↦ mem_imageDomain_of_re_pos)
+    (fun _ hw _ ↦ add_ofReal_mem_imageDomain hw)
+
+/-- `Σ_p` is simply connected, for every `p` (needed to apply Lemma 3.7 to `Υ_p`). -/
+theorem isSimplyConnected_periodicDomain (p : ℝ) : IsSimplyConnected (periodicDomain p) :=
+  isSimplyConnected_of_add_ofReal_mem (fun _ ↦ mem_periodicDomain_of_re_pos)
+    (fun _ hw _ ↦ add_ofReal_mem_periodicDomain hw)
 
 /-- `Δ_p` is path connected. -/
 theorem isPathConnected_imageDomain (p : ℝ) : IsPathConnected (imageDomain p) :=
@@ -470,6 +485,13 @@ theorem tip_mem_pocketPlus (p : ℝ) (n : ℤ) :
   rw [← arcPoint_pi_div_two]
   exact arcPoint_mem_pocketPlus p n (by positivity) (by linarith [Real.pi_pos])
 
+/-- `Σ_p` is a proper subset of `ℂ`: it misses the tip `-iπ/2` of `S_0^+`. -/
+theorem periodicDomain_ne_univ (p : ℝ) : periodicDomain p ≠ univ := by
+  intro h
+  have h' : ((-(Real.pi * p * ((0 : ℤ) : ℝ)) - Real.pi / 2 : ℝ) : ℂ) * I ∈ periodicDomain p :=
+    h ▸ mem_univ _
+  exact (mem_periodicDomain.1 h') 0 (tip_mem_pocketPlus p 0)
+
 /-- The parameter range of the boundary arc of `S_n^+` which lies on `∂Δ_p` (Lemma 3.5):
 `θ^+(τ_n) < θ < θ^-(τ_{n+1})` for `n ≥ 1` and `0 < θ < θ^-(τ_1)` for `n = 0`, where
 `θ^±(τ_n) = (π/2)(1 ∓ min(1, p))`. -/
@@ -494,6 +516,82 @@ theorem sin_le_sin_of_abs_le {x y : ℝ} (hx0 : 0 ≤ x) (hxπ : x ≤ Real.pi) 
     ← Real.cos_abs (x - _)]
   refine Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) ?_ h
   rw [abs_le]; constructor <;> linarith
+
+/-- The parameter range `π/2 (1 - min(1,p)) < θ < π/2 (1 + min(1,p))` of the boundary arc of
+`S_n^+` that lies on `∂Σ_p` (the image of `(n, n+1)` under `Υ_p`, tex line 975), for every
+`n ∈ ℤ`. -/
+def periodicArcRange (p : ℝ) : Set ℝ :=
+  Ioo (Real.pi / 2 * (1 - min 1 p)) (Real.pi / 2 * (1 + min 1 p))
+
+/-- Points just to the right of a periodic boundary arc lie in `Σ_p`. -/
+theorem arcPoint_add_mem_periodicDomain {p : ℝ} (hp : 0 < p) {n : ℤ} {θ : ℝ}
+    (hθ : θ ∈ periodicArcRange p) {ε : ℝ} (hε : 0 < ε) :
+    arcPoint p n θ + ε ∈ periodicDomain p := by
+  obtain ⟨hlo, hhi⟩ := hθ
+  have hminp : min 1 p ≤ p := min_le_right _ _
+  have hmin1 : min 1 p ≤ 1 := min_le_left _ _
+  have hπ := Real.pi_pos
+  have hθ0 : 0 < θ := by
+    have : 0 ≤ Real.pi / 2 * (1 - min 1 p) := by nlinarith
+    linarith
+  have hθπ : θ < Real.pi := by nlinarith
+  rw [mem_periodicDomain]
+  intro m hmem
+  simp only [pocketPlus, mem_ofPred_eq, add_re, arcPoint_re, ofReal_re, add_im, arcPoint_im,
+    ofReal_im, add_zero] at hmem
+  obtain ⟨h1, h2, h3⟩ := hmem
+  set θ' := θ + Real.pi * p * ((n : ℝ) - m) with hθ'
+  have harg : -(Real.pi * p * n) - θ + Real.pi * (1 + p * m) = Real.pi - θ' := by
+    rw [hθ']; ring
+  rw [harg, Real.sin_pi_sub] at h3
+  have hθ'0 : 0 < θ' := by rw [hθ']; linarith
+  have hθ'π : θ' < Real.pi := by rw [hθ']; linarith
+  have hfar : |θ - Real.pi / 2| ≤ |θ' - Real.pi / 2| := by
+    rw [← sq_le_sq]
+    have hk : (n : ℝ) - m ≥ 1 ∨ (n : ℝ) - m = 0 ∨ (n : ℝ) - m ≤ -1 := by
+      rcases lt_trichotomy n m with h | h | h
+      · right; right
+        have : (n : ℝ) + 1 ≤ m := by exact_mod_cast h
+        linarith
+      · right; left; rw [h]; ring
+      · left
+        have : (m : ℝ) + 1 ≤ n := by exact_mod_cast h
+        linarith
+    rcases hk with hk | hk | hk
+    · have h2a : 0 ≤ 2 * (θ - Real.pi / 2) + Real.pi * p * ((n : ℝ) - m) := by
+        nlinarith [mul_le_mul_of_nonneg_left hminp hπ.le,
+          mul_nonneg (mul_pos hπ hp).le (sub_nonneg.2 hk)]
+      have : 0 ≤ Real.pi * p * ((n : ℝ) - m) := by
+        have := mul_pos hπ hp; nlinarith
+      rw [hθ']; nlinarith
+    · rw [hθ', hk]; simp
+    · have hk' : 0 ≤ -1 - ((n : ℝ) - m) := by linarith
+      have h2a : 2 * (θ - Real.pi / 2) + Real.pi * p * ((n : ℝ) - m) ≤ 0 := by
+        nlinarith [mul_le_mul_of_nonneg_left hminp hπ.le, mul_nonneg (mul_pos hπ hp).le hk']
+      have : Real.pi * p * ((n : ℝ) - m) ≤ 0 := by
+        have := mul_pos Real.pi_pos hp
+        nlinarith
+      rw [hθ']; nlinarith
+  have hsin := sin_le_sin_of_abs_le hθ0.le hθπ.le hθ'0.le hθ'π.le hfar
+  have hlog := Real.log_le_log (Real.sin_pos_of_pos_of_lt_pi hθ'0 hθ'π) hsin
+  linarith
+
+/-- The periodic boundary arcs (`n ∈ ℤ`, `θ ∈ periodicArcRange p`) lie on `∂Σ_p`. -/
+theorem arcPoint_mem_frontier_periodicDomain {p : ℝ} (hp : 0 < p) {n : ℤ} {θ : ℝ}
+    (hθ : θ ∈ periodicArcRange p) : arcPoint p n θ ∈ frontier (periodicDomain p) := by
+  have hmin1 : min 1 p ≤ 1 := min_le_left _ _
+  have hπ := Real.pi_pos
+  have hθ0 : 0 < θ := by
+    have : 0 ≤ Real.pi / 2 * (1 - min 1 p) := by nlinarith
+    linarith [hθ.1]
+  have hθπ : θ < Real.pi := by nlinarith [hθ.2]
+  rw [(isOpen_periodicDomain hp).frontier_eq]
+  refine ⟨?_, fun h ↦ (mem_periodicDomain.1 h) n (arcPoint_mem_pocketPlus p n hθ0 hθπ)⟩
+  refine mem_closure_of_tendsto (f := fun ε : ℝ ↦ arcPoint p n θ + ε) (b := 𝓝[>] 0) ?_
+    (eventually_nhdsWithin_of_forall fun ε hε ↦ arcPoint_add_mem_periodicDomain hp hθ hε)
+  refine tendsto_nhdsWithin_of_tendsto_nhds ?_
+  have : Continuous fun ε : ℝ ↦ arcPoint p n θ + ε := by fun_prop
+  simpa using this.tendsto 0
 
 /-- Points just to the right of a boundary arc lie in `Δ_p`. -/
 theorem arcPoint_add_mem_imageDomain {p : ℝ} (hp : 0 < p) {n : ℕ} {θ : ℝ}
@@ -655,9 +753,11 @@ theorem pocketPlus_disjoint {p : ℝ} (hp : 1 ≤ p) {m n : ℤ} (h : m ≠ n) :
 is a point of a boundary arc, a corner (for `p < 1`), or the reflection of one. Elementary
 (to be proved in the implementation phase); it is the geometric input that turns the
 boundary curves (3.17)–(3.18) and Lemma 3.5 into the hypothesis `FrontierClusterStatement`
-of `ConformalImage`. -/
+of `ConformalImage`. Only claimed for `0 < p` (guarded): for `p = 0` all pockets `S_n^+`
+coincide and `arcPoint 0 0 (3π/4) ∈ ∂Δ_0` is not of this form. -/
 def FrontierImageDomainStatement (p : ℝ) : Prop :=
-  ∀ w ∈ frontier (imageDomain p), ∃ n : ℕ, ∃ θ ∈ closure (arcRange p n) ∩ Ioo 0 Real.pi,
-    w = arcPoint p n θ ∨ w = reflectHalf (arcPoint p n θ)
+  0 < p → ∀ w ∈ frontier (imageDomain p), ∃ n : ℕ,
+    ∃ θ ∈ closure (arcRange p n) ∩ Ioo 0 Real.pi,
+      w = arcPoint p n θ ∨ w = reflectHalf (arcPoint p n θ)
 
 end PWExtremals

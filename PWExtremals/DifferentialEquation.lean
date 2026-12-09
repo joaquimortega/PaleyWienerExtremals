@@ -37,8 +37,8 @@ open MeasureTheory Complex Set Filter Topology
 /-! ### Inputs -/
 
 /-- Zero counting, consequence of (2.7) `eq:LC` of Lemma 2.3 (Cartwright–Levinson,
-[Levin, p. 129]; supplied by `SimpleZeros`, or by Jensen's formula): the number of zeros of `φ`
-in `[-R, R]` is `O(1 + R)`. -/
+[Levin, p. 129] = *Lectures on entire functions*, Lecture 17; supplied by `SimpleZeros`, or by
+Jensen's formula): the number of zeros of `φ` in `[-R, R]` is `O(1 + R)`. -/
 def LinearZeroCountStatement (φ : ℂ → ℂ) : Prop :=
   ∃ C : ℕ, ∀ R : ℕ, {t : ℝ | φ t = 0 ∧ |t| ≤ R}.encard ≤ ((C * (R + 1) : ℕ) : ℕ∞)
 
@@ -53,8 +53,11 @@ def LinearZeroCountOfDensityStatement (p : ℝ) : Prop :=
 
 /-- External input: the partial-fraction expansion (3.5) `eq:sump` of the logarithmic derivative,
 a consequence of the Hadamard factorization `f(z) = e^{az} ∏ (1 - z/t) e^{z/t}` of an entire
-function of exponential type with `f(0) = 1` [Levin, Ch. I, §10]. With real simple zeros the sum
-runs over the real zero set and converges absolutely; the constant is `a = f'(0)`. -/
+function of exponential type with `f(0) = 1` (the Hadamard factorization theorem; the paper's
+[Levin, Ch. I, §10], or Boas, *Entire functions*, Ch. 2; both references to be checked). With
+real simple zeros the sum runs over the real zero set and converges absolutely (`∑ 1/t² < ∞`
+because `n(r) = O(r)`); the constant is `a = f'(0)`. With no zeros the sum is empty and
+`f = e^{az}`. -/
 def HadamardPartialFractionInput : Prop :=
   ∀ f : ℂ → ℂ, HasExpTypeLE f Real.pi → f 0 = 1 → RealSimpleZeros f →
     ∀ z : ℂ, f z ≠ 0 →

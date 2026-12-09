@@ -29,7 +29,8 @@ Section 3 of the paper (tex lines 377–504): basic properties of
 * `SegmentContinuationStatement`, `CauchyContinuationStatement`: continuation of Cauchy integrals
   with analytic density across the real axis, and `Im G_p(x + i0) = π x² |φ(x)|^p` (used in the
   proof of Lemma 3.4).
-* `OrthogonalityInput`: the orthogonality relation (1.2) `eq:ortho1` of [BCOS, Lemma 3.1].
+* `OrthogonalityInput`: the orthogonality relation (1.2) `eq:ortho1` of [BCOS, Lemma 3.3(a)]
+  (from the first variation, [BCOS, Lemma 3.1]).
 
 The boundary values `boundaryValue`, `boundaryArg` (`F(x + i0)`, `θ_p(x) = arg G_p(x + i0)`)
 are in `Objects`, the topology of `ℍ` in `Basic`.
@@ -238,8 +239,10 @@ def CauchyContinuationStatement (p : ℝ) (φ : ℂ → ℂ) : Prop :=
 /-! ### The orthogonality relation -/
 
 /-- External input: the orthogonality relation (1.2) `eq:ortho1`,
-`∫ x |φ(x)|^p / (x - τ) dx = 0` at every (real) zero `τ` of an extremal function
-[BCOS, Lemma 3.1] (first variation). -/
+`∫ x |φ(x)|^p / (x - τ) dx = 0` at every real zero `τ` (of any multiplicity) of an extremal
+function, `0 < p < ∞` [BCOS, Lemma 3.3(a)]; it follows from the first-variation lemma
+[BCOS, Lemma 3.1] with `r(z) = z / (z - τ)`. (Numbering of the revised BCOS manuscript; the
+paper cites "[BCOS, Lemma 3.1]".) -/
 def OrthogonalityInput (p : ℝ) (φ : ℂ → ℂ) : Prop :=
   ∀ t : ℝ, φ t = 0 → ∫ x : ℝ, x * ‖φ x‖ ^ p / (x - t) = 0
 

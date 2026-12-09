@@ -7,6 +7,7 @@ module
 
 public import PWExtremals.ImageDomain
 public import PWExtremals.BoundarySurjectivity
+public import PWExtremals.PowerIdentity
 
 /-!
 # Theorem 3.6: `Ψ_p` maps `ℍ` conformally onto `Δ_p`
@@ -28,6 +29,11 @@ point), by the open mapping theorem, injectivity and connectedness.
 * `mapsTo_imageDomain`: `Ψ_p(ℍ) ⊆ Δ_p`.
 * `conformalImage_of_boundary`: Theorem 3.6, i.e. `ConformalImage p W`, from univalence
   (Lemma 3.4), `FrontierClusterStatement`, `BoundaryLimitStatement` and Lemma 3.7.
+* `boundaryArc_eq`, `arcPoint_corner_eq`, `ZeroCornerLimitStatement.tendsto_shiftedMap`:
+  translation of the boundary curves and corner limits of `PowerIdentity` (`boundaryArc`,
+  `ZeroCornerLimitStatement`) into the coordinates `arcPoint`, `arcRange` of `ImageDomain`.
+* `ShiftedMapBoundaryCorrespondenceStatement`: the boundary correspondence of `Ψ_p` (supplier
+  of the interface `HasBoundaryCorrespondence`, used in §5 and §9).
 
 ## Hypotheses supplied by other modules
 
@@ -35,7 +41,10 @@ point), by the open mapping theorem, injectivity and connectedness.
 * `BoundaryArcStatement`: Lemma 3.4, (3.16)–(3.18) and Lemma 3.5 in the coordinates of
   `ImageDomain` (`PowerIdentity`). Together with `arcPoint_mem_frontier`,
   `reflectHalf_arcPoint_mem_frontier` and `FrontierImageDomainStatement` it yields
-  `BoundaryLimitStatement` and `FrontierClusterStatement` (see the module guide).
+  `BoundaryLimitStatement` and `FrontierClusterStatement` (see the module guide). The corners
+  (`p < 1`) are cluster values as limits of arc points, so Theorem 3.6 does not need the limits
+  of `Ψ_p` at the zeros; these are `ZeroLimitExistsStatement` and `ZeroCornerLimitStatement`
+  of `PowerIdentity`, used in §4 (`Uniqueness`).
 -/
 
 @[expose] public noncomputable section
@@ -55,7 +64,7 @@ def BoundaryLimitStatement (p : ℝ) (W : ℂ → ℂ) : Prop :=
 
 /-- Boundary correspondence: every point of `∂Δ_p` is a cluster value of `Ψ_p` at a real
 boundary point (the boundary arcs are images of the intervals between consecutive zeros,
-the corners for `p < 1` are the limits at the zeros). This is the converse inclusion that the
+the corners for `p < 1` are limits of arc points). This is the converse inclusion that the
 paper leaves implicit when it says that `Ψ_p` maps `ℍ` into `Δ_p`. -/
 def FrontierClusterStatement (p : ℝ) (W : ℂ → ℂ) : Prop :=
   ∀ w ∈ frontier (imageDomain p), ∃ x : ℝ,
@@ -68,11 +77,12 @@ def FrontierClusterStatement (p : ℝ) (W : ℂ → ℂ) : Prop :=
 * `Ψ_p` has a limit at every `x ∈ (τ_n, τ_{n+1})`, a point `arcPoint p n θ` of the boundary
   arc of `S_n^+` with `θ = θ_p(x) ∈ arcRange p n`, and every such arc point is attained;
 * symmetrically on the negative axis, with the reflected arcs of `S_n^-` (Lemma 3.5 applied
-  to the negative zeros; the paper says "by symmetry", tex line 550);
-* for `p < 1`, `Ψ_p` tends to the corners at the zeros `±τ_n`, `n ≥ 1`.
+  to the negative zeros; the paper says "by symmetry", tex line 550).
 
 Proving `BoundaryLimitStatement` and `FrontierClusterStatement` from this is elementary (see
-the module guide). -/
+the module guide). The limits at the zeros (the corners, `p < 1`) are not part of this
+statement: Theorem 3.6 does not need them, and they are `ZeroLimitExistsStatement` and
+`ZeroCornerLimitStatement` in `PowerIdentity` (`arcPoint_corner_eq` translates the values). -/
 def BoundaryArcStatement (p : ℝ) (φ W : ℂ → ℂ) : Prop :=
   ∃ τ σ : ℕ → ℝ, ZeroEnumeration φ τ ∧ ZeroEnumeration (fun z ↦ φ (-z)) σ ∧
     (∀ n : ℕ, ∀ x ∈ Ioo (τ n) (τ (n + 1)), ∃ θ ∈ arcRange p n,
@@ -84,12 +94,69 @@ def BoundaryArcStatement (p : ℝ) (φ W : ℂ → ℂ) : Prop :=
         (𝓝 (reflectHalf (arcPoint p n θ)))) ∧
     (∀ n : ℕ, ∀ θ ∈ arcRange p n, ∃ x ∈ Ioo (σ n) (σ (n + 1)),
       Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (-(x : ℂ)))
-        (𝓝 (reflectHalf (arcPoint p n θ)))) ∧
-    (p < 1 → ∀ n : ℕ, 1 ≤ n →
-      Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (τ n : ℂ))
+        (𝓝 (reflectHalf (arcPoint p n θ))))
+
+/-- Boundary correspondence of `Ψ_p` (supplier of the interface `HasBoundaryCorrespondence`
+for `Ψ_p`, used by `Monotonicity` and `ZeroExpansion`): if `Ψ_p(x + iy) → w` as `y → 0⁺` and
+`Ψ_p(z_k) → w` with `z_k ∈ ℍ`, then `z_k → x`. The finite points of `∂Δ_p` are arc points and
+corners, each the boundary value at a single real point (tips and channel ends lie at
+`u = -∞`). Planned; it is a Carathéodory-type statement (see the module guide). -/
+def ShiftedMapBoundaryCorrespondenceStatement (p : ℝ) : Prop :=
+  ∀ φ W : ℂ → ℂ, 0 < p → IsExtremal p φ → IsNormalizedPrimitive p φ W → ConformalImage p W →
+    HasBoundaryCorrespondence (shiftedMap p W)
+
+/-! ### The boundary curves of `PowerIdentity` in the coordinates of `ImageDomain` -/
+
+/-- The image curve `boundaryArc p n` of `PowerIdentity` ((3.17)–(3.18)) is the arc
+`arcPoint p n '' arcRange p n` of `ImageDomain` shifted by `log(𝓜_p/π)`. -/
+theorem boundaryArc_eq (p : ℝ) (n : ℕ) :
+    boundaryArc p n = (fun w ↦ w + (Real.log (extremalValue p / Real.pi) : ℂ)) ''
+      (arcPoint p n '' arcRange p n) := by
+  ext w
+  simp only [boundaryArc, arcRange, arcStart, mem_ofPred_eq, mem_image]
+  constructor
+  · rintro ⟨θ, hθ, rfl⟩
+    refine ⟨arcPoint p n θ, ⟨θ, hθ, rfl⟩, ?_⟩
+    apply Complex.ext
+    · simp [arcPoint, add_comm]
+    · simp [arcPoint]
+  · rintro ⟨_, ⟨θ, hθ, rfl⟩, rfl⟩
+    refine ⟨θ, hθ, ?_⟩
+    apply Complex.ext
+    · simp [arcPoint, add_comm]
+    · simp [arcPoint]
+
+/-- For `p < 1` the corner `arcPoint p n (π(1 - p)/2)` is `log cos(πp/2) + i V⁺(τ_n)`. -/
+theorem arcPoint_corner_eq {p : ℝ} (hp1 : p < 1) (n : ℕ) :
+    arcPoint p n (Real.pi / 2 * (1 - p)) =
+      (Real.log (Real.cos (Real.pi * p / 2)) : ℂ) + (vPlus p n : ℂ) * I := by
+  have hm : min 1 p = p := min_eq_right hp1.le
+  have hs : Real.sin (Real.pi / 2 * (1 - p)) = Real.cos (Real.pi * p / 2) := by
+    rw [show Real.pi / 2 * (1 - p) = Real.pi / 2 - Real.pi * p / 2 by ring,
+      Real.sin_pi_div_two_sub]
+  apply Complex.ext
+  · simp [arcPoint, hs]
+  · simp [arcPoint, vPlus, hm]
+    ring
+
+/-- The corner limits of `PowerIdentity` in the coordinates of `ImageDomain`: for `p < 1`,
+`Ψ_p(z) → arcPoint p n (π(1 - p)/2)` as `z → τ_n` and
+`Ψ_p(z) → reflectHalf (arcPoint p n (π(1 - p)/2))` as `z → -σ_n` in `ℍ`, `n ≥ 1`. -/
+theorem ZeroCornerLimitStatement.tendsto_shiftedMap {p : ℝ} (hp1 : p < 1) {W : ℂ → ℂ}
+    {τ σ : ℕ → ℝ} (h : ZeroCornerLimitStatement p W τ σ) {n : ℕ} (hn : 1 ≤ n) :
+    Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (τ n : ℂ))
         (𝓝 (arcPoint p n (Real.pi / 2 * (1 - p)))) ∧
       Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (-(σ n : ℂ)))
-        (𝓝 (reflectHalf (arcPoint p n (Real.pi / 2 * (1 - p))))))
+        (𝓝 (reflectHalf (arcPoint p n (Real.pi / 2 * (1 - p))))) := by
+  obtain ⟨h1, h2⟩ := h n hn
+  have e : (fun z ↦ W z - (Real.log (extremalValue p / Real.pi) : ℂ)) = shiftedMap p W := rfl
+  rw [arcPoint_corner_eq hp1, ← e]
+  constructor
+  · convert h1.sub_const (Real.log (extremalValue p / Real.pi) : ℂ) using 2
+    push_cast
+    ring
+  · convert h2.sub_const (Real.log (extremalValue p / Real.pi) : ℂ) using 2
+    apply Complex.ext <;> simp
 
 /-! ### Elementary facts about `Ψ_p`
 

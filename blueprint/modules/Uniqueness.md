@@ -1,6 +1,7 @@
 # Module `Uniqueness` (group C)
 
-File: `PWExtremals/Uniqueness.lean`. Imports `ConformalImage` and `Competitors` (group A).
+File: `PWExtremals/Uniqueness.lean`. Imports `ConformalImage` (which imports `PowerIdentity`,
+hence `SimpleZeros`) and `Competitors` (group A).
 **Theorem 1.1 is proved from named inputs; the symmetries (4.2), (4.4) and the first-quadrant
 statement are proved.** Open: (4.1) needs the Hadamard input (plumbing proved), (4.2, first
 identity) needs Lemma 3.3-type analytic continuation.
@@ -39,7 +40,32 @@ def ConformalDataStatement (p : ℝ) : Prop :=
 ```
 
 `BoundaryExtensionStatement` holds for `0 < p < 1` (zeros go to corners) and fails for `p ≥ 1`
-(zeros go to `Re w = -∞`); this is why the conformal argument is restricted to `p < 1`.
+(zeros go to `Re w = -∞`); this is why the conformal argument is restricted to `p < 1`. It is
+supplied by the bridge below from `BoundaryArcStatement` (`ConformalImage`) and
+`ZeroLimitExistsStatement` (`PowerIdentity`, planned from Lemma 3.2, (3.6)); so
+`ConformalDataStatement p` for `0 < p < 1` is assembled from Group B's statements,
+`conformalImage_of_boundary` and `boundaryExtension_of_boundaryArc`.
+
+Citations: `ConformalEquivalenceInput` also uses that the inverse of an injective holomorphic map
+is holomorphic (Rudin, *RCA*, Thm 10.33, numbering to be checked; Rudin Thm 12.6 is the
+automorphism group of the disc). [Levin–Lubinsky] is E. Levin, D. S. Lubinsky, *`L_p`
+Christoffel functions, `L_p` universality, and Paley–Wiener spaces*, J. Anal. Math. 125 (2015),
+243–283; the paper (tex 107) attributes to it existence for all `p` and uniqueness for `p ≥ 1`,
+including `p = 1` (locators to be checked). The former attribution of `p = 1` to
+Hörmander–Bernhardsson in the docstring was dropped: the paper does not make it.
+
+### The boundary extension (proved bridge)
+
+```lean
+theorem boundaryExtension_of_boundaryArc {p : ℝ} {φ W : ℂ → ℂ} (hφ : Differentiable ℂ φ)
+    (hφ0 : φ 0 = 1) (h : BoundaryArcStatement p φ W) (hc : ZeroLimitExistsStatement φ W) :
+    BoundaryExtensionStatement p W
+```
+
+Review C asked for this bridge with a hypothesis `CornerLimitStatement p φ W` (the limits of
+`Ψ_p` at the nonzero real zeros). The unified design uses `ZeroLimitExistsStatement φ W` of
+`PowerIdentity` instead: the same proposition for `W` rather than `Ψ_p = W - log(𝓜_p/π)` (the
+proof converts with `Tendsto.sub_const`), and `t = 0` is not a zero since `φ 0 = 1`.
 
 ### The uniqueness argument (proved)
 
@@ -78,7 +104,7 @@ theorem eq_of_eqOn_normalizedPrimitive {p : ℝ} (hp : p ≠ 0) (hM : extremalVa
 ### Theorem 1.1 and evenness (proved)
 
 ```lean
-theorem uniqueExtremal_of_inputs {p : ℝ} (hp : 0 < p) (hM : 0 < extremalValue p)
+theorem uniqueExtremal_of_inputs {p : ℝ} (hp : 0 < p)
     (hex : ExtremalExistenceInput p) (hge : 1 ≤ p → UniquenessOneLeInput p)
     (hlt : p < 1 → ConformalDataStatement p) (hE : ConformalEquivalenceInput) :
     UniqueExtremal p
@@ -104,6 +130,8 @@ theorem shiftedMap_neg_conj {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNormalizedPri
 theorem im_shiftedMap_I_mul {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNormalizedPrimitive p φ W)
     (hφ : ∀ x : ℝ, ‖φ (-(x : ℂ))‖ = ‖φ (x : ℂ)‖) {y : ℝ} (hy : 0 < y) :
     (shiftedMap p W ((y : ℂ) * I)).im = Real.pi / 2
+theorem imagAxisPhase_of_even {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNormalizedPrimitive p φ W)
+    (hφ : ∀ x : ℝ, ‖φ (-(x : ℂ))‖ = ‖φ (x : ℂ)‖) : ImagAxisPhaseStatement p W
 
 def FirstQuadrantStatement (p : ℝ) (W : ℂ → ℂ) : Prop :=
   shiftedMap p W '' {z : ℂ | 0 < z.re ∧ 0 < z.im} = imageDomain p ∩ {w | w.im < Real.pi / 2}
@@ -129,22 +157,36 @@ def CauchyGExpansionStatement (p : ℝ) (φ : ℂ → ℂ) : Prop :=
     ‖cauchyG p φ z - ((extremalValue p : ℂ) * z + Real.pi * I * z ^ 2)‖ ≤ C * ‖z‖ ^ 3
 ```
 
-(4.3) is Group B's `LogFormulaStatement p φ W L` (`PowerIdentity`), not restated here.
+(4.3) is Group B's `LogFormulaStatement p φ W L` (`PowerIdentity`), not restated here. (4.4) is
+the interface `ImagAxisPhaseStatement` (moved to `Interfaces` from `Positivity` after review E),
+supplied by `imagAxisPhase_of_even`. `CauchyGExpansionStatement` quantifies over an arbitrary
+`φ`; it is to be proved for `0 < p`, `φ` extremal and even.
+
+`uniqueExtremal_of_inputs` no longer takes `hM : 0 < extremalValue p` (review C, R4): it follows
+from `hex` by `IsExtremal.extremalValue_pos`.
 
 Sanity check `p = 2`: `φ = sinc(πz)`, `τ_n = n`, `∏(1 - z²/n²) = sinc(πz)` (4.1);
 `G_2 = π⁻¹ sin(πz) e^{iπz} = z + iπz² + O(z³)` with `𝓜_2 = 1` (4.2, first identity);
 `Ψ_2(z) = log sin(πz) - iπz`, so `Ψ_2(iy) = log sinh(πy) + πy + iπ/2` and `Im = π/2` (4.4).
+The case `p = 2` checks the chain behind Theorem 3.6 but **not** the uniqueness chain:
+`BoundaryExtensionStatement` is false at integer `p`, where the zeros go to `Re w = -∞`, and the
+hypotheses of `eqOn_of_conformalImage` (branch `p < 1`) are jointly satisfiable only through §3
+for `0 < p < 1`; there is no explicit model.
 
 ## 3. Dependencies
 
 | Used | Kind | Source / supplier |
 | --- | --- | --- |
-| `ConformalEquivalenceInput` | external input | Aut(`ℍ`) = PSL₂(ℝ): Ahlfors, *Complex Analysis*, Ch. 4 §3 / Ch. 6; Rudin, *RCA*, Thm 12.6 + Cayley; plus holomorphy of the inverse of a univalent map |
-| `ExtremalExistenceInput` | external input | [Levin–Lubinsky], [BCOS, §2] |
-| `UniquenessOneLeInput` | external input | [Levin–Lubinsky] (strict convexity for `p > 1`, Hörmander–Bernhardsson for `p = 1`) |
+| `ConformalEquivalenceInput` | external input | Aut(`ℍ`) = PSL₂(ℝ): Ahlfors, *Complex Analysis*, Ch. 4 §3 / Ch. 6; Rudin, *RCA*, Thm 12.6 + Cayley; plus holomorphy of the inverse of a univalent map (Rudin, *RCA*, Thm 10.33, numbering to be checked) |
+| `ExtremalExistenceInput` | external input | [Levin–Lubinsky] = J. Anal. Math. 125 (2015), 243–283 (tex 107; locator to be checked), [BCOS, §2] |
+| `UniquenessOneLeInput` | external input | [Levin–Lubinsky] (tex 107 attributes all `p ≥ 1` to it; strict convexity for `p > 1`; locator to be checked) |
 | `HadamardEvenInput` | external input | Levin, *Lectures on entire functions*, Lecture 4; Boas, *Entire functions*, 2.10 |
 | `0 < extremalValue p`, `UniqueExtremal.even`, `IsExtremal.reflect` | cross-group (imported) | `Competitors` |
-| `ConformalDataStatement p` (`p < 1`) | cross-group | `PowerIdentity` (`NormalizedPrimitiveExistsStatement`, `powerIdentity_of_logFormula`), `Univalence`, `ConformalImage.conformalImage_of_boundary`, and a **boundary extension at the zeros** (Lemma 3.2 (3.6)) |
+| `ConformalDataStatement p` (`p < 1`) | cross-group | `PowerIdentity` (`NormalizedPrimitiveExistsStatement`, `powerIdentity_of_logFormula`), `Univalence`, `ConformalImage.conformalImage_of_boundary`, and `boundaryExtension_of_boundaryArc` (this module) applied to `BoundaryArcStatement` and `ZeroLimitExistsStatement` (`PowerIdentity`, planned `zeroLimitExists` from Lemma 3.2 (3.6)) |
+| `BoundaryArcStatement` | cross-group | `ConformalImage` |
+| `ZeroLimitExistsStatement` | cross-group | `PowerIdentity` (imported through `ConformalImage`) |
+| `ZeroEnumeration.tendsto_atTop`, `ZeroEnumeration.exists_mem_Ioo` | group A (proved) | `SimpleZeros` |
+| `ImagAxisPhaseStatement` | interface (statement) | `Interfaces`; supplied here by `imagAxisPhase_of_even` |
 | `ConformalImage`, `PowerIdentity`, `UniqueExtremal` | interfaces | `ConformalImage`, `PowerIdentity`, this module |
 | `mem_imageDomain_of_re_pos` | same group | `ImageDomain` |
 | `IsNormalizedPrimitive.differentiableOn_shiftedMap`, `shiftedMap_im` | shared | `Objects` |
@@ -180,7 +222,15 @@ open set `ℍ` (`Filter.EventuallyEq.deriv_eq`), so `𝓜/G_φ = 𝓜/G_ψ`, and
 theorem (`AnalyticOnNhd.eq_of_eventuallyEq`, `Differentiable.analyticAt`).
 
 **`uniqueExtremal_of_inputs`** (proved): existence from the input; `p ≥ 1` from the input;
-`p < 1`: the two previous theorems applied to the data of `ConformalDataStatement`.
+`p < 1`: the two previous theorems applied to the data of `ConformalDataStatement`
+(`𝓜_p ≠ 0` from `IsExtremal.extremalValue_pos`).
+
+**`boundaryExtension_of_boundaryArc`** (proved). Let `x ≠ 0`. If `φ(x) = 0`, take the limit of
+`W` from `ZeroLimitExistsStatement` and subtract `log(𝓜_p/π)`. Otherwise, for `x > 0`,
+`τ_n → ∞` (`ZeroEnumeration.tendsto_atTop`, from `φ` entire and `φ(0) = 1`), so
+`x ∈ (τ_n, τ_{n+1})` for some `n` (`ZeroEnumeration.exists_mem_Ioo`, with `Nat.find`), and the
+first arc clause of `BoundaryArcStatement` gives the limit. For `x < 0` the same with the
+enumeration `σ` of the zeros of `φ(-z)` and the third clause at `-x`.
 
 **Evenness** (proved in `Competitors` as `IsExtremal.reflect`, `UniqueExtremal.even`):
 `integral_neg_eq_self`, `Integrable.comp_neg`; uniqueness applied to `φ` and `φ(-·)`.
@@ -212,13 +262,17 @@ Difficulty: medium, conditional on `CauchyTransform`.
 
 ## 5. Implementation plan
 
-- Proved: everything except `CauchyGExpansionStatement` (and the inputs).
+- Proved: everything except `CauchyGExpansionStatement` (and the inputs), including the bridges
+  `boundaryExtension_of_boundaryArc` and `imagAxisPhase_of_even` added after review.
 - Optional: prove `UniquenessOneLeInput` for `p > 1` by strict convexity (`(φ+ψ)/2` is admissible
   with smaller mass unless `φ = ψ` a.e.; continuity gives `φ = ψ` on `ℝ`, then everywhere);
   `p = 1` remains an input.
 - Optional: derive `ConformalEquivalenceInput` from a Schwarz-lemma classification of Aut(`𝔻`)
   (Mathlib's Schwarz lemma: `Mathlib/Analysis/Complex/Schwarz.lean`) and the inverse
-  function theorem; ≈300 lines.
+  function theorem; ≈300 lines, probably more: it also needs "injective holomorphic ⇒ `f' ≠ 0`",
+  which a grep did not find in Mathlib (only the non-public
+  `exists_mapsTo_unitBall_injOn_deriv_ne_zero` in `RiemannMapping.lean`), and Mathlib has no
+  `Aut ℍ`.
 
 ## 6. Source issues
 

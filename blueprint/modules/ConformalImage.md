@@ -1,6 +1,7 @@
 # Module `ConformalImage` (group C)
 
-File: `PWExtremals/ConformalImage.lean`. Imports `ImageDomain`, `BoundarySurjectivity`.
+File: `PWExtremals/ConformalImage.lean`. Imports `ImageDomain`, `BoundarySurjectivity`,
+`PowerIdentity` (to consume Group B's boundary statements; acyclic).
 **Theorem 3.6 is proved from named hypotheses**; what remains is to supply the hypotheses.
 
 ## 1. Source
@@ -36,18 +37,46 @@ def BoundaryArcStatement (p : ℝ) (φ W : ℂ → ℂ) : Prop :=
         (𝓝 (reflectHalf (arcPoint p n θ)))) ∧
     (∀ n : ℕ, ∀ θ ∈ arcRange p n, ∃ x ∈ Ioo (σ n) (σ (n + 1)),
       Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (-(x : ℂ)))
-        (𝓝 (reflectHalf (arcPoint p n θ)))) ∧
-    (p < 1 → ∀ n : ℕ, 1 ≤ n →
-      Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (τ n : ℂ))
-        (𝓝 (arcPoint p n (Real.pi / 2 * (1 - p)))) ∧
-      Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (-(σ n : ℂ)))
-        (𝓝 (reflectHalf (arcPoint p n (Real.pi / 2 * (1 - p))))))
+        (𝓝 (reflectHalf (arcPoint p n θ))))
 ```
 
 `BoundaryArcStatement` is (3.16)–(3.18) with Lemma 3.5 in `Ψ_p`-coordinates: on `(τ_n, τ_{n+1})`,
 `Ψ_p(x + i0) = arcPoint p n θ_p(x)`; on `(τ_{-n-1}, τ_{-n}) = (-σ(n+1), -σ n)`,
 `Ψ_p(x + i0) = reflectHalf (arcPoint p n (π - θ_p(x)))` (from `V = π(2 + pn) - θ_p` on that
-interval, Group B's `NegativeIntervalStatement`); for `p < 1` the zeros go to the corners.
+interval, Group B's `NegativeIntervalStatement`). The former last clause (for `p < 1`, `Ψ_p`
+tends to the corners at the zeros `±τ_n`) was removed after review: no module supplied it, and
+Theorem 3.6 does not need it, because the corners are cluster values as limits of arc points
+(plan of `frontierCluster_of_boundaryArc`). The limits at the zeros are now
+`ZeroLimitExistsStatement` and `ZeroCornerLimitStatement` in `PowerIdentity` (planned from
+Lemma 3.2, (3.6)); they are used in §4 (`boundaryExtension_of_boundaryArc` in `Uniqueness`), and
+`ZeroCornerLimitStatement.tendsto_shiftedMap` below recovers the removed clause from them.
+
+**Boundary correspondence of `Ψ_p`** (planned; supplier of the interface
+`HasBoundaryCorrespondence`, moved to `Interfaces` from `ZeroExpansion` after review F, used by
+`Monotonicity` and `ZeroExpansion`).
+
+```lean
+def ShiftedMapBoundaryCorrespondenceStatement (p : ℝ) : Prop :=
+  ∀ φ W : ℂ → ℂ, 0 < p → IsExtremal p φ → IsNormalizedPrimitive p φ W → ConformalImage p W →
+    HasBoundaryCorrespondence (shiftedMap p W)
+```
+
+**Group B's boundary curves in the coordinates of `ImageDomain`** (proved).
+
+```lean
+theorem boundaryArc_eq (p : ℝ) (n : ℕ) :
+    boundaryArc p n = (fun w ↦ w + (Real.log (extremalValue p / Real.pi) : ℂ)) ''
+      (arcPoint p n '' arcRange p n)
+theorem arcPoint_corner_eq {p : ℝ} (hp1 : p < 1) (n : ℕ) :
+    arcPoint p n (Real.pi / 2 * (1 - p)) =
+      (Real.log (Real.cos (Real.pi * p / 2)) : ℂ) + (vPlus p n : ℂ) * I
+theorem ZeroCornerLimitStatement.tendsto_shiftedMap {p : ℝ} (hp1 : p < 1) {W : ℂ → ℂ}
+    {τ σ : ℕ → ℝ} (h : ZeroCornerLimitStatement p W τ σ) {n : ℕ} (hn : 1 ≤ n) :
+    Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (τ n : ℂ))
+        (𝓝 (arcPoint p n (Real.pi / 2 * (1 - p)))) ∧
+      Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (-(σ n : ℂ)))
+        (𝓝 (reflectHalf (arcPoint p n (Real.pi / 2 * (1 - p)))))
+```
 
 **Elementary facts about `Ψ_p`** (proved). The generic facts
 `IsNormalizedPrimitive.differentiableOn_shiftedMap`, `injOn_shiftedMap` and `shiftedMap_im`
@@ -93,7 +122,10 @@ theorem frontierCluster_of_boundaryArc (hp : 0 < p) (hF : FrontierImageDomainSta
 
 Sanity check `p = 2`: `Ψ_2 = Υ_2 = log sin(πz) - iπz`, injective on `ℍ`, `Ψ_2(x + i0) =
 arcPoint 2 n (π(x - n))` on `(n, n+1)`; every point of `∂Δ_2` is such a boundary value, and
-`Ψ_2(ℍ) = Σ_2 = Δ_2`.
+`Ψ_2(ℍ) = Σ_2 = Δ_2`. This checks the chain behind Theorem 3.6 (`BoundaryLimitStatement`,
+`FrontierClusterStatement`, `BoundaryArcStatement` hold at `p = 2`). It does **not** check the
+uniqueness chain of `Uniqueness`: `BoundaryExtensionStatement` and `ZeroLimitExistsStatement`
+are false at `p = 2`, where the zeros go to `Re w = -∞`.
 
 ## 3. Dependencies
 
@@ -103,17 +135,21 @@ arcPoint 2 n (π(x - n))` on `(n, n+1)`; every point of `∂Δ_2` is such a boun
 | `IsNormalizedPrimitive p φ W` | `Objects` | existence: `PowerIdentity` (`NormalizedPrimitiveExistsStatement`) |
 | `BoundarySurjectivityStatement` | hypothesis | `BoundarySurjectivity` (from three external inputs) |
 | `FrontierClusterStatement`, `BoundaryLimitStatement` | hypotheses | from `BoundaryArcStatement` + `ImageDomain` (planned theorems above) |
-| `BoundaryArcStatement` | cross-group | `PowerIdentity`: `BoundaryRelationStatement`, `BoundaryCurveStatement`, `ZeroArgLimitStatement`, plus a **corner limit** for `p < 1` (see below) |
+| `BoundaryArcStatement` | cross-group | `PowerIdentity`: `BoundaryRelationStatement`, `BoundaryCurveStatement`, `ZeroArgLimitStatement`, `PositiveIntervalStatement`, `NegativeIntervalStatement`, translated by `boundaryArc_eq`; the enumerations from `ZeroEnumerationExistsStatement` (`SimpleZeros`) |
+| `ZeroCornerLimitStatement` (for `ZeroCornerLimitStatement.tendsto_shiftedMap`), `boundaryArc`, `vPlus` | cross-group | `PowerIdentity` (imported) |
+| `HasBoundaryCorrespondence` | interface predicate | `Interfaces` |
 | `isOpen_imageDomain`, `isSimplyConnected_imageDomain`, `imageDomain_ne_univ`, `strip_subset_imageDomain`, `arcPoint_mem_frontier`, `reflectHalf_arcPoint_mem_frontier`, `corner_mem_frontier`, `FrontierImageDomainStatement` | same group | `ImageDomain` |
+| `ZeroEnumeration.tendsto_atTop`, `ZeroEnumeration.exists_mem_Ioo` | group A (proved) | `SimpleZeros` (through `PowerIdentity`) |
 | `shiftedMap_im`, `injOn_shiftedMap`, `IsNormalizedPrimitive.differentiableOn_shiftedMap`; topology of `ℍ` | shared | `Objects`, `Basic` |
 
 Translation from Group B (`PowerIdentity.md`): its `boundaryArc p n` is
-`(· + log(𝓜_p/π)) '' {arcPoint p n θ | θ ∈ arcRange p n}` (same `arcStart`/upper bound); its
+`(· + log(𝓜_p/π)) '' {arcPoint p n θ | θ ∈ arcRange p n}` (`boundaryArc_eq`, proved); its
 `BoundaryRelationStatement` gives `Tendsto W (𝓝[ℍ] x) (𝓝 (boundaryValue W x))` at every
 `x ≠ 0` with `φ x ≠ 0`; its `BoundaryCurveStatement` gives the images of the intervals. The
-corner limits `Tendsto (shiftedMap p W) (𝓝[ℍ] (τ n)) (𝓝 corner)` for `p < 1` are **not** among
-Group B's statements: they follow from Lemma 3.2 (3.6) (`|W'(τ + η)| ≤ C|η|^{-p}`, integrable)
-and `ZeroImWLimitStatement`; requested as a cross-group statement.
+corner limits for `p < 1` are `ZeroCornerLimitStatement` (planned in `PowerIdentity` from
+Lemma 3.2, (3.6), and `ZeroImWLimitStatement`); `arcPoint_corner_eq` and
+`ZeroCornerLimitStatement.tendsto_shiftedMap` translate their values. Theorem 3.6 does not use
+them.
 
 ## 4. Detailed proof
 
@@ -134,31 +170,49 @@ eventually `z ∈ ℍ \ B` (`|Im z| < r` near the real point `x`). `Frequently.a
 **`conformalImage_of_boundary`** (proved). Apply `BoundarySurjectivityStatement` to
 `D = Δ_p` (open, simply connected, `≠ ℂ` by `ImageDomain`) and `F = Ψ_p`.
 
-**`boundaryLimit_of_boundaryArc`** (to do; formalizable now, ≈100 lines).
-1. `τ n → ∞` and `σ n → ∞`: a bounded strictly increasing sequence of zeros would accumulate,
-   and `φ ≡ 0` near the limit by the identity theorem
-   (`AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero`), contradicting `φ 0 = 1`.
+**`boundaryLimit_of_boundaryArc`** (to do; formalizable now, ≈60 lines).
+1. `τ n → ∞` and `σ n → ∞`: `ZeroEnumeration.tendsto_atTop` (proved in `SimpleZeros`; a bounded
+   strictly increasing sequence of zeros would accumulate, and `φ ≡ 0` by the identity theorem).
 2. The exceptional set `{0} ∪ range τ ∪ range (-σ)` is countable, hence null
    (`Set.Countable.measure_zero`); use `measure_mono_null` / `ae_iff`.
-3. For `x > 0` outside it: `n = max {k | τ k < x}` exists by step 1, and `x ∈ Ioo (τ n) (τ (n+1))`;
+3. For `x > 0` outside it: `x ∈ Ioo (τ n) (τ (n+1))` for some `n` (`ZeroEnumeration.exists_mem_Ioo`);
    the arc clause gives the limit `arcPoint p n θ ∈ ∂Δ_p` (`arcPoint_mem_frontier`). For `x < 0`
-   use `σ` and `reflectHalf_arcPoint_mem_frontier`.
+   use `σ` and `reflectHalf_arcPoint_mem_frontier`. (`boundaryExtension_of_boundaryArc` in
+   `Uniqueness` already carries out steps 1 and 3.)
 
 **`frontierCluster_of_boundaryArc`** (to do; formalizable now, ≈80 lines).
 By `FrontierImageDomainStatement`, `w = arcPoint p n θ` or its reflection, with
 `θ ∈ closure (arcRange p n) ∩ (0, π)`. If `θ ∈ arcRange p n`, the "onto" clause gives `x` and a
 limit, hence a cluster point (`Tendsto.mapClusterPt`, using `𝓝[ℍ] x ≠ ⊥`). Otherwise `p < 1`
-and `θ` is an endpoint: the upper endpoint `π(1+p)/2` is the corner
-`arcPoint p (n+1) (π(1-p)/2)` (`arcPoint_corner`), the limit at `τ (n+1)`; the lower endpoint
-(`n ≥ 1`) is the limit at `τ n`. (Alternatively, without the corner limits: corners are limits of
-arc boundary values `Ψ_p(x + i0)`, `x → τ_n`, which already makes them cluster values.)
+and `θ = θ*` is an endpoint (a corner); no limit at the zeros is needed:
+1. Take `θ_k → θ*` in `arcRange p n`. The "onto" clause gives `x_k ∈ Ioo (τ n) (τ (n+1))` with
+   `Ψ_p → arcPoint p n θ_k` at `x_k`.
+2. Pass to a subsequence `x_k → x* ∈ [τ n, τ (n+1)]` (compactness; `tendsto_subseq`).
+3. The corner `arcPoint p n θ*` is a cluster value of `Ψ_p` in `𝓝[ℍ] x*`: for neighbourhoods
+   `U ∋ x*`, `V ∋ corner`, pick `k` with `x_k ∈ U` and `arcPoint p n θ_k ∈ V` (continuity of
+   `arcPoint p n` at `θ*`), then `z ∈ U ∩ ℍ` near `x_k` with `Ψ_p z ∈ V`.
+This suffices because `FrontierClusterStatement` asks only for `∃ x`.
+
+**`ShiftedMapBoundaryCorrespondenceStatement`** (planned; route not fixed, L–XL). Let
+`Ψ_p(x + iy) → w` and `Ψ_p(z_k) → w`. Then `w ∈ ∂Δ_p`: it is a boundary value, and `Ψ_p(ℍ) = Δ_p`
+is open, so `w ∉ Δ_p` by `notMem_image_of_mapClusterPt`. Hence `z_k` has no limit point in
+`ℍ`. A limit point `x' ∈ ℝ`, `x' ≠ x`, is excluded because the cluster set at `x'` is the single
+boundary value there (continuation across the intervals, corners for `p < 1`, `Re → -∞` at `0`
+and, for `p ≥ 1`, at the zeros) and distinct real points have distinct boundary values (`θ_p`
+strictly monotone on each arc; distinct arcs are disjoint). The case `z_k → ∞` needs the
+behaviour of `Ψ_p` near `∞` (the prime end at `∞`); this is the Carathéodory-type core, and if no
+elementary route appears it should be ledgered as an input.
 
 ## 5. Implementation plan
 
 - Proved: `notMem_image_of_mapClusterPt`, `mapsTo_imageDomain`, `conformalImage_of_boundary` and
   the helpers.
+- Proved after review: `boundaryArc_eq`, `arcPoint_corner_eq`,
+  `ZeroCornerLimitStatement.tendsto_shiftedMap` (bridges to `PowerIdentity`).
 - To prove: `boundaryLimit_of_boundaryArc`, `frontierCluster_of_boundaryArc` (easy–medium), after
   `FrontierImageDomainStatement` in `ImageDomain`.
+- `ShiftedMapBoundaryCorrespondenceStatement`: planned, hard (see §4); not needed for
+  Theorem 3.6 or Theorem 1.1, only for §5 (`Monotonicity`) and §9 (`ZeroExpansion`).
 - Then the interface `ConformalImage p W` holds for an extremal `φ` (`0 < p`) conditionally on
   `BoundarySurjectivityStatement` (three external inputs) and Group B's boundary statements.
 
