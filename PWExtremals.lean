@@ -32,3 +32,4 @@ public import PWExtremals.Positivity
 public import PWExtremals.ZeroExpansion
 public import PWExtremals.MassDerivative
 public import PWExtremals.Monotonicity
+public import PWExtremals.MainTheorems
