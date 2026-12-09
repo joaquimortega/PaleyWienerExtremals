@@ -1,6 +1,7 @@
 # Module `CorrectionLimit` (Group D)
 
-Lean file: `PWExtremals/CorrectionLimit.lean` (imports `PWExtremals.Interfaces` only).
+Lean file: `PWExtremals/CorrectionLimit.lean` (imports `PWExtremals.Interfaces` and
+`PWExtremals.DifferentialEquation`).
 
 ## 1. Source
 
@@ -8,7 +9,7 @@ Lean file: `PWExtremals/CorrectionLimit.lean` (imports `PWExtremals.Interfaces` 
   (interface `CorrectionLimit`).
 - The sentence before it (tex 793): "`R Im F(iR) → -𝓜_p/p`, since `log φ(iR)/R → π`".
   The limit `log φ(iy)/y → π` is the fact `c = 0` established *inside* the proof of
-  Lemma 5.2. Group F's `Monotonicity` needs it (their `LogAxisGrowth`), so it is exported here
+  Lemma 5.2. Group F's `Monotonicity` needs it (the interface `LogAxisGrowth`), so it is exported here
   as `ImaginaryAxisLogStatement`.
 
 The paper's proof has three steps:
@@ -22,33 +23,20 @@ The paper's proof has three steps:
 
 ## 2. Statements
 
-External input: the Herglotz–Nevanlinna representation of Pick functions.
+External input: the Herglotz–Nevanlinna representation of Pick functions,
+`HerglotzRepresentationInput`, now shared in `PWExtremals/Inputs.lean` (it was stated here and,
+under the name `NevanlinnaRepresentationInput`, in `ZeroExpansion`; both copies were merged at
+the consolidation).
+
+Cross-group results:
+- Lemma 3.1 in multiplied form is Group B's `DifferentialEquationStatement`
+  (`DifferentialEquation`, imported); the local copy `CauchyGODEStatement` with the same body
+  was removed at the consolidation.
+- The Phragmén–Lindelöf bound, to be proved in this module. (Group F's `ExpTypeBoundInput` in
+  `MassDerivative` is a related but different statement: an external input for all functions
+  of exponential type `π` bounded on `ℝ`, with `e^{π |Im z|}`.)
 
 ```lean
-/-- External input: the Herglotz (Nevanlinna) representation of Pick functions
-[Teschl, *Mathematical Methods in Quantum Mechanics*, Thm. 3.20]. Every holomorphic
-`F : ℍ → ℂ` with `Im F ≥ 0` has the form
-`F(z) = a + b z + ∫ (1/(t - z) - t/(1 + t²)) dμ(t)` with `a ∈ ℝ`, `b ≥ 0` and a positive Borel
-measure `μ` on `ℝ` with `∫ dμ(t)/(1 + t²) < ∞`. -/
-def HerglotzRepresentationInput : Prop :=
-  ∀ F : ℂ → ℂ, DifferentiableOn ℂ F upperHalfPlane → (∀ z ∈ upperHalfPlane, 0 ≤ (F z).im) →
-    ∃ (a b : ℝ) (μ : Measure ℝ), 0 ≤ b ∧ Integrable (fun t : ℝ ↦ 1 / (1 + t ^ 2)) μ ∧
-      ∀ z ∈ upperHalfPlane,
-        F z = a + b * z + ∫ t, (1 / ((t : ℂ) - z) - (t : ℂ) / (1 + (t : ℂ) ^ 2)) ∂μ
-```
-
-Cross-group results, restated locally:
-- Lemma 3.1 in multiplied form. Its body is literally that of Group B's
-  `DifferentialEquationStatement`, so it can be replaced by it at merge time.
-- The Phragmén–Lindelöf bound, proved in this module.
-
-```lean
-/-- Local restatement of Lemma 3.1 (`u:lem:Cauchy-ode`), with the same body as Group B's
-`DifferentialEquationStatement`: `G_p' = G_p (p φ'/φ + 2/z) - 𝓜_p` on `ℍ`. -/
-def CauchyGODEStatement (p : ℝ) (φ : ℂ → ℂ) : Prop :=
-  ∀ z ∈ upperHalfPlane, HasDerivAt (cauchyG p φ)
-    (cauchyG p φ z * (p * (deriv φ z / φ z) + 2 / z) - extremalValue p) z
-
 /-- Phragmén–Lindelöf bound in the upper half-plane: `|φ(z)| ≤ e^{π Im z}` on `ℍ` for every
 `φ ∈ PW^p` with `|φ| ≤ 1` on `ℝ`. This makes `π Im z - log |φ(z)|` nonnegative on `ℍ`. -/
 def UpperGrowthStatement (p : ℝ) : Prop :=
@@ -56,17 +44,19 @@ def UpperGrowthStatement (p : ℝ) : Prop :=
     ∀ z ∈ upperHalfPlane, ‖φ z‖ ≤ Real.exp (Real.pi * z.im)
 ```
 
-The behaviour of `φ_p` on the imaginary axis, i.e. `c = 0`. Group F needs the first conjunct:
+The behaviour of `φ_p` on the imaginary axis, i.e. `c = 0`. Group F needs the first conjunct,
+which is the interface `LogAxisGrowth` (`Interfaces`):
 
 ```lean
 /-- The behaviour of an extremal function on the imaginary axis (proof of Lemma 5.2 and
-§5.2): `log |φ(iy)| / y → π`, `L(iy) / y → π` and `φ'(iy)/φ(iy) → -iπ` as `y → ∞`. The
-hypotheses `φ` real on `ℝ` and `|φ| ≤ 1` on `ℝ` (§2, `Competitors`) and the holomorphic branch
-`L` of `log φ` on `ℍ` (`PowerIdentity`) come from other modules. -/
+§5.2): `log |φ(iy)| / y → π` (the interface `LogAxisGrowth`), `L(iy) / y → π` and
+`φ'(iy)/φ(iy) → -iπ` as `y → ∞`. The hypotheses `φ` real on `ℝ` and `|φ| ≤ 1` on `ℝ`
+(§2, `Competitors`) and the holomorphic branch `L` of `log φ` on `ℍ` (`PowerIdentity`) come
+from other modules. -/
 def ImaginaryAxisLogStatement (p : ℝ) : Prop :=
   0 < p → ∀ φ L : ℂ → ℂ, IsExtremal p φ → (∀ x : ℝ, (φ x).im = 0) → (∀ x : ℝ, ‖φ x‖ ≤ 1) →
     IsLogBranch φ L →
-    Tendsto (fun y : ℝ ↦ Real.log ‖φ (y * I)‖ / y) atTop (𝓝 Real.pi) ∧
+    LogAxisGrowth φ ∧
       Tendsto (fun y : ℝ ↦ L (y * I) / y) atTop (𝓝 Real.pi) ∧
       Tendsto (fun y : ℝ ↦ deriv φ (y * I) / φ (y * I)) atTop (𝓝 (-(Real.pi * I)))
 ```
@@ -77,7 +67,7 @@ Lemma 5.2, first in a stronger complex form, then the interface form:
 /-- Lemma 5.2 in the stronger complex form `G_p(iy) → i 𝓜_p / (p π)` as `y → ∞`. -/
 def CorrectionLimitComplexStatement (p : ℝ) : Prop :=
   0 < p → ∀ φ L : ℂ → ℂ, IsExtremal p φ → (∀ x : ℝ, (φ x).im = 0) → (∀ x : ℝ, ‖φ x‖ ≤ 1) →
-    IsLogBranch φ L → CauchyGODEStatement p φ →
+    IsLogBranch φ L → DifferentialEquationStatement p φ →
     Tendsto (fun y : ℝ ↦ cauchyG p φ (y * I)) atTop
       (𝓝 (I * (extremalValue p / (p * Real.pi) : ℝ)))
 
@@ -85,7 +75,7 @@ def CorrectionLimitComplexStatement (p : ℝ) : Prop :=
 (the interface `CorrectionLimit`). -/
 def CorrectionLimitStatement (p : ℝ) : Prop :=
   0 < p → ∀ φ L : ℂ → ℂ, IsExtremal p φ → (∀ x : ℝ, (φ x).im = 0) → (∀ x : ℝ, ‖φ x‖ ≤ 1) →
-    IsLogBranch φ L → CauchyGODEStatement p φ → CorrectionLimit p φ
+    IsLogBranch φ L → DifferentialEquationStatement p φ → CorrectionLimit p φ
 ```
 
 Hypotheses and where they come from:
@@ -106,16 +96,19 @@ monotonicity or boundedness of `Im G_p(iy)`.
 
 ## 3. Dependencies
 
-- **External input:** `HerglotzRepresentationInput` (Teschl, *Mathematical Methods in Quantum
-  Mechanics*, Thm. 3.20; Mathlib has only Poisson formulas on discs). Group F's §9 Herglotz
-  representation of `μ_p` is the same theorem. Propose moving the input to `Interfaces.lean`
-  (or a shared `Inputs` file) under one name.
-- **Group B (as hypotheses):** Lemma 3.1 (`CauchyGODEStatement`) and a branch `L` of `log φ`
-  on `ℍ` (`IsLogBranch`, provided inside the interface `PowerIdentity`).
+- **External input:** `HerglotzRepresentationInput` (`PWExtremals.Inputs`; Teschl,
+  *Mathematical Methods in Quantum Mechanics*, Thm. 3.20; Mathlib has only the Poisson and
+  Herglotz–Riesz formulas on discs). Group F's §9 Herglotz representation of `μ_p` uses the
+  same input.
+- **Group B (imported, as hypotheses):** Lemma 3.1 (`DifferentialEquationStatement` of
+  `DifferentialEquation`) and a branch `L` of `log φ` on `ℍ` (`IsLogBranch`, provided inside
+  the interface `PowerIdentity`).
+- **Exported:** the interface `LogAxisGrowth` (first conjunct of `ImaginaryAxisLogStatement`),
+  used by `Monotonicity`.
 - **Group A (as hypotheses):** `φ` real on `ℝ` and `|φ| ≤ 1` on `ℝ`. Also used in the proof
-  (replicated, or imported if the lead allows): `lpMass` scaling and `HasExpTypeLE` scaling
+  (imported from `Competitors`, which is allowed since the graph stays acyclic): `lpMass` scaling and `HasExpTypeLE` scaling
   (`Competitors.lpMass_comp_mul`, `HasExpTypeLE.comp_mul`), and `𝓜_p > 0`
-  (`IsExtremal.extremalValue_pos`, also in Group B's `CauchyTransform`).
+  (`IsExtremal.extremalValue_pos`).
 - **Within the module:** C1–C9 below. `ImaginaryAxisLogStatement` comes from C3–C8;
   `CorrectionLimitComplexStatement` from it together with C1, C2 and C9; and
   `CorrectionLimitStatement` from that.
@@ -123,8 +116,7 @@ monotonicity or boundedness of `Im G_p(iy)`.
 ## 4. Detailed proof
 
 Write `w(x) = |φ(x)|^p`, which is integrable (`φ ∈ PW^p`), `G = cauchyG p φ` and
-`𝓜 = extremalValue p = lpMass p φ` (`IsLeast.csInf_eq`, or Group B's
-`lpMass_eq_extremalValue_of_isExtremal`).
+`𝓜 = extremalValue p = lpMass p φ` (`IsExtremal.lpMass_eq` in `Competitors`).
 
 **C1. `G'(z) = ∫ x² w(x)/(x - z)² dx` on `ℍ`** *(formalizable now)*.
 1. The kernel `F(ζ,x) = ζ x w(x)/(x - ζ)` has `∂_ζ F = x² w(x)/(x-ζ)²`, since
@@ -132,7 +124,7 @@ Write `w(x) = |φ(x)|^p`, which is integrable (`φ ∈ PW^p`), `G = cauchyG p φ
 2. For `|ζ - z| < Im z/2`, `|x/(x-ζ)| ≤ 1 + |ζ|/|x-ζ| ≤ 1 + 2(|z| + Im z)/Im z`. So
    `|∂_ζ F| ≤ C w(x)`, which is integrable.
 3. Apply `hasDerivAt_integral_of_dominated_loc_of_deriv_le`.
-4. With the hypothesis `CauchyGODEStatement`, `HasDerivAt.unique` identifies the right-hand side
+4. With the hypothesis `DifferentialEquationStatement`, `HasDerivAt.unique` identifies the right-hand side
    of the ODE with this integral.
 
 **C2. `G(iy)/(iy) → 0` and `G'(iy) → 0` as `y → +∞`** *(formalizable now)*. Use
@@ -216,7 +208,7 @@ No evenness is used, and `Re G(iy) → 0` comes for free.
 | C3 | now | easy |
 | C4 `UpperGrowthStatement` | now | medium (Phragmén–Lindelöf bookkeeping) |
 | C6 (a)–(d) | now, given the input | medium (integrals against a general `μ`) |
-| C7 | now | medium (scaling competitor; reuse Group A's `lpMass_comp_mul`, `HasExpTypeLE.comp_mul` if the import is allowed) |
+| C7 | now | medium (scaling competitor; reuse Group A's `lpMass_comp_mul`, `HasExpTypeLE.comp_mul` by importing `Competitors`) |
 | `ImaginaryAxisLogStatement` | conditional on `HerglotzRepresentationInput` | — |
 | `CorrectionLimitComplexStatement`, `CorrectionLimitStatement` | conditional on `HerglotzRepresentationInput` | easy given the above |
 

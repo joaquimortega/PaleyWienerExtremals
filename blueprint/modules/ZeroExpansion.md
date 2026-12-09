@@ -1,6 +1,7 @@
 # Module `ZeroExpansion`: the zero expansion and its domain of convergence
 
-Lean file: `PWExtremals/ZeroExpansion.lean` (imports `PWExtremals.Interfaces` only).
+Lean file: `PWExtremals/ZeroExpansion.lean` (imports `PWExtremals.Interfaces` and
+`PWExtremals.PhaseMap`, the latter for `PhaseRealOnRay` and `PhaseInterpolation`).
 
 ## 1. Source
 
@@ -13,7 +14,7 @@ Lean file: `PWExtremals/ZeroExpansion.lean` (imports `PWExtremals.Interfaces` on
   - the non-integer case: expansion by integration by parts in Lemma 6.5 (`lem:Laplace`,
     line 1032), and the radius-0 argument "by lack of symmetry" (lines 1332–1335).
 - Used from elsewhere: Lemma 6.5 (interface `LaplaceRepresentation`), the symmetry (4.4)
-  (`eq:L-axis`, line 722: `Im Ψ_p(iy) = π/2`), Theorem 3.7 (`ConformalImage`), the periodic
+  (`eq:L-axis`, line 722: `Im Ψ_p(iy) = π/2`), Theorem 3.6 (`ConformalImage`), the periodic
   analogue (`PeriodicImage`), the remark "`Σ_p ⊆ Δ_p` iff `2/p ∈ ℤ`" (line 978, Group C) and
   Lemma 6.3 (the unlabeled lemma at line 983: `{x ≥ 0, y > 0, |z| > a_p} ⊆ Ω_+ ⊆ Ω_p`).
 
@@ -87,13 +88,11 @@ structure HerglotzZeroData (p : ℝ) (τ : ℕ → ℝ) (m : ℝ → ℝ) : Prop
 Derived input (the content of §9, integer case), its external inputs, and the
 boundary-circle gap:
 
-```lean
-def NevanlinnaRepresentationInput : Prop :=
-  ∀ F : ℂ → ℂ, DifferentiableOn ℂ F upperHalfPlane → (∀ z ∈ upperHalfPlane, 0 ≤ (F z).im) →
-    ∃ (a b : ℝ) (μ : Measure ℝ), 0 ≤ b ∧ Integrable (fun t : ℝ ↦ 1 / (1 + t ^ 2)) μ ∧
-      ∀ z ∈ upperHalfPlane,
-        F z = a + b * z + ∫ t, (1 / ((t : ℂ) - z) - (t : ℂ) / (1 + (t : ℂ) ^ 2)) ∂μ
+The Herglotz–Nevanlinna representation is the shared external input
+`HerglotzRepresentationInput` (`PWExtremals/Inputs.lean`); the local copy
+`NevanlinnaRepresentationInput`, with the same body, was removed at the consolidation.
 
+```lean
 def HasBoundaryCorrespondence (F : ℂ → ℂ) : Prop :=
   ∀ (x : ℝ) (w : ℂ), Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 w) →
     ∀ z : ℕ → ℂ, (∀ k, z k ∈ upperHalfPlane) →
@@ -107,7 +106,7 @@ def IntegerCaseHerglotzStatement (p : ℝ) : Prop :=
     IsNormalizedPrimitive p φ W → ConformalImage p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → periodicDomain p ⊆ imageDomain p →
     HasBoundaryCorrespondence (shiftedMap p W) → HasBoundaryCorrespondence Υ →
-    NevanlinnaRepresentationInput →
+    HerglotzRepresentationInput →
     ∃ m : ℝ → ℝ, HerglotzZeroData p τ m
 
 def EndpointIntegrabilityStatement (p : ℝ) : Prop :=
@@ -141,13 +140,11 @@ def HerglotzRadiusStatement : Prop :=
 
 ### Non-integer case
 
+The predicates `PhaseInterpolation ρ τ` (`ϱ_p(τ_n) = n` for large `n`) and `PhaseRealOnRay ρ a`
+(`ϱ_p` real on `(a, ∞)`) moved to `PhaseMap` at the consolidation, where
+`PhaseContinuationStatement` supplies them; they keep their names and bodies.
+
 ```lean
-def PhaseInterpolation (ρ : ℂ → ℂ) (τ : ℕ → ℝ) : Prop :=
-  ∀ᶠ n : ℕ in atTop, ρ (τ n : ℂ) = n
-
-def PhaseRealOnRay (ρ : ℂ → ℂ) (a : ℝ) : Prop :=
-  ∀ x : ℝ, a < x → (ρ (x : ℂ)).im = 0
-
 def NotAnalyticAtInfinity (p a : ℝ) (ρ : ℂ → ℂ) : Prop :=
   ¬ ∃ (R : ℝ) (ℓ : ℕ → ℂ), 0 < R ∧ Summable (fun k : ℕ ↦ ‖ℓ k‖ * R⁻¹ ^ (k + 1)) ∧
     ∀ x : ℝ, max a R < x →
@@ -222,14 +219,15 @@ theorem exists_int_of_periodicDomain_symm {p : ℝ} (hp : p ≠ 0)
 | `exists_int_of_periodicDomain_symm` (proved) | `periodicDomain`, `pocketPlus` (Objects) |
 | `HerglotzExpansionStatement` | none (finite geometric sums) |
 | `HerglotzRadiusStatement` | none (moments, monotone convergence) |
-| `IntegerCaseHerglotzStatement` | in its type: `ConformalImage` (Group C, Theorem 3.7), `PeriodicImage` (Group D), `Σ_p ⊆ Δ_p` (Group C, `periodicDomain_subset_imageDomain_iff`), `HasBoundaryCorrespondence` for `Ψ_p` and `Υ_p` (Carathéodory-type, Groups C–D), `NevanlinnaRepresentationInput` (external, [Teschl, Thm 3.20]; identical to Group D's `HerglotzRepresentationInput`). Not in its type: Schwarz reflection, Stieltjes inversion, boundary arcs of `Υ_p` |
+| `IntegerCaseHerglotzStatement` | in its type: `ConformalImage` (Group C, Theorem 3.6), `PeriodicImage` (Group D), `Σ_p ⊆ Δ_p` (Group C, `periodicDomain_subset_imageDomain_iff`), `HasBoundaryCorrespondence` for `Ψ_p` and `Υ_p` (Carathéodory-type, Groups C–D), `HerglotzRepresentationInput` (shared external input, `Inputs`, [Teschl, Thm 3.20]). Not in its type: Schwarz reflection, Stieltjes inversion, boundary arcs of `Υ_p` |
 | `EndpointIntegrabilityStatement` | local expansions of `H_p` near `0` (Lemma 3.2 analogue for `H_p`, Group B/D) and the boundary regularity of `Ψ_p⁻¹` on the smooth arc `∂S_0^+` |
-| `LaplaceExpansionStatement` | `LaplaceRepresentation` (interface, Group D), `PhaseRealOnRay`, `PhaseInterpolation`; all three, together with the quadrant inclusion and a real kernel `B`, are supplied by `PhaseContinuationStatement` in `PhaseMap` (Group D), in the same format |
+| `LaplaceExpansionStatement` | `LaplaceRepresentation` (interface, Group D; with a real kernel `B` since the consolidation), `PhaseRealOnRay`, `PhaseInterpolation` (defined in `PhaseMap`, imported); all three, together with the quadrant inclusion, are supplied by `PhaseContinuationStatement` in `PhaseMap` (Group D), in the same format |
 | `LaplaceRadiusStatement` | the same, `NotAnalyticAtInfinity`, `hasZeroExpansion_unique` |
 | `PhaseNotAnalyticStatement` | `IsNormalizedPrimitive`, `ConformalImage`, `IsPeriodicPrimitive`, `PeriodicImage`, `IsPhaseMap`, `LaplaceRepresentation` (interfaces), `Im Ψ_p(iy) = π/2` (hypothesis, the same as in Group D's statements; it follows from `UniqueExtremal` and `PowerIdentity`), `exists_int_of_periodicDomain_symm` |
 | `ZeroExpansionStatement` | all of the above: integer case from `IntegerCaseHerglotzStatement`, `EndpointIntegrabilityStatement`, `HerglotzExpansionStatement`, `HerglotzRadiusStatement`; non-integer case from `LaplaceExpansionStatement`, `LaplaceRadiusStatement`, `PhaseNotAnalyticStatement`; uniqueness from `hasZeroExpansion_unique` |
 
-The README lists `ImageDomain` (`Σ_p ⊆ Δ_p ↔ 2/p ∈ ℤ`) as a dependency. The proof of
+The pre-consolidation README listed `ImageDomain` (`Σ_p ⊆ Δ_p ↔ 2/p ∈ ℤ`) as a dependency (it
+is now imported indirectly, through `PhaseMap`). The proof of
 `IntegerCaseHerglotzStatement` needs the direction `2/p ∈ ℤ → Σ_p ⊆ Δ_p` and the pocket
 identity. The radius-0 argument needs the converse of a different statement: symmetry of
 `Σ_p` about `v = π/2` forces `2/p ∈ ℤ`. That converse is proved here, with no dependency on

@@ -82,9 +82,9 @@ theorem tailEstimate (hp : 0 < p) (hB : BernsteinInput) : TailEstimateStatement 
 theorem tailBound (hp : 0 < p) (hB : BernsteinInput) (h : IsExtremal p φ) : TailBound p φ
 ```
 
-**Uniformity in the exponent (for Lemma 5.1).** Same content as `UniformTailBoundStatement` of
-`MassDerivative` (group F), so the lead can bridge the two by `fun a b M ha ↦ ...` (definitional
-match up to the name).
+**Uniformity in the exponent (for Lemma 5.1).** `MassDerivative` (group F) imports this module
+and uses `TailEstimateUniformStatement` as a hypothesis of `ExponentRegularityStatement`; its
+former copy `UniformTailBoundStatement`, with the same body, was removed at the consolidation.
 
 ```lean
 def TailEstimateUniformStatement : Prop :=

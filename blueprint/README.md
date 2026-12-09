@@ -1,64 +1,107 @@
 # Blueprint: *Paley–Wiener extremals via conformal maps*
 
 Source: `fixed/PW_extremals_unifiedv2_original.tex` (local snapshot of the 9 December 2026
-draft by Bondarenko, Ortega-Cerdà, Radchenko and Seip). The main results are
+draft by Bondarenko, Ortega-Cerdà, Radchenko and Seip). Theorem and equation numbers in this
+blueprint are those of the compiled source (two `pdflatex` runs, read off the `.aux` file),
+followed where useful by the tex label. The main results are
 
 - **Theorem 1.1** (`thm:uniqueness`): for every `p > 0` the extremal function `φ_p` is unique.
 - **Theorem 1.2** (`thm:monotonicity`): `p ↦ 𝓜_p` is `C¹` on `(0, ∞)`, with
-  `d/dp (1/(p𝓜_p)) = -∫ |φ_p|^p (1 + p log|φ_p|) / (p² 𝓜_p²) < 0`.
+  `d/dp (1/(p𝓜_p)) = -∫ |φ_p|^p (1 + p log|φ_p|) / (p² 𝓜_p²) < 0` (equation (1.6),
+  `eq:monotonicity`).
 - **Theorem 1.3** (`thm:analyticity`): `φ_p(z) = π⁻¹ ∫₀^π φ̂_p(ξ) cos(ξz) dξ`, and
   `(π² - ξ²)^{1-2/p} φ̂_p(ξ)` continues analytically to `|Re ξ| < 3π`, positive at `±π`;
-  entire of exponential type when `2/p ∈ ℤ`.
-- **Theorem 1.4** (`thm:radius`): odd asymptotic expansion of the zeros `τ_n` in powers of
-  `(n + 1/p - 1/2)⁻¹`; radius of convergence `0` unless `2/p ∈ ℤ`, closed disc otherwise.
+  entire of exponential type when `2/p ∈ ℤ`. For `p > 2`, formula (1.7) (`eq:positive-integral`)
+  writes `φ̂_p` as a positive cosh transform.
+- **Theorem 1.4** (`thm:radius`): odd asymptotic expansion (1.8) (`eq:zero-expansion`) of the
+  zeros `τ_n` in powers of `(n + 1/p - 1/2)⁻¹`; radius of convergence `0` unless `2/p ∈ ℤ`,
+  closed disc otherwise.
 
-Mathlib lacks Paley–Wiener spaces, the Riemann mapping theorem, Hardy spaces, Schwarz
-reflection, the Herglotz representation, the Hopf lemma and Laplace transforms. The paper also
-imports results of [BCOS], [LevinLubinsky] and Levin's book. The formalization therefore states
-the main theorems in full, proves the self-contained parts, and proves the main theorems
-**conditionally** on explicitly named `...Input` propositions. There is no `sorry` and no
-`axiom`. See [CONVENTIONS.md](CONVENTIONS.md) and the [implementation ledger](STATUS.md).
+Theorem 3.6 (`e:cf:onto`) is the conformal-image theorem `Ψ_p(ℍ) = Δ_p` and Lemma 3.7
+(`lem:boundary-surjectivity`) the boundary surjectivity lemma; the power identity is (3.14)
+(`u:eq:power-identity`) and the local bound (2.5) (`u:eq:local`). Lemmas 5.3 and 6.3 carry no
+label in the source.
+
+**What Mathlib has and lacks.** Mathlib (v4.36.0) has branches of logarithms and roots on
+simply connected sets (`Mathlib/Analysis/Complex/BranchLogRoot.lean`), Jensen's formula
+(`MeromorphicOn.circleAverage_log_norm`) and value distribution theory, the Phragmén–Lindelöf
+principle in strips, sectors and quadrants (`Mathlib/Analysis/Complex/PhragmenLindelof.lean`),
+the Hadamard three-lines theorem, the Schwarz lemma, the open mapping theorem, the Poisson and
+Herglotz–Riesz formulas on discs (`Mathlib/Analysis/Complex/Poisson.lean`), primitives and
+Morera's theorem on discs (`Complex.IsConservativeOn.isExactOn_ball`), and only partial results
+towards the Riemann mapping theorem, as private lemmas
+(`Mathlib/Analysis/Complex/RiemannMapping.lean`). It lacks Paley–Wiener spaces, the Riemann
+mapping theorem itself, Hardy spaces of the half-plane, the Herglotz–Nevanlinna representation
+of Pick functions, the Schwarz reflection principle, the Hopf lemma, Laplace transforms (and
+their injectivity), the Hadamard factorization, the Cartwright–Levinson theorem, Bernstein's
+inequality, Montel's theorem, the area theorem and Carathéodory's boundary correspondence. The
+paper also imports results of [BCOS], [Levin–Lubinsky] and Levin's books. The formalization
+therefore states the main theorems in full, proves the self-contained parts, and proves the main
+theorems **conditionally** on explicitly named `...Input` propositions. There is no `sorry` and
+no `axiom`. See [CONVENTIONS.md](CONVENTIONS.md) and the [implementation ledger](STATUS.md).
 
 ## Shared files
 
 | File | Content |
 | --- | --- |
-| `PWExtremals/Basic.lean` | `PW p`, `lpMass`, `extremalValue` (`𝓜_p`), `IsExtremal`, `upperHalfPlane`, `ZeroEnumeration`, `referenceZero` |
-| `PWExtremals/Objects.lean` | `cauchyG` (`G_p`), `periodicH` (`H_p`), `ellP` (`ℓ_p`), `IsNormalizedPrimitive` (`W_p`), `shiftedMap` (`Ψ_p`), `IsPeriodicPrimitive` (`Υ_p`), `pocketPlus/Minus` (`S_n^±`), `imageDomain` (`Δ_p`), `periodicDomain` (`Σ_p`) |
-| `PWExtremals/Interfaces.lean` | Cross-group results: `TailBound`, `LocalBound`, `RealSimpleZeros`, `IsLogBranch`, `PowerIdentity`, `ConformalImage`, `UniqueExtremal`, `PeriodicImage`, `CorrectionLimit`, `IsPhaseMap`, `LaplaceRepresentation` |
+| `PWExtremals/Basic.lean` | `PW p`, `lpMass`, `extremalValue` (`𝓜_p`), `IsExtremal`, `ZeroEnumeration`, `referenceZero`, `upperHalfPlane` and its topology (`isOpen_upperHalfPlane`, `convex_upperHalfPlane`, `isPreconnected_upperHalfPlane`, `ofReal_mul_I_mem_upperHalfPlane`, `nhdsWithin_upperHalfPlane_neBot`, `nhdsWithin_upperHalfPlane_zero_neBot`, `tendsto_ofReal_mul_I_nhdsWithin`) |
+| `PWExtremals/Objects.lean` | `cauchyG` (`G_p`), `periodicH` (`H_p`), `ellP` (`ℓ_p`), `IsNormalizedPrimitive` (`W_p`), `shiftedMap` (`Ψ_p`) with `shiftedMap_im`, `injOn_shiftedMap`, `IsNormalizedPrimitive.differentiableOn_shiftedMap`, `IsPeriodicPrimitive` (`Υ_p`), `pocketPlus/Minus` (`S_n^±`), `imageDomain` (`Δ_p`), `periodicDomain` (`Σ_p`), `boundaryValue` (`F(x + i0)`), `boundaryArg` (`θ_p`) |
+| `PWExtremals/Inputs.lean` | Shared external inputs: `HerglotzRepresentationInput`, `SchwarzReflectionInput` |
+| `PWExtremals/Interfaces.lean` | Cross-group results: `TailBound`, `LocalBound`, `RealSimpleZeros`, `IsLogBranch`, `PowerIdentity`, `ConformalImage`, `UniqueExtremal`, `PeriodicImage`, `CorrectionLimit`, `IsPhaseMap`, `LaplaceRepresentation` (with a real kernel), `LogAxisGrowth`, `EnvelopeBound` |
 
 ## Modules and dependency graph
 
-The dependency graph is **not** the section order: §5.2 uses Theorem 1.4 (proved in §9 from
-§6), and §6 uses Lemma 5.2. Lemma 5.2 therefore has its own module `CorrectionLimit`
-upstream of `PhaseMap`, and `Monotonicity` sits downstream of `ZeroExpansion`.
+Every module imports `Interfaces` (hence `Basic`, `Objects`, `Inputs`), directly or through
+another module. Cross-group imports are allowed as long as the graph stays acyclic; the column
+"Direct imports" is generated from the `import` lines. A topological order is
 
-| Group | Module | Paper | Uses (besides Basic/Objects/Interfaces) |
+`Basic`, `Objects`, `Inputs`, `Interfaces`, `Amplitudes`, `BetaIntegral`,
+`BoundarySurjectivity`, `Competitors`, `CauchyTransform`, `ImageDomain`, `ConformalImage`,
+`SimpleZeros`, `DifferentialEquation`, `CorrectionLimit`, `FourierContinuation`, `LocalCauchy`,
+`LocalMaximal`, `TailEstimate`, `MassDerivative`, `PeriodicMap`, `PhaseMap`, `ZeroExpansion`,
+`Monotonicity`, `Positivity`, `Univalence`, `PowerIdentity`, `Uniqueness`.
+
+The dependency graph is **not** the section order: §6 uses Lemma 5.2, so `CorrectionLimit` is
+upstream of `PhaseMap` (through the interface `CorrectionLimit`); §5.2 uses the envelope
+`sup x² |φ_p(x)|^p < ∞` of §7.1 (the interface `EnvelopeBound`; the paper attributes it to
+Theorem 1.4) and `log |φ_p(iy)|/y → π` from the proof of Lemma 5.2 (the interface
+`LogAxisGrowth`). `Monotonicity` imports `ZeroExpansion` only for the definition
+`HasBoundaryCorrespondence`.
+
+| Group | Module | Paper | Direct imports |
 | --- | --- | --- | --- |
-| A | [Competitors](modules/Competitors.md) | §2 facts `|φ_p| ≤ 1`, `𝓜_p > 0`, reflections, admissible competitors | — |
-| A | [TailEstimate](modules/TailEstimate.md) | Lemma 2.1 | Competitors |
-| A | [LocalMaximal](modules/LocalMaximal.md) | Lemma 2.2, (2.4), (2.5) | TailEstimate (via `TailBound`) |
-| A | [BetaIntegral](modules/BetaIntegral.md) | `I(m,p)`, `I(2,p) = B(½,1+p)(1 - sec πp) < 0` | — |
-| A | [SimpleZeros](modules/SimpleZeros.md) | Lemma 2.3 | Competitors, BetaIntegral |
-| B | [CauchyTransform](modules/CauchyTransform.md) | `G_p`: holomorphy, `Im G_p > 0`, (3.6), Lemma 3.3 | `TailBound` |
-| B | [DifferentialEquation](modules/DifferentialEquation.md) | Lemma 3.1 (eq. (1.4)/(3.2)) | CauchyTransform, `LocalBound`, `RealSimpleZeros` |
-| B | [LocalCauchy](modules/LocalCauchy.md) | Lemma 3.2 | CauchyTransform |
-| B | [Univalence](modules/Univalence.md) | univalence parts of Lemmas 3.4 and 6.2 | — |
-| B | [PowerIdentity](modules/PowerIdentity.md) | Lemma 3.4, boundary curves (3.9)–(3.11), Lemma 3.5 | CauchyTransform, DifferentialEquation, LocalCauchy, Univalence |
-| C | [ImageDomain](modules/ImageDomain.md) | `S_n^±`, `Δ_p`, `Σ_p`; `Σ_p ⊆ Δ_p ↔ 2/p ∈ ℤ` | — |
-| C | [BoundarySurjectivity](modules/BoundarySurjectivity.md) | Lemma 3.6 | — |
-| C | [ConformalImage](modules/ConformalImage.md) | Theorem 3.7 | ImageDomain, BoundarySurjectivity, `PowerIdentity` |
-| C | [Uniqueness](modules/Uniqueness.md) | §4, Theorem 1.1, (4.1)–(4.4) | ConformalImage, Competitors-type reflections |
-| D | [PeriodicMap](modules/PeriodicMap.md) | Lemmas 6.1–6.2, `Υ_p(ℍ) = Σ_p` | Univalence-type argument |
-| D | [CorrectionLimit](modules/CorrectionLimit.md) | Lemma 5.2 | DifferentialEquation (via hypotheses) |
-| D | [PhaseMap](modules/PhaseMap.md) | §6.2: `ϱ_p`, Lemmas 6.3–6.5, (6.6)–(6.7) | `ConformalImage`, `PeriodicImage`, `CorrectionLimit` |
-| E | [Amplitudes](modules/Amplitudes.md) | (7.1)–(7.3), Lemma 7.1 | `LaplaceRepresentation` |
-| E | [FourierContinuation](modules/FourierContinuation.md) | Lemma 7.2, (7.9)–(7.10), Theorem 1.3 | Amplitudes |
-| E | [Positivity](modules/Positivity.md) | §8, (1.5) | `LaplaceRepresentation`, `PeriodicImage` |
-| F | [ZeroExpansion](modules/ZeroExpansion.md) | §9, Theorem 1.4 | `LaplaceRepresentation`, `ConformalImage`, `PeriodicImage`, ImageDomain |
-| F | [MassDerivative](modules/MassDerivative.md) | Lemma 5.1 | `TailBound`, `LocalBound`, `UniqueExtremal` |
-| F | [Monotonicity](modules/Monotonicity.md) | §5.2–5.3, Lemma 5.3, Theorem 1.2 | MassDerivative, `CorrectionLimit`, ZeroExpansion |
-| — | [MainTheorems](modules/MainTheorems.md) | Theorems 1.1–1.4 assembled | all |
+| A | [Competitors](modules/Competitors.md) | §2: `‖φ_p(x)‖ ≤ 1`, `𝓜_p > 0`, reality on `ℝ` ([BCOS, Lemma 2.3]), exact type `π`, `φ_p'(0) = 0`, reflections, `UniqueExtremal.even`; the competitors of Lemma 2.1. Canonical home of the facts about extremal functions | `Interfaces` |
+| A | [TailEstimate](modules/TailEstimate.md) | Lemma 2.1 (`u:lem:tail`, (2.1)), and its form uniform in the exponent used in Lemma 5.1 | `Interfaces`, `Competitors` |
+| A | [LocalMaximal](modules/LocalMaximal.md) | Lemma 2.2 (`u:lem:local`, (2.2)), (2.5) `u:eq:local`, (2.6) `eq:local-holder` | `Interfaces`, `Competitors` |
+| A | [BetaIntegral](modules/BetaIntegral.md) | `I(m,p)` and `I(2,p) = B(½, 1+p)(1 - sec πp) < 0` (proof of Lemma 2.3) | `Interfaces` |
+| A | [SimpleZeros](modules/SimpleZeros.md) | Lemma 2.3 (`u:lem:zeros`), (2.7) `eq:LC`, (2.9)–(2.11) | `Interfaces`, `Competitors`, `BetaIntegral` |
+| B | [CauchyTransform](modules/CauchyTransform.md) | `G_p` (3.1), (3.3), Lemma 3.3 ((3.10), (3.11)), `Im G_p > 0`; input (1.2) | `Interfaces`, `Competitors` |
+| B | [DifferentialEquation](modules/DifferentialEquation.md) | Lemma 3.1 ((1.4)/(3.2)), (3.4)–(3.5); bridge from (2.7) to the linear zero count | `CauchyTransform`, `SimpleZeros` |
+| B | [LocalCauchy](modules/LocalCauchy.md) | Lemma 3.2 ((3.6)–(3.9)) | `CauchyTransform` |
+| B | [Univalence](modules/Univalence.md) | univalence parts of Lemmas 3.4 and 6.2 | `Interfaces` |
+| B | [PowerIdentity](modules/PowerIdentity.md) | §3.3: `W_p` (3.13), Lemma 3.4 ((3.14)–(3.15)), (3.16)–(3.18), Lemma 3.5 | `CauchyTransform`, `DifferentialEquation`, `LocalCauchy`, `Univalence` |
+| C | [ImageDomain](modules/ImageDomain.md) | `S_n^±`, `Δ_p`, `Σ_p`; `Σ_p ⊆ Δ_p ↔ 2/p ∈ ℤ` | `Interfaces` |
+| C | [BoundarySurjectivity](modules/BoundarySurjectivity.md) | Lemma 3.7 (`lem:boundary-surjectivity`) | `Interfaces` |
+| C | [ConformalImage](modules/ConformalImage.md) | Theorem 3.6 (`e:cf:onto`) | `ImageDomain`, `BoundarySurjectivity` |
+| C | [Uniqueness](modules/Uniqueness.md) | §4, Theorem 1.1 (`thm:uniqueness`), (4.1)–(4.4) | `ConformalImage`, `Competitors` |
+| D | [PeriodicMap](modules/PeriodicMap.md) | §6.1: Lemmas 6.1–6.2 ((6.1)–(6.4)), `Υ_p(ℍ) = Σ_p`, (8.1) | `Interfaces`, `BoundarySurjectivity` |
+| D | [CorrectionLimit](modules/CorrectionLimit.md) | Lemma 5.2 (`e:lem:correction`); `log ‖φ_p(iy)‖/y → π` | `Interfaces`, `DifferentialEquation` |
+| D | [PhaseMap](modules/PhaseMap.md) | §6.2: `ϱ_p`, Lemmas 6.3–6.5, (6.5)–(6.7) | `PeriodicMap`, `ImageDomain` |
+| E | [Amplitudes](modules/Amplitudes.md) | §7.1: (7.1)–(7.10), Lemma 7.1 | `Interfaces` |
+| E | [FourierContinuation](modules/FourierContinuation.md) | §7.2–7.3: Lemma 7.2, (7.11)–(7.14), Theorem 1.3 (`thm:analyticity`) | `Amplitudes` |
+| E | [Positivity](modules/Positivity.md) | §8: (8.1)–(8.2), formula (1.7) `eq:positive-integral` | `Amplitudes`, `FourierContinuation`, `PeriodicMap`, `PhaseMap` |
+| F | [ZeroExpansion](modules/ZeroExpansion.md) | §9, Theorem 1.4 (`thm:radius`), (1.8) | `Interfaces`, `PhaseMap` |
+| F | [MassDerivative](modules/MassDerivative.md) | Lemma 5.1 (`e:env:derivative`, (5.1)–(5.3)) | `Interfaces`, `TailEstimate` |
+| F | [Monotonicity](modules/Monotonicity.md) | §5.2–5.3 ((5.4)–(5.8)), Lemma 5.3, Theorem 1.2 (`thm:monotonicity`, (1.6)) | `MassDerivative`, `ZeroExpansion` |
+| — | MainTheorems (planned, no file yet) | Theorems 1.1–1.4 assembled | all |
 
-Reviews of the module guides are in `reviews/`. The [formalization notebook](NOTEBOOK.md)
-records mistakes, gaps, clarifications and simplifications found in the source.
+## Other blueprint files
+
+- [CONVENTIONS.md](CONVENTIONS.md): rules for Lean files and module guides.
+- [STATUS.md](STATUS.md): the implementation ledger (proved theorems, statements to be proved,
+  external inputs, per module).
+- `staging/`: the groups' notebook candidates and shared proposals, as received.
+- Planned, not yet written: `NOTEBOOK.md` (the formalization notebook of mistakes, gaps,
+  clarifications and simplifications found in the source; the candidates are in `staging/` and
+  in §6 of each guide), `modules/MainTheorems.md` with its Lean file, and reviews of the module
+  guides (the directory `reviews/` is empty).

@@ -54,7 +54,12 @@ def IsVerticalBoundaryValue (F : ℂ → ℂ) (g : ℝ → ℂ) : Prop :=
 def zeroCount (τ : ℕ → ℝ) (x : ℝ) : ℕ := Nat.card {n : ℕ // 1 ≤ n ∧ τ n ≤ x}
 
 def poissonWeight (R x : ℝ) : ℝ := R ^ 2 / (x ^ 2 + R ^ 2)
+```
 
+The predicates `EnvelopeBound p φ` (`sup_x x² |φ(x)|^p < ∞`) and `LogAxisGrowth φ`
+(`log |φ(iy)|/y → π`) moved to `Interfaces` at the consolidation, with unchanged bodies:
+
+```lean
 def EnvelopeBound (p : ℝ) (φ : ℂ → ℂ) : Prop :=
   ∃ C : ℝ, ∀ x : ℝ, x ^ 2 * ‖φ (x : ℂ)‖ ^ p ≤ C
 
@@ -249,15 +254,16 @@ theorem monotonicity_of_massDerivative (hmass : MassDerivativeStatement)
 | Result | Uses |
 | --- | --- |
 | `monotonicity_of_massDerivative` (proved) | `MassDerivativeStatement` (module `MassDerivative`), `𝓜_p > 0` (`IsExtremal.extremalValue_pos` in Group A `Competitors`), `EntropyPositivityStatement` |
-| `bridgeLimit_of_regularizedIdentity` (proved) | `RegularizedIdentity`, `CorrectionLimit` (interface, Group D), `LogAxisGrowth` (the first conjunct of `ImaginaryAxisLogStatement` in Group D's `CorrectionLimit`, in the same format), integrability of `|φ|^p log |φ|` |
-| `RegularizedIdentityStatement` | `HardyPoissonInput` (external), `InHardyTwo (correctionF p φ L)` (the gap `CorrectionInHardyStatement`), `EnvelopeBound` (from §7.1, Group E `Amplitudes`; proposed interface), `IsLogBranch` (from `PowerIdentity`, Group B), `RealSimpleZeros` (Group A), `UniqueExtremal` (Group C), boundary values `g` of `G_p` (`CauchyBoundaryContinuityStatement` in Group B's `LocalCauchy`) |
+| `bridgeLimit_of_regularizedIdentity` (proved) | `RegularizedIdentity`, `CorrectionLimit` (interface, Group D), `LogAxisGrowth` (interface; the first conjunct of `ImaginaryAxisLogStatement` in Group D's `CorrectionLimit`), integrability of `|φ|^p log |φ|` |
+| `RegularizedIdentityStatement` | `HardyPoissonInput` (external), `InHardyTwo (correctionF p φ L)` (the gap `CorrectionInHardyStatement`), `EnvelopeBound` (interface; from §7.1, Group E `Amplitudes`, not yet stated there), `IsLogBranch` (from `PowerIdentity`, Group B), `RealSimpleZeros` (Group A), `UniqueExtremal` (Group C), boundary values `g` of `G_p` (`CauchyBoundaryContinuityStatement` in Group B's `LocalCauchy`) |
 | `CorrectionInHardyStatement` | `EnvelopeBound`, `BoundedImaginaryPartInput` (external); hypothesis list open |
-| `KeyInequalityStatement` | `ConformalImage` (Group C); `ArcBoundaryValues` (local form of Group B's `BoundaryCurveStatement` and Group C's `BoundaryArcStatement`); `ArgBoundaryValues` (from Theorem 3.7 and Group C's `FrontierImageDomainStatement`); `HasBoundaryCorrespondence (shiftedMap p W)` (Group C, proposed); `AnalyticContinuationAcross` (Group B's `PrimitiveContinuationStatement` in `G_p` form); `BoundaryArgumentData` (Group B's `BoundaryRelationStatement` and `ZeroArgLimitStatement`); `HopfLemmaInput`, `ExtendedMinimumPrincipleInput` (external) |
+| `KeyInequalityStatement` | `ConformalImage` (Group C); `ArcBoundaryValues` (local form of Group B's `BoundaryCurveStatement` and Group C's `BoundaryArcStatement`); `ArgBoundaryValues` (from Theorem 3.6 and Group C's `FrontierImageDomainStatement`); `HasBoundaryCorrespondence (shiftedMap p W)` (Group C, proposed); `AnalyticContinuationAcross` (Group B's `PrimitiveContinuationStatement` in `G_p` form); `BoundaryArgumentData` (Group B's `BoundaryRelationStatement` and `ZeroArgLimitStatement`); `HopfLemmaInput`, `ExtendedMinimumPrincipleInput` (external) |
 | `IntervalPositivityStatement` | `BoundaryArgumentData`, `KeyInequality` |
 | `BridgePositivityStatement` | `RegularizedIdentity`, `IntervalPositivity`, `BridgeLimit`, `τ_n → ∞` (Lemma 2.3) |
 | `EntropyPositivityStatement p` | chain: `RegularizedIdentityStatement` → `bridgeLimit_of_regularizedIdentity` → (`KeyInequalityStatement` → `IntervalPositivityStatement`) → `BridgePositivityStatement` |
 
-The README lists `ZeroExpansion` as a dependency. The source invokes Theorem 1.4 (line 774)
+`ZeroExpansion` is imported only for the definition `HasBoundaryCorrespondence`. The source
+invokes Theorem 1.4 (line 774)
 only for `|Im G_p(x + i0)| = π x² |φ_p(x)|^p ≤ C`, i.e. `EnvelopeBound`. That bound follows
 from the amplitude formula of §7.1,
 `φ_p(x) = α_p x^{-2/p} ϱ_p'(x)^{-1/p} sin(π ϱ_p(x))` with `ϱ_p' → 1`, and is stated here as
@@ -268,7 +274,7 @@ a hypothesis. There is no circularity: §6–7 use Lemma 5.2 only.
 ### 4.1 Theorem 1.2 from the positivity (proved: `monotonicity_of_massDerivative`)
 
 1. `∫ |φ_p|^p (1 + p log |φ_p|) = 𝓜_p + p 𝓜_p'`: `integral_add`, `integral_const_mul`,
-   `extremalValue_eq_lpMass`, using the integrability from `MassDerivativeStatement`.
+   `IsExtremal.lpMass_eq` (`Competitors`), using the integrability from `MassDerivativeStatement`.
 2. `d/dp (1/(p𝓜_p)) = -(𝓜_p + p𝓜_p')/(p² 𝓜_p²)`: `HasDerivAt.mul`, `HasDerivAt.inv`, which
    needs `𝓜_p > 0`.
 3. `0 < 𝓜_p + p𝓜_p' = p(𝓜_p' + 𝓜_p/p)` by `EntropyPositivityStatement`, so the derivative
@@ -453,4 +459,4 @@ factor `π`; not used afterwards). Mathlib: `MeasureTheory.integral_image_eq_int
 13. **Hidden boundary regularity** (lines 836–841; clarification). The equivalence of (5.7)
     and (5.8) and the Hopf step use the continuity of `Ψ_p⁻¹` up to the arcs and its
     analyticity across them. These follow from Lemma 3.4 and the boundary correspondence of
-    Theorem 3.7 and should be stated.
+    Theorem 3.6 and should be stated.

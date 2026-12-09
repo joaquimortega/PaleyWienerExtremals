@@ -11,9 +11,8 @@ public import PWExtremals.BoundarySurjectivity
 /-!
 # Theorem 3.6: `Ψ_p` maps `ℍ` conformally onto `Δ_p`
 
-Theorem 3.6 (`e:cf:onto`, tex lines 652–666; the blueprint README calls it Theorem 3.7):
-the shifted map `Ψ_p = W_p - log (𝓜_p / π)` maps the upper half-plane conformally onto the
-image domain `Δ_p`.
+Theorem 3.6 (`e:cf:onto`, tex lines 652–666): the shifted map `Ψ_p = W_p - log (𝓜_p / π)`
+maps the upper half-plane conformally onto the image domain `Δ_p`.
 
 The paper deduces it from Lemma 3.7 after observing that "the preceding discussion shows that
 `Ψ_p` maps `ℍ` into `Δ_p`" and that real points other than `0` and the zeros are mapped to
@@ -92,40 +91,11 @@ def BoundaryArcStatement (p : ℝ) (φ W : ℂ → ℂ) : Prop :=
       Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (-(σ n : ℂ)))
         (𝓝 (reflectHalf (arcPoint p n (Real.pi / 2 * (1 - p))))))
 
-/-! ### Elementary facts about `Ψ_p` -/
+/-! ### Elementary facts about `Ψ_p`
 
-/-- The upper half-plane is open. -/
-private theorem isOpen_upperHalfPlane' : IsOpen upperHalfPlane :=
-  isOpen_lt continuous_const continuous_im
-
-/-- The upper half-plane is preconnected. -/
-private theorem isPreconnected_upperHalfPlane' : IsPreconnected upperHalfPlane :=
-  (convex_halfSpace_im_gt 0).isPreconnected
-
-/-- `Ψ_p` is holomorphic on `ℍ`. -/
-theorem IsNormalizedPrimitive.differentiableOn_shiftedMap {p : ℝ} {φ W : ℂ → ℂ}
-    (hW : IsNormalizedPrimitive p φ W) : DifferentiableOn ℂ (shiftedMap p W) upperHalfPlane :=
-  fun z hz ↦ ((hW.hasDerivAt z hz).differentiableAt.sub_const _).differentiableWithinAt
-
-/-- `Ψ_p` is injective on `ℍ` when `W_p` is. -/
-theorem injOn_shiftedMap {p : ℝ} {W : ℂ → ℂ} (hinj : InjOn W upperHalfPlane) :
-    InjOn (shiftedMap p W) upperHalfPlane :=
-  fun _ hz₁ _ hz₂ h ↦ hinj hz₁ hz₂ (sub_left_inj.1 h)
-
-/-- The imaginary part of `Ψ_p` is that of `W_p`. -/
-@[simp] theorem shiftedMap_im (p : ℝ) (W : ℂ → ℂ) (z : ℂ) :
-    (shiftedMap p W z).im = (W z).im := by
-  simp [shiftedMap]
-
-/-- The curve `ε ↦ iε` tends to `0` inside `ℍ`. -/
-theorem tendsto_ofReal_mul_I_nhdsWithin :
-    Tendsto (fun ε : ℝ ↦ (ε : ℂ) * I) (𝓝[>] 0) (𝓝[upperHalfPlane] 0) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_nhdsWithin_of_forall fun ε hε ↦ ?_⟩
-  · refine tendsto_nhdsWithin_of_tendsto_nhds ?_
-    have : Continuous fun ε : ℝ ↦ (ε : ℂ) * I := by fun_prop
-    simpa using this.tendsto 0
-  · change 0 < ((ε : ℂ) * I).im
-    simpa using hε
+`shiftedMap_im`, `injOn_shiftedMap` and `IsNormalizedPrimitive.differentiableOn_shiftedMap` are
+in `Objects`; the topology of `ℍ` (`isOpen_upperHalfPlane`, `isPreconnected_upperHalfPlane`,
+`tendsto_ofReal_mul_I_nhdsWithin`) is in `Basic`. -/
 
 /-- Near `0`, `Im W_p(iε) → π/2` (from the normalization `W_p(z) = log z + o(1)`). -/
 theorem IsNormalizedPrimitive.tendsto_im_I_mul {p : ℝ} {φ W : ℂ → ℂ}
@@ -162,8 +132,8 @@ theorem notMem_image_of_mapClusterPt {F : ℂ → ℂ}
     change 0 < z.im
     linarith
   have hopen : IsOpen (F '' ball z₀ r) := by
-    rcases (hF.analyticOnNhd isOpen_upperHalfPlane').is_constant_or_isOpen
-      isPreconnected_upperHalfPlane' with ⟨c, hc⟩ | h
+    rcases (hF.analyticOnNhd isOpen_upperHalfPlane).is_constant_or_isOpen
+      isPreconnected_upperHalfPlane with ⟨c, hc⟩ | h
     · exfalso
       have h1 : z₀ + I ∈ upperHalfPlane := by
         change 0 < (z₀ + I).im
@@ -200,7 +170,7 @@ theorem mapsTo_imageDomain {p : ℝ} (hp : 0 < p) {φ W : ℂ → ℂ}
   have hd := hW.differentiableOn_shiftedMap
   have hi : InjOn (shiftedMap p W) upperHalfPlane := injOn_shiftedMap hinj
   have hsub : shiftedMap p W '' upperHalfPlane ⊆ imageDomain p := by
-    refine (isPreconnected_upperHalfPlane'.image _ hd.continuousOn).subset_of_closure_inter_subset
+    refine (isPreconnected_upperHalfPlane.image _ hd.continuousOn).subset_of_closure_inter_subset
       (isOpen_imageDomain hp) ?_ ?_
     · have hev : ∀ᶠ ε : ℝ in 𝓝[>] 0, 0 < ε ∧ (W ((ε : ℂ) * I)).im ∈ Ioo 0 Real.pi :=
         (eventually_nhdsWithin_of_forall fun _ h ↦ h).and (hW.tendsto_im_I_mul

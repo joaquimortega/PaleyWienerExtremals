@@ -4,8 +4,9 @@ File: `PWExtremals/BoundarySurjectivity.lean`. Imports `Interfaces` only.
 
 ## 1. Source
 
-Lemma 3.7 (`lem:boundary-surjectivity`, tex lines 667–690; called "Lemma 3.6" in the blueprint
-README — the compiled source numbers it 3.7, after Theorem 3.6 `e:cf:onto`).
+Lemma 3.7 (`lem:boundary-surjectivity`, tex lines 667–690; it comes after Theorem 3.6
+`e:cf:onto` in the compiled source, and the blueprint README called it "Lemma 3.6" before the
+consolidation).
 
 > Let `D ⊊ ℂ` be a simply connected domain and `F : ℍ → D` univalent. Suppose that for almost
 > every `x ∈ ℝ`, `F(z)` tends to a finite point of `∂D` as `z → x` in `ℍ`. Then `F(ℍ) = D`.

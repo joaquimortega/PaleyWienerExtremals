@@ -7,6 +7,8 @@ module
 
 public import PWExtremals.Amplitudes
 public import PWExtremals.FourierContinuation
+public import PWExtremals.PeriodicMap
+public import PWExtremals.PhaseMap
 
 /-!
 # Absolute monotonicity of the Fourier transform for `p > 2`
@@ -21,15 +23,20 @@ This file formalizes §8 of the paper and formula (1.7) of the introduction: for
   `‖J z‖ ≤ C ‖z‖^{-2/p} e^{-π Im z}` corrects the source, which claims that `J_p` is analytic in
   the closed right half-plane with `|J_p(z)| ≤ C e^{-π Im z}`: `J_p` is singular at `0`
   (`ϱ_p(0) = 0`; for `p = 2`, `J_2(z) = e^{iπz}/(πz)`).
+* `ContourKernelStatement p`: **a gap in §8, not proved correctly in the source** (notebook
+  entry E1): the continued phase map gives a kernel `jFun p ρ` with `IsContourKernel`. It is
+  to be proved in the implementation phase along the plan in `blueprint/modules/Positivity.md`
+  (§4.4), from the asymptotics of `PhaseMap` and the behaviour of `H_p` at `0`.
 * `coshTransform K ξ = 2 ∫₀^∞ K(y) cosh(ξy) dy`.
 
 Proved here: the identity (8.2) `Re(e^{iw}/sin w) = sin 2u / (cosh 2v - cos 2u)` and its
 positivity for `0 < u < π/2`; the localization `0 < Re ϱ_p(iy) < 1/2` from (8.1), the value of
 `Im Υ_p` on `Re w = 1/2` and (4.4) (by strict monotonicity of `Im Υ_p` in `Re w`); the
-positivity of `φ_p(iy)`; and `Re J_p(iy) > 0`. The statements `ImagAxisPhaseStatement`,
-`PeriodicVerticalLinesStatement`, `ContourIdentityStatement`, `PositiveIntegralStatement` and
-`AbsolutelyMonotoneStatement` are proved in the implementation phase; see
-`blueprint/modules/Positivity.md`.
+positivity of `φ_p(iy)`; and `Re J_p(iy) > 0`. The values (8.1) and `Im Υ_p(1/2 + iy) = -π/2`
+are `UpsilonImAxisStatement` and `UpsilonImHalfLineStatement` of `PeriodicMap`. The statements
+`ImagAxisPhaseStatement`, `ContourKernelStatement`, `ContourIdentityStatement`,
+`PositiveIntegralStatement` and `AbsolutelyMonotoneStatement` are proved in the implementation
+phase; see `blueprint/modules/Positivity.md`.
 -/
 
 @[expose] public noncomputable section
@@ -57,7 +64,8 @@ def coshTransform (K : ℝ → ℝ) (ξ : ℝ) : ℝ :=
 
 /-- The properties of `J` used to move the integral `∫₀^∞ φ(x) cos(ξx) dx` to the imaginary axis:
 continuity on the closed quadrant minus the origin, holomorphy inside, `Im J = φ` on the
-positive half-line, and `‖J z‖ ≤ C ‖z‖^{-2/p} e^{-π Im z}` (corrected form of the bound in §8). -/
+positive half-line, and `‖J z‖ ≤ C ‖z‖^{-2/p} e^{-π Im z}` (corrected form of the bound in §8;
+that `J_p` has these properties is `ContourKernelStatement`, a gap in the source). -/
 structure IsContourKernel (p : ℝ) (φ J : ℂ → ℂ) : Prop where
   continuousOn : ContinuousOn J (closedQuadrant \ {0})
   differentiableOn : DifferentiableOn ℂ J {z | 0 < z.re ∧ 0 < z.im}
@@ -69,11 +77,22 @@ structure IsContourKernel (p : ℝ) (φ J : ℂ → ℂ) : Prop where
 def ImagAxisPhaseStatement (p : ℝ) (W : ℂ → ℂ) : Prop :=
   ∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2
 
-/-- Equation (8.1), `Im Υ_p(iy) = (p - 1)π/2`, and its companion `Im Υ_p(1/2 + iy) = -π/2`
-(both for `y > 0`). -/
-def PeriodicVerticalLinesStatement (p : ℝ) (Υ : ℂ → ℂ) : Prop :=
-  ∀ y : ℝ, 0 < y →
-    (Υ (y * I)).im = (p - 1) * Real.pi / 2 ∧ (Υ (1 / 2 + y * I)).im = -(Real.pi / 2)
+/-- **Gap in §8 (tex 1303–1311), not proved correctly in the source; notebook entry E1.** For
+`p > 2`, the continued phase map `ρ` (a phase map on `Ω_p` satisfying the amplitude identity
+there) yields a kernel `J_p = jFun p ρ` with the properties `IsContourKernel` needed to move
+`∫₀^∞ φ_p(x) cos(ξx) dx` to the imaginary axis. The source asserts instead that `J_p` is
+analytic in the closed right half-plane with `|J_p(z)| ≤ C e^{-π Im z}`, which is false at `0`
+and insufficient at `∞`. `ρ` is existential because `jFun p ρ` must be continuous up to the
+edges of the quadrant, where only the analytic continuation of `ϱ_p` is meaningful. Proof plan
+in `blueprint/modules/Positivity.md`, §4.4: holomorphy across `(0, ∞)` by Schwarz reflection,
+`Im J_p = φ_p` from the real amplitude identity, `|ϱ_p(z)| ≍ |z|^{1/(p-1)}` near `0` and
+uniform asymptotics of `ϱ_p` from (6.5) near the imaginary axis. -/
+def ContourKernelStatement (p : ℝ) : Prop :=
+  2 < p → ∀ φ W Υ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
+    IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →
+    ImagAxisPhaseStatement p W → IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
+    ∃ ρ : ℂ → ℂ, IsPhaseMap p W Υ ρ (phaseDomain p W) ∧
+      AmplitudeIdentityStatement p φ ρ (phaseDomain p W) ∧ IsContourKernel p φ (jFun p ρ)
 
 /-- The localization used after (8.2): `πϱ_p(iy) = u + iv` with `0 < u < π/2` and `v > 0`. -/
 def PhaseStripStatement (ρ : ℂ → ℂ) : Prop :=
@@ -204,12 +223,14 @@ theorem re_mem_Ioo_of_im_strictAnti {p c : ℝ} (hp : 2 < p) (hc : 0 < c) {Υ H 
     linarith [Real.pi_pos]
 
 /-- The localization `0 < Re ϱ_p(iy) < 1/2`, `Im ϱ_p(iy) > 0` (used after (8.2)), from (4.4),
-(8.1), `Im Υ_p(1/2 + iy) = -π/2`, `Im H_p > 0` on `ℍ` and `p ℓ_p > 0`, for `p > 2`. -/
+(8.1) (`UpsilonImAxisStatement`), `Im Υ_p(1/2 + iy) = -π/2` (`UpsilonImHalfLineStatement`),
+`Im H_p > 0` on `ℍ` and `p ℓ_p > 0`, for `p > 2`. -/
 theorem phaseStrip {p : ℝ} (hp : 2 < p) {W Υ ρ : ℂ → ℂ} {Ω : Set ℂ}
     (hΥ : IsPeriodicPrimitive p Υ) (hℓ : 0 < p * ellP p)
     (hH : ∀ w ∈ upperHalfPlane, 0 < (periodicH p w).im)
     (hρ : IsPhaseMap p W Υ ρ Ω) (hiy : ∀ y : ℝ, 0 < y → (y : ℂ) * I ∈ Ω)
-    (hΨ : ImagAxisPhaseStatement p W) (hlines : PeriodicVerticalLinesStatement p Υ) :
+    (hΨ : ImagAxisPhaseStatement p W) (hax : UpsilonImAxisStatement p)
+    (hhalf : UpsilonImHalfLineStatement p) :
     PhaseStripStatement ρ := by
   intro y hy
   have hz := hiy y hy
@@ -222,7 +243,7 @@ theorem phaseStrip {p : ℝ} (hp : 2 < p) {W Υ ρ : ℂ → ℂ} {Ω : Set ℂ}
     push_cast
     exact this
   obtain ⟨h1, h2⟩ := re_mem_Ioo_of_im_strictAnti hp hℓ hderiv (fun w hw' ↦ hH w hw')
-    (fun y hy ↦ (hlines y hy).1) (fun y hy ↦ (hlines y hy).2) hw hval
+    (hax (by linarith) Υ hΥ) (hhalf (by linarith) Υ hΥ) hw hval
   exact ⟨h1, h2, hw⟩
 
 /-! ### Positivity of `K_p(y) = Re J_p(iy)` -/

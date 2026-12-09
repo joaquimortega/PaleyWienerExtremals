@@ -20,7 +20,11 @@ This file fixes the objects of the paper *Paley–Wiener extremals via conformal
 * `PWExtremals.extremalValue p`: the constant `𝓜_p` of the paper, an infimum over the
   admissible class `{f ∈ PW^p : f 0 = 1}`.
 * `PWExtremals.IsExtremal p φ`: `φ` is admissible and minimizes `lpMass p`.
-* `PWExtremals.upperHalfPlane`: `{z : ℂ | 0 < z.im}` as a subset of `ℂ`.
+* `PWExtremals.upperHalfPlane`: `{z : ℂ | 0 < z.im}` as a subset of `ℂ`, with the topological
+  facts used throughout: `isOpen_upperHalfPlane`, `convex_upperHalfPlane`,
+  `isPreconnected_upperHalfPlane`, `ofReal_mul_I_mem_upperHalfPlane`,
+  `nhdsWithin_upperHalfPlane_neBot` (every real point is approached from `ℍ`) and
+  `tendsto_ofReal_mul_I_nhdsWithin` (`iε → 0` inside `ℍ`).
 * `PWExtremals.ZeroEnumeration φ τ`: `τ 0 = 0` and `τ 1 < τ 2 < ⋯` lists the positive zeros.
 -/
 
@@ -32,6 +36,44 @@ open MeasureTheory Complex Set Filter Topology
 
 /-- The open upper half-plane, as a subset of `ℂ`. -/
 def upperHalfPlane : Set ℂ := {z | 0 < z.im}
+
+/-- The upper half-plane is open. -/
+theorem isOpen_upperHalfPlane : IsOpen upperHalfPlane :=
+  isOpen_lt continuous_const continuous_im
+
+/-- The upper half-plane is convex. -/
+theorem convex_upperHalfPlane : Convex ℝ upperHalfPlane :=
+  convex_halfSpace_im_gt 0
+
+/-- The upper half-plane is preconnected. -/
+theorem isPreconnected_upperHalfPlane : IsPreconnected upperHalfPlane :=
+  convex_upperHalfPlane.isPreconnected
+
+/-- The point `iε`, `ε > 0`, lies in `ℍ`. -/
+theorem ofReal_mul_I_mem_upperHalfPlane {ε : ℝ} (hε : 0 < ε) :
+    (ε : ℂ) * I ∈ upperHalfPlane := by
+  change 0 < ((ε : ℂ) * I).im
+  simpa using hε
+
+/-- Every real point is approached from `ℍ`: `𝓝[ℍ] x ≠ ⊥`. -/
+theorem nhdsWithin_upperHalfPlane_neBot (x : ℝ) : (𝓝[upperHalfPlane] (x : ℂ)).NeBot := by
+  refine mem_closure_iff_nhdsWithin_neBot.mp ?_
+  have h : closure upperHalfPlane = {z : ℂ | 0 ≤ z.im} := Complex.closure_setOfPred_lt_im 0
+  rw [h]
+  simp
+
+/-- `𝓝[ℍ] 0 ≠ ⊥`. -/
+theorem nhdsWithin_upperHalfPlane_zero_neBot : (𝓝[upperHalfPlane] (0 : ℂ)).NeBot := by
+  simpa using nhdsWithin_upperHalfPlane_neBot 0
+
+/-- The curve `ε ↦ iε` tends to `0` inside `ℍ`. -/
+theorem tendsto_ofReal_mul_I_nhdsWithin :
+    Tendsto (fun ε : ℝ ↦ (ε : ℂ) * I) (𝓝[>] 0) (𝓝[upperHalfPlane] 0) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_nhdsWithin_of_forall fun ε hε ↦ ?_⟩
+  · refine tendsto_nhdsWithin_of_tendsto_nhds ?_
+    have : Continuous fun ε : ℝ ↦ (ε : ℂ) * I := by fun_prop
+    simpa using this.tendsto 0
+  · exact ofReal_mul_I_mem_upperHalfPlane hε
 
 /-- `f` is an entire function of exponential type at most `σ`. -/
 def HasExpTypeLE (f : ℂ → ℂ) (σ : ℝ) : Prop :=

@@ -136,10 +136,13 @@ type `cπ > π` for `c > 1`. The sinc competitor has type `(1-ε)π + ε ≤ π`
 
 No external input and no other module: only `Basic.lean` (through `Interfaces`). Downstream:
 `TailEstimate` (competitors, `norm_le_one`, `lpMass_eq`), `LocalMaximal` (boundedness of `φ`),
-`SimpleZeros` (`im_eq_zero`, `comp_mul_not_mem_PW`, `HasExpTypeLE.dslope`). Other groups can
-use `IsExtremal.lpMass_eq`, `extremalValue_pos`, `norm_le_one` (Lemma 5.1 uses `|φ_q| ≤ 1`, tex
-751), `im_eq_zero`, `deriv_zero`, `UniqueExtremal.even` / `.conj_conj` once the lead moves them
-to a shared file (see §6 and the report).
+`SimpleZeros` (`im_eq_zero`, `comp_mul_not_mem_PW`, `HasExpTypeLE.dslope`). Since the
+consolidation this module is the canonical home of the facts about extremal functions:
+`CauchyTransform` (`IsExtremal.lpMass_eq` in (3.11)), `Uniqueness` (`UniqueExtremal.even`) and,
+through `TailEstimate`, `MassDerivative` (`IsExtremal.lpMass_eq` in the sandwich (5.2)) import
+it. Other modules may use `norm_le_one` (Lemma 5.1 uses `|φ_q| ≤ 1`, tex 751), `im_eq_zero`,
+`deriv_zero` and `UniqueExtremal.conj_conj` to discharge the corresponding hypotheses of their
+statements.
 
 ## 4. Detailed proof (as implemented)
 
@@ -198,7 +201,8 @@ Done. Possible additions if other modules need them: `HasExpTypeLE` of polynomia
   would be a better competitor), which the paper does not say. Proposed addition before "by a
   classical result": "Since `φ_p` is real and, by minimality, of exact type `π`, ...".
 - **Formalization note (not a source issue).** `IsExtremal.reflect` was first named
-  `IsExtremal.comp_neg`, which clashes with an identical lemma in `Uniqueness.lean` (group C).
-  Renamed to avoid a duplicate declaration when `PWExtremals.lean` imports both. Groups B
-  (`CauchyTransform`) and C (`Uniqueness`) re-prove `lpMass = 𝓜_p`, `𝓜_p > 0` and the
-  reflection; proposal: move these facts to a shared file.
+  `IsExtremal.comp_neg`, which clashed with an identical lemma in `Uniqueness.lean` (group C).
+  At the consolidation the copies in `CauchyTransform` (`lpMass_eq_extremalValue_of_isExtremal`,
+  `extremalValue_pos_of_isExtremal`), `Uniqueness` (`IsExtremal.comp_neg`,
+  `even_of_uniqueExtremal`) and `MassDerivative` (`MassDerivative.extremalValue_eq_lpMass`) were
+  removed in favour of the lemmas here.

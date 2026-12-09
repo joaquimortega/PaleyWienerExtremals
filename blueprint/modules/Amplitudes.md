@@ -59,22 +59,17 @@ def amplitude (p : ℝ) (ρ : ℂ → ℂ) (s z : ℂ) : ℂ :=
 
 `convPow f n = f^{*(n+1)}`. The parametrized segment convolution `ξ∫₀¹ f(tξ)g((1-t)ξ)dt` is the
 paper's `∫₀^ξ f(t)g(ξ-t)dt` along `[0, ξ]`, for real and complex `ξ` alike. `IsLaplaceKernel a B`
-together with `∀ z, a < re z → ρ z = laplacePhase p B z` is exactly group D's
-`LaplaceRepresentationReal p a ρ` (PhaseMap) unpacked, and it implies the interface
-`LaplaceRepresentation` (proved: `laplaceRepresentation_of_isLaplaceKernel`).
+together with `∀ z, a < re z → ρ z = laplacePhase p B z` is exactly the interface
+`LaplaceRepresentation p a ρ` unpacked (which includes the reality of `B` since the
+consolidation; proved direction: `laplaceRepresentation_of_isLaplaceKernel`).
 
-**Cross-group facts stated locally** (see §3).
-
-```lean
-def LogIdentityStatement (p : ℝ) (φ W : ℂ → ℂ) : Prop :=
-  ∃ L : ℂ → ℂ, IsLogBranch φ L ∧ ∀ z ∈ upperHalfPlane,
-    shiftedMap p W z = Real.log Real.pi + 2 * Complex.log z + p * L z - Complex.log (cauchyG p φ z)
-def PeriodicLogIdentityStatement (p : ℝ) (Υ : ℂ → ℂ) : Prop :=
-  ∃ Ls : ℂ → ℂ, DifferentiableOn ℂ Ls upperHalfPlane ∧
-    (∀ w ∈ upperHalfPlane, Complex.exp (Ls w) = Complex.sin (Real.pi * w)) ∧
-    ∀ w ∈ upperHalfPlane,
-      Υ w = Real.log Real.pi + p * Ls w - Complex.log (periodicH p w)
-```
+**Cross-group facts** (see §3). The exact logarithmic forms used to derive the amplitude
+identity are stated in their canonical modules: (4.3) is `LogFormulaStatement p φ W L`
+(`PowerIdentity`, group B, the shifted form `W_p = p L + 2 log z - log G_p + log 𝓜_p`; it gives
+the paper's `Ψ_p = log π + 2 log z + p L - log G_p` when `𝓜_p > 0`), and (6.2) is
+`UpsilonEqOnStatement p` together with `LogSinPiStatement` (`PeriodicMap`, group D, with the
+branch `logSinPi` of `log sin(πz)`). The former local restatements `LogIdentityStatement` and
+`PeriodicLogIdentityStatement` were removed at the consolidation.
 
 **Amplitude identities.** The display after (7.2), continued to `Ω`; (7.4) on a right half-plane;
 the real form with the sign claim.
@@ -162,10 +157,11 @@ with `S = ℂ`, `w = c‖ξ‖` (entire case). The parity lemmas need no summabi
 **Planned theorems** (signatures type-checked against the scaffold in a scratch file):
 
 ```lean
-theorem amplitudeIdentity {p : ℝ} (hp : 0 < p) {φ W Υ ρ : ℂ → ℂ} {Ω : Set ℂ}
+theorem amplitudeIdentity {p : ℝ} (hp : 0 < p) {φ W Υ ρ L : ℂ → ℂ} {Ω : Set ℂ}
     (hM : 0 < extremalValue p) (hℓ : 0 < ellP p)
     (hW : IsNormalizedPrimitive p φ W) (hΥ : IsPeriodicPrimitive p Υ)
-    (hL : LogIdentityStatement p φ W) (hP : PeriodicLogIdentityStatement p Υ)
+    (hL : IsLogBranch φ L) (hF : LogFormulaStatement p φ W L)
+    (hU : UpsilonEqOnStatement p) (hS : LogSinPiStatement)
     (hρ : IsPhaseMap p W Υ ρ Ω) (hΩ : IsOpen Ω) (hρd : DifferentiableOn ℂ ρ Ω)
     (hG : ∀ z ∈ upperHalfPlane, 0 < (cauchyG p φ z).im)
     (hH : ∀ w ∈ upperHalfPlane, 0 < (periodicH p w).im) :
@@ -200,13 +196,13 @@ kernel of every exponent `a`).
 | Used by | Item | Source |
 | --- | --- | --- |
 | `amplitudeIdentity` | `IsNormalizedPrimitive`, `IsPeriodicPrimitive`, `IsPhaseMap` | Objects/Interfaces |
-| | `LogIdentityStatement` (4.3) | = `Uniqueness.LogFormulaStatement` (group C); derivable from `PowerIdentity` + `G_p(z)/z → 𝓜_p` (`Uniqueness.CauchyGExpansionStatement`) |
-| | `PeriodicLogIdentityStatement` (6.2) | from `PeriodicMap.UpsilonEqOnStatement` + `LogSinPiStatement` (group D), `Ls = logSinPi` |
+| | (4.3): `IsLogBranch φ L`, `LogFormulaStatement p φ W L` | `PowerIdentity` (group B); the implementation imports it |
+| | (6.2): `UpsilonEqOnStatement p`, `LogSinPiStatement` | `PeriodicMap` (group D), `Ls = logSinPi`; the implementation imports it |
 | | `0 < (cauchyG p φ z).im` | `CauchyTransform.im_cauchyG_pos` (group B) |
 | | `0 < (periodicH p w).im` | `PeriodicMap.PeriodicHImPosStatement` (group D) |
-| | `0 < extremalValue p`, `0 < ellP p` | `CauchyTransform.extremalValue_pos_of_isExtremal`, `PeriodicMap.ellP_pos` |
+| | `0 < extremalValue p`, `0 < ellP p` | `Competitors.IsExtremal.extremalValue_pos`, `PeriodicMap.ellP_pos` |
 | | `ρ` holomorphic on `Ω` | PhaseMap (inverse of the univalent `Υ_p`) |
-| `amplitudeRepresentation` | `IsLaplaceKernel a B` + representation | `PhaseMap.LaplaceRepresentationReal` (group D) |
+| `amplitudeRepresentation` | `IsLaplaceKernel a B` + representation | the interface `LaplaceRepresentation` (supplied by `PhaseMap.LaplaceRepresentationStatement`, group D) |
 | | `Ω ⊇ {Re z > R, Im z > 0}` | Lemma 6.3 (`PhaseMap.PhaseDomainQuadrantStatement`) |
 | `amplitudeLaplace`, `ampTRegular`, `ampTEntire`, `laplace_cpow_mul_exp` | none (pure analysis) | — |
 
@@ -229,7 +225,9 @@ interior one with exact logarithms; no root of unity has to be determined.
    `arg H_p(w), arg G_p(z) ∈ (0, π)` (`Complex.arg_lt_pi_iff`, positivity of `Im`); conclude with
    `Complex.log_exp`. In particular `ρ'(z) ∉ (-∞, 0]` on `Ω`, so principal powers of `ρ'` are
    harmless there.
-3. From `hL` and `hP` at `w`, and `Υ(w) = Ψ_p(z)`:
+3. From `hF` at `z` (i.e. `Ψ_p(z) = W(z) - log(𝓜_p/π) = log π + 2 log z + p L(z) - log G_p(z)`,
+   using `Real.log_div` and `𝓜_p > 0`) and from `hU hp Υ hΥ` at `w` with `Ls = logSinPi`
+   (`exp (logSinPi w) = sin (π w)` by `hS`), and `Υ(w) = Ψ_p(z)`:
    `p L(z) = p Ls(w) - log H_p(w) + log G_p(z) - 2 log z = p Ls(w) - log ρ'(z) + log(𝓜_p/(pℓ_p))
    - 2 log z`.
 4. Divide by `p ≠ 0` and exponentiate: `φ z = exp (L z)` (`IsLogBranch.exp_eq`),
@@ -347,7 +345,8 @@ Notation: `𝓛f(z) = ∫₀^∞ e^{-zξ} f(ξ) dξ`, `b = ρ - z = 1/2 - 1/p + 
    the same sign" (tex 1048) → `sin(πϱ_p(x))`.
 7. **Reality of `B`** (tex 1100, "since both `B` and `B₁` are real"). Lemma 6.5 as stated does
    not record that `B` is real on `ℝ`; it follows from the construction (`ω` and `c_k` real) and is
-   needed for `T_- = \overline{T_+(\bar ξ)}`. Add "real on the real axis" to Lemma 6.5.
+   needed for `T_- = \overline{T_+(\bar ξ)}`. Add "real on the real axis" to Lemma 6.5. (Done in
+   the formalization: the interface `LaplaceRepresentation` requires `B(conj ξ) = conj B(ξ)`.)
 8. **Simplification: interior derivation of the amplitude formula.** Instead of eliminating
    `G_p/H_p(ϱ_p)` between (7.1) and (7.2) on the real line (boundary values, branch bookkeeping
    for `φ_p^p` and `sin^p`), combine the exact logarithmic identities (4.3) and (6.2) with

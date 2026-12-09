@@ -16,8 +16,9 @@ phase map `ϱ_p` (the display after (7.2), the amplitudes `A_±` of (7.3) and th
 (equations (7.5)–(7.8)). Equation numbers are those of the compiled source.
 
 * `alphaP p`: the constant `α_p = (𝓜_p / (p ℓ_p))^{1/p}`.
-* `IsLaplaceKernel a B`: the kernel `B` of Lemma 6.5 (the body of `LaplaceRepresentation`)
-  together with the reality `B (conj ξ) = conj (B ξ)` used in the proof of Lemma 7.1.
+* `IsLaplaceKernel a B`: the kernel `B` of Lemma 6.5 (the body of the interface
+  `LaplaceRepresentation`, including the reality `B (conj ξ) = conj (B ξ)` used in the proof of
+  Lemma 7.1).
 * `laplacePhase p B z = z + 1/2 - 1/p + ∫₀^∞ e^{-zξ} B(ξ) dξ`.
 * `segConv f g ξ = ∫₀^ξ f(t) g(ξ - t) dt` along the segment `[0, ξ]`, and
   `convPow f n = f^{*(n+1)}`.
@@ -27,7 +28,10 @@ phase map `ϱ_p` (the display after (7.2), the amplitudes `A_±` of (7.3) and th
 
 Proved here: the symmetry relations (7.6) `T_±(0) = 1`, `T_+(-ξ) = T_-(ξ)` and
 `T_-(ξ) = conj T_+(conj ξ)`, and the convolution bounds (7.8) (without the superfluous factor
-`π^{n-1}`). The statements `AmplitudeIdentityStatement`, `AmplitudeRepresentationStatement`,
+`π^{n-1}`). The exact logarithmic forms (4.3) and (6.2) used to derive the amplitude identity
+are `LogFormulaStatement` (`PowerIdentity`) and `UpsilonEqOnStatement` with
+`LogSinPiStatement` (`PeriodicMap`). The statements `AmplitudeIdentityStatement`,
+`AmplitudeRepresentationStatement`,
 `RealAmplitudeStatement`, `AmplitudeLaplaceStatement`, `AmpTRegularStatement` and
 `AmpTEntireStatement` are proved in the implementation phase; see
 `blueprint/modules/Amplitudes.md`.
@@ -49,8 +53,9 @@ def horizontalStrip (c : ℝ) : Set ℂ := {ξ | |ξ.im| < c}
 
 /-- `B` is the kernel of Lemma 6.5 with exponent `a`: holomorphic and even in the strip
 `|Im ξ| < 2π`, real on the real line, and bounded by `C_{ε,δ} e^{(a + ε)|Re ξ|}` on every closed
-substrip `|Im ξ| ≤ δ < 2π`. The reality condition is used in the proof of Lemma 7.1 ("since both
-`B` and `B₁` are real") but is not part of the interface `LaplaceRepresentation`. -/
+substrip `|Im ξ| ≤ δ < 2π` (the conditions on `B` in the interface `LaplaceRepresentation`).
+The reality condition is used in the proof of Lemma 7.1 ("since both `B` and `B₁` are
+real"). -/
 structure IsLaplaceKernel (a : ℝ) (B : ℂ → ℂ) : Prop where
   differentiableOn : DifferentiableOn ℂ B (horizontalStrip (2 * Real.pi))
   even : ∀ ξ, B (-ξ) = B ξ
@@ -66,7 +71,7 @@ def laplacePhase (p : ℝ) (B : ℂ → ℂ) (z : ℂ) : ℂ :=
 theorem laplaceRepresentation_of_isLaplaceKernel {p a : ℝ} {B ρ : ℂ → ℂ}
     (hB : IsLaplaceKernel a B) (hρ : ∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z) :
     LaplaceRepresentation p a ρ :=
-  ⟨B, hB.differentiableOn, hB.even, hB.bound, hρ⟩
+  ⟨B, hB.differentiableOn, hB.even, hB.conj_apply, hB.bound, hρ⟩
 
 /-! ### Segment convolutions and the series `e_±`, `d`, `a_±`, `T_±` -/
 
@@ -105,22 +110,6 @@ def amplitude (p : ℝ) (ρ : ℂ → ℂ) (s z : ℂ) : ℂ :=
   deriv ρ z ^ (-(1 / p : ℂ)) * Complex.exp (s * Real.pi * I * (ρ z - z))
 
 /-! ### Statements -/
-
-/-- Exact logarithmic form (4.3) of the power identity (supplied by `PowerIdentity`/§4):
-`Ψ_p(z) = log π + 2 log z + p log φ_p(z) - log G_p(z)` on `ℍ`, with the branch `L` of `log φ_p`
-vanishing at `0` and principal logarithms of `z` and `G_p(z)`. -/
-def LogIdentityStatement (p : ℝ) (φ W : ℂ → ℂ) : Prop :=
-  ∃ L : ℂ → ℂ, IsLogBranch φ L ∧ ∀ z ∈ upperHalfPlane,
-    shiftedMap p W z = Real.log Real.pi + 2 * Complex.log z + p * L z - Complex.log (cauchyG p φ z)
-
-/-- Exact logarithmic form (6.2) of the periodic identity (6.3) (supplied by `PeriodicMap`):
-`Υ_p(w) = log π + p log sin(πw) - log H_p(w)` on `ℍ`, with a branch `Ls` of `log sin(πw)` and the
-principal logarithm of `H_p(w)`. -/
-def PeriodicLogIdentityStatement (p : ℝ) (Υ : ℂ → ℂ) : Prop :=
-  ∃ Ls : ℂ → ℂ, DifferentiableOn ℂ Ls upperHalfPlane ∧
-    (∀ w ∈ upperHalfPlane, Complex.exp (Ls w) = Complex.sin (Real.pi * w)) ∧
-    ∀ w ∈ upperHalfPlane,
-      Υ w = Real.log Real.pi + p * Ls w - Complex.log (periodicH p w)
 
 /-- The amplitude identity on the domain `Ω` of the phase map (the formula for `φ_p` displayed
 after (7.2), continued to `Ω`): `φ_p(z) = α_p z^{-2/p} ϱ_p'(z)^{-1/p} sin(πϱ_p(z))`, with

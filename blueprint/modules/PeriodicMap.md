@@ -1,6 +1,7 @@
 # Module `PeriodicMap` (Group D)
 
-Lean file: `PWExtremals/PeriodicMap.lean` (imports `PWExtremals.Interfaces` only).
+Lean file: `PWExtremals/PeriodicMap.lean` (imports `PWExtremals.Interfaces` and
+`PWExtremals.BoundarySurjectivity`).
 
 ## 1. Source
 
@@ -107,7 +108,7 @@ Periodicity, and the reflection `H_p(-z̄) = -conj(H_p(z))`. Together these give
 def PeriodicHPeriodicStatement (p : ℝ) : Prop :=
   0 < p → ∀ z ∈ upperHalfPlane, periodicH p (z + 1) = periodicH p z
 
-/-- The reflection symmetry `H_p(-z̄) = -\overline{H_p(z)}` (from the evenness of
+/-- The reflection symmetry `H_p(-conj z) = -conj H_p(z)` (from the evenness of
 `|sin π x|^p`). Together with periodicity it gives `H_p(iy), H_p(1/2 + iy) ∈ iℝ`. -/
 def PeriodicHReflectStatement (p : ℝ) : Prop :=
   ∀ z : ℂ, periodicH p (-(starRingEnd ℂ z)) = -(starRingEnd ℂ (periodicH p z))
@@ -269,19 +270,11 @@ discussion shows that `Ψ_p` maps `ℍ` into `Δ_p`"); see the module guide. -/
 def PeriodicMapsToStatement (p : ℝ) : Prop :=
   0 < p → ∀ Υ, IsPeriodicPrimitive p Υ → MapsTo Υ upperHalfPlane (periodicDomain p)
 
-/-- Local restatement of Lemma 3.7 (`lem:boundary-surjectivity`), with the same body as
-Group C's `BoundarySurjectivityStatement`: a univalent map of `ℍ` into a simply connected
-proper subdomain `D` whose boundary limits exist and lie on `∂D` at almost every real point
-is onto `D`. -/
-def SurjectivityFromBoundaryStatement : Prop :=
-  ∀ (D : Set ℂ) (F : ℂ → ℂ), IsOpen D → IsSimplyConnected D → D ≠ univ →
-    DifferentiableOn ℂ F upperHalfPlane → InjOn F upperHalfPlane →
-    MapsTo F upperHalfPlane D →
-    (∀ᵐ x : ℝ, ∃ w ∈ frontier D, Tendsto F (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 w)) →
-    F '' upperHalfPlane = D
-
 /-- The periodic analogue of Theorem 3.6 (`e:cf:onto`): `Υ_p` maps `ℍ` conformally onto `Σ_p`
-(tex line 977). -/
+(tex line 977). Planned proof: `UpsilonInjOnStatement`, `PeriodicMapsToStatement`,
+`PeriodicBoundaryFrontierStatement` and Lemma 3.7 (`BoundarySurjectivityStatement` of
+`BoundarySurjectivity`) applied to `D = Σ_p` (open, simply connected and proper by
+`ImageDomain`). -/
 def PeriodicImageStatement (p : ℝ) : Prop :=
   0 < p → ∀ Υ, IsPeriodicPrimitive p Υ → PeriodicImage p Υ
 ```
@@ -290,8 +283,8 @@ def PeriodicImageStatement (p : ℝ) : Prop :=
 Fourier coefficient of `sin²(πt)` is `c_1 = -1/4`). `Υ_2(z) = -log 2 + iπ/2 - 2πiz +
 log(1 - e^{2πiz})` and `κ_2 = -log 2`. On `(0,1)`, `Υ_2(x) = log sin(πx) - iπx`, so `θ(x) = πx`
 and the boundary point mapped to the tip `-iπ/2` is `a_2 = 1/2`. Every statement above holds
-here; for example `Im Υ_2(iy) = π/2 = (2-1)π/2`. `G_2 = H_2/π²`, not `H_2`, so
-`CONVENTIONS.md` is off by `π²`; `Ψ_2 = Υ_2` because the two derivatives agree
+here; for example `Im Υ_2(iy) = π/2 = (2-1)π/2`. `G_2 = H_2/π²`, not `H_2` (the sanity line
+of `CONVENTIONS.md` has been corrected accordingly); `Ψ_2 = Υ_2` because the two derivatives agree
 (`𝓜_2/G_2 = π²/H_2 = 2ℓ_2/H_2`).
 
 All statements in 2.2–2.4 were also checked numerically with `mpmath` for
@@ -304,18 +297,17 @@ two line values hold exactly.
 
 - **Interfaces/Objects:** `periodicH`, `ellP`, `IsPeriodicPrimitive`, `periodicDomain`,
   `pocketPlus`, `PeriodicImage`.
-- **Other groups (hypotheses only, nothing imported):**
-  - `SurjectivityFromBoundaryStatement` restates Lemma 3.7
-    (`BoundarySurjectivityStatement`, Group C `BoundarySurjectivity`; it should be reconciled
-    with that statement).
+- **Other groups:**
+  - Lemma 3.7 is Group C's `BoundarySurjectivityStatement` (`BoundarySurjectivity`, imported).
+    The local copy `SurjectivityFromBoundaryStatement`, with the same body, was removed at the
+    consolidation.
   - The geometry of `Σ_p` comes from Group C `ImageDomain`: `isOpen_periodicDomain`,
-    `IsSimplyConnected` (they prove `isSimplyConnected_imageDomain` for `Δ_p` and should add
-    the `Σ_p` analogue) and `arcPoint_mem_frontier`-type lemmas.
-    `SurjectivityFromBoundaryStatement` has literally the same body as Group C's
-    `BoundarySurjectivityStatement` and can be replaced by it at merge time.
-  - Univalence: Group B `Univalence` already proves `IsPeriodicPrimitive.injOn` from
-    `0 < p * ellP p` and `Im H_p > 0`. The lead decides whether `PeriodicMap` may import it;
-    otherwise the 20-line Noshiro–Warschawski argument is repeated here.
+    `IsSimplyConnected` (they prove `isSimplyConnected_imageDomain` for `Δ_p`; the `Σ_p`
+    analogue is still to be added) and `arcPoint_mem_frontier`-type lemmas. Importing
+    `ImageDomain` is allowed (the import graph stays acyclic).
+  - Univalence: Group B `Univalence` proves `IsPeriodicPrimitive.injOn` from
+    `0 < p * ellP p` and `Im H_p > 0`. `PeriodicMap` may import `Univalence` to prove
+    `UpsilonInjOnStatement` (cross-group imports are allowed when acyclic).
 - **External inputs:**
   - None for 2.2–2.4.
   - For 2.5: the local behaviour of `H_p` at the integers (the analogue of Lemma 3.2), the
@@ -497,7 +489,7 @@ this is `sin(θ - pπ) < sin θ` when `θ < π(1+p)/2`. Group C proves the `Δ_p
    This needs every point of `∂Σ_p` to be a boundary value, which P16, P17 and the explicit
    arcs give.
 
-**P19. Image** *(conditional)*. Apply `SurjectivityFromBoundaryStatement` with `D = Σ_p`, which
+**P19. Image** *(conditional)*. Apply `BoundarySurjectivityStatement` with `D = Σ_p`, which
 needs:
 - `IsOpen` and `IsSimplyConnected` (Group C: `isOpen_periodicDomain`; the `Σ_p` analogue of
   `isSimplyConnected_imageDomain` is still to be added);
@@ -556,8 +548,8 @@ Everything that §§6.2, 7, 8 and 9 use from this module, apart from `PeriodicIm
    `Im ϱ_p(iy)` by `O(1)`, so Lemma 6.4 survives. "Uniformly in `x`" holds for all `x ∈ ℝ`
    because of the quasi-periodicity `Υ_p(z+1) = Υ_p(z) - ipπ`, worth stating.
 8. Numbering:
-   - The README and `Interfaces.lean` call the conformal-image theorem "Theorem 3.7" and the
-     boundary-surjectivity lemma "Lemma 3.6". In the compiled paper they are Theorem 3.6
-     (`e:cf:onto`) and Lemma 3.7.
+   - The conformal-image theorem is Theorem 3.6 (`e:cf:onto`) and the boundary-surjectivity
+     lemma Lemma 3.7 in the compiled paper (the README and `Interfaces.lean` used "Theorem 3.7"
+     and "Lemma 3.6" before the consolidation; corrected).
    - The task description shifts the §6 equation numbers by one.
-9. `CONVENTIONS.md` sanity case: `G_2 = H_2/π²`, not `H_2`.
+9. `CONVENTIONS.md` sanity case: `G_2 = H_2/π²`, not `H_2` (corrected at the consolidation).

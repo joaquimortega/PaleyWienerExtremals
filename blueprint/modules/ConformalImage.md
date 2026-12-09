@@ -5,8 +5,7 @@ File: `PWExtremals/ConformalImage.lean`. Imports `ImageDomain`, `BoundarySurject
 
 ## 1. Source
 
-Theorem 3.6 (`e:cf:onto`, tex lines 652–666; the README and `Interfaces.lean` call it
-Theorem 3.7): `Ψ_p = W_p - log(𝓜_p/π)` maps `ℍ` conformally onto `Δ_p`. The proof in the paper
+Theorem 3.6 (`e:cf:onto`, tex lines 652–666): `Ψ_p = W_p - log(𝓜_p/π)` maps `ℍ` conformally onto `Δ_p`. The proof in the paper
 is one paragraph (tex 666): "The preceding discussion shows that `Ψ_p` maps `ℍ` into `Δ_p`. It
 also verifies that every point `x` … that is not a zero of `xφ_p(x)` is mapped to a finite point
 of `∂Δ_p`. Theorem 3.6 is therefore a consequence of [Lemma 3.7]." The "preceding discussion"
@@ -50,17 +49,12 @@ def BoundaryArcStatement (p : ℝ) (φ W : ℂ → ℂ) : Prop :=
 `Ψ_p(x + i0) = reflectHalf (arcPoint p n (π - θ_p(x)))` (from `V = π(2 + pn) - θ_p` on that
 interval, Group B's `NegativeIntervalStatement`); for `p < 1` the zeros go to the corners.
 
-**Elementary facts about `Ψ_p`** (proved).
+**Elementary facts about `Ψ_p`** (proved). The generic facts
+`IsNormalizedPrimitive.differentiableOn_shiftedMap`, `injOn_shiftedMap` and `shiftedMap_im`
+moved to `Objects`, and `tendsto_ofReal_mul_I_nhdsWithin`, `isOpen_upperHalfPlane`,
+`isPreconnected_upperHalfPlane` to `Basic` (the private copies here were removed).
 
 ```lean
-theorem IsNormalizedPrimitive.differentiableOn_shiftedMap {p : ℝ} {φ W : ℂ → ℂ}
-    (hW : IsNormalizedPrimitive p φ W) : DifferentiableOn ℂ (shiftedMap p W) upperHalfPlane
-theorem injOn_shiftedMap {p : ℝ} {W : ℂ → ℂ} (hinj : InjOn W upperHalfPlane) :
-    InjOn (shiftedMap p W) upperHalfPlane
-theorem shiftedMap_im (p : ℝ) (W : ℂ → ℂ) (z : ℂ) :
-    (shiftedMap p W z).im = (W z).im
-theorem tendsto_ofReal_mul_I_nhdsWithin :
-    Tendsto (fun ε : ℝ ↦ (ε : ℂ) * I) (𝓝[>] 0) (𝓝[upperHalfPlane] 0)
 theorem IsNormalizedPrimitive.tendsto_im_I_mul {p : ℝ} {φ W : ℂ → ℂ}
     (hW : IsNormalizedPrimitive p φ W) :
     Tendsto (fun ε : ℝ ↦ (W ((ε : ℂ) * I)).im) (𝓝[>] 0) (𝓝 (Real.pi / 2))
@@ -111,6 +105,7 @@ arcPoint 2 n (π(x - n))` on `(n, n+1)`; every point of `∂Δ_2` is such a boun
 | `FrontierClusterStatement`, `BoundaryLimitStatement` | hypotheses | from `BoundaryArcStatement` + `ImageDomain` (planned theorems above) |
 | `BoundaryArcStatement` | cross-group | `PowerIdentity`: `BoundaryRelationStatement`, `BoundaryCurveStatement`, `ZeroArgLimitStatement`, plus a **corner limit** for `p < 1` (see below) |
 | `isOpen_imageDomain`, `isSimplyConnected_imageDomain`, `imageDomain_ne_univ`, `strip_subset_imageDomain`, `arcPoint_mem_frontier`, `reflectHalf_arcPoint_mem_frontier`, `corner_mem_frontier`, `FrontierImageDomainStatement` | same group | `ImageDomain` |
+| `shiftedMap_im`, `injOn_shiftedMap`, `IsNormalizedPrimitive.differentiableOn_shiftedMap`; topology of `ℍ` | shared | `Objects`, `Basic` |
 
 Translation from Group B (`PowerIdentity.md`): its `boundaryArc p n` is
 `(· + log(𝓜_p/π)) '' {arcPoint p n θ | θ ∈ arcRange p n}` (same `arcStart`/upper bound); its

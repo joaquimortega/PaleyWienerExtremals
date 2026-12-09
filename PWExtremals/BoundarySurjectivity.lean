@@ -10,9 +10,9 @@ public import PWExtremals.Interfaces
 /-!
 # Boundary surjectivity of univalent maps (Lemma 3.7)
 
-Lemma 3.7 (`lem:boundary-surjectivity`, tex lines 667–690; the blueprint README calls it
-Lemma 3.6): if `D ⊊ ℂ` is a simply connected domain and `F : ℍ → D` is univalent with
-boundary limits in `∂D` at almost every real point, then `F(ℍ) = D`.
+Lemma 3.7 (`lem:boundary-surjectivity`, tex lines 667–690): if `D ⊊ ℂ` is a simply
+connected domain and `F : ℍ → D` is univalent with boundary limits in `∂D` at almost every real
+point, then `F(ℍ) = D`.
 
 The proof of the paper composes `F` with a Cayley map and a Riemann map `R : D → 𝔻`, so that
 `f = R ∘ F ∘ T` is an inner function with `f(0) = 0`, and compares `Σ |a_n|² = 1` with the
@@ -119,9 +119,9 @@ def AreaInequalityInput : Prop :=
 
 /-! ### Lemma 3.7 -/
 
-/-- Lemma 3.7 (`lem:boundary-surjectivity`; "Lemma 3.6" in the blueprint README): let
-`D ⊊ ℂ` be a simply connected domain and `F : ℍ → D` univalent. Suppose that for almost every
-real `x`, `F(z)` tends to a finite point of `∂D` as `z → x` in `ℍ`. Then `F(ℍ) = D`.
+/-- Lemma 3.7 (`lem:boundary-surjectivity`): let `D ⊊ ℂ` be a simply connected domain and
+`F : ℍ → D` univalent. Suppose that for almost every real `x`, `F(z)` tends to a finite point
+of `∂D` as `z → x` in `ℍ`. Then `F(ℍ) = D`.
 To be proved from `RiemannMappingInput`, `UnimodularParsevalInput`, `AreaInequalityInput`
 and `coeff_eq_zero_of_hasSum` (see the module guide). -/
 def BoundarySurjectivityStatement : Prop :=

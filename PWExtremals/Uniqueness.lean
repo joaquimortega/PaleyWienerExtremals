@@ -6,16 +6,17 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PWExtremals.ConformalImage
+public import PWExtremals.Competitors
 
 /-!
 # Uniqueness and evenness of the extremal function (Section 4, Theorem 1.1)
 
 Section 4 (`sec:uniqueness`, tex lines 693–727). For `0 < p < 1` two minimizers `φ`, `ψ` have
-conformal maps `Ψ`, `Ψ̃` onto the same domain `Δ_p` (Theorem 3.6), so `T = Ψ⁻¹ ∘ Ψ̃` is an
+conformal maps `Ψ`, `Ψ₂` onto the same domain `Δ_p` (Theorem 3.6), so `T = Ψ⁻¹ ∘ Ψ₂` is an
 automorphism of `ℍ`. The paper asserts that `T` fixes `∞` "because `W_p(x) → ∞`". Here this
 step is proved from the boundary extension of `Ψ` at the nonzero real points (valid for
 `p < 1`, where the zeros are mapped to corners) and from `Ψ(ℍ) = Δ_p`: if `T(x*) = ∞` for a
-real `x*`, then `Im Ψ̃` would be bounded below near `x*`, whereas `Im Ψ` is unbounded below
+real `x*`, then `Im Ψ₂` would be bounded below near `x*`, whereas `Im Ψ` is unbounded below
 near `∞`. The normalization `W(z) = log z + o(1)` at the origin then gives `T = id`; it cannot
 replace the information at `∞`, since `z ↦ z / (1 + κ z)` preserves it.
 
@@ -25,13 +26,15 @@ replace the information at `∞`, since `z ↦ z / (1 + κ z)` preserves it.
   boundary extensions coincide on `ℍ` (the proof of Theorem 1.1 for `0 < p < 1`).
 * `eq_of_eqOn_normalizedPrimitive`: `W_p` determines `φ_p` through (3.14).
 * `uniqueExtremal_of_inputs`: Theorem 1.1, assembled from the external inputs.
-* `IsExtremal.comp_neg`, `even_of_uniqueExtremal`: `φ_p` is even.
 * `cauchyG_neg_conj`, `normalizedPrimitive_neg_conj`, `shiftedMap_neg_conj`,
   `im_shiftedMap_I_mul`: the symmetries in (4.2) and (4.4). Identity (4.4) follows from the
   symmetry of `Ψ_p` in (4.2); the paired product (4.1) is not needed for it.
 * `PairedProductStatement` (4.1), `CauchyGExpansionStatement` (first part of (4.2)),
   `FirstQuadrantStatement` (proved: `firstQuadrant_of_conformalImage`). The logarithmic form
   (4.3) of (3.14) is `LogFormulaStatement` in `PowerIdentity`.
+
+The evenness `φ_p(-z) = φ_p(z)` that follows from Theorem 1.1 is `UniqueExtremal.even` in
+`Competitors`; the topology of `ℍ` is in `Basic`.
 -/
 
 @[expose] public noncomputable section
@@ -39,38 +42,6 @@ replace the information at `∞`, since `z ↦ z / (1 + κ z)` preserves it.
 namespace PWExtremals
 
 open MeasureTheory Complex Set Filter Topology Metric
-
-/-! ### Preliminaries on the upper half-plane -/
-
-/-- The upper half-plane is open. -/
-private theorem isOpen_upperHalfPlane'' : IsOpen upperHalfPlane :=
-  isOpen_lt continuous_const continuous_im
-
-/-- The upper half-plane is preconnected. -/
-private theorem isPreconnected_upperHalfPlane'' : IsPreconnected upperHalfPlane :=
-  (convex_halfSpace_im_gt 0).isPreconnected
-
-/-- The point `iε`, `ε > 0`, lies in `ℍ`. -/
-theorem ofReal_mul_I_mem_upperHalfPlane {ε : ℝ} (hε : 0 < ε) :
-    (ε : ℂ) * I ∈ upperHalfPlane := by
-  change 0 < ((ε : ℂ) * I).im
-  simpa using hε
-
-/-- Every real point is approached from `ℍ`: `𝓝[ℍ] x ≠ ⊥`. -/
-theorem neBot_nhdsWithin_upperHalfPlane (x : ℝ) : (𝓝[upperHalfPlane] (x : ℂ)).NeBot := by
-  have h : Tendsto (fun ε : ℝ ↦ (x : ℂ) + (ε : ℂ) * I) (𝓝[>] 0)
-      (𝓝[upperHalfPlane] (x : ℂ)) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_nhdsWithin_of_forall fun ε hε ↦ ?_⟩
-    · refine tendsto_nhdsWithin_of_tendsto_nhds ?_
-      have : Continuous fun ε : ℝ ↦ (x : ℂ) + (ε : ℂ) * I := by fun_prop
-      simpa using this.tendsto 0
-    · change 0 < ((x : ℂ) + (ε : ℂ) * I).im
-      simpa using hε
-  exact h.neBot
-
-/-- `𝓝[ℍ] 0 ≠ ⊥`. -/
-theorem neBot_nhdsWithin_upperHalfPlane_zero : (𝓝[upperHalfPlane] (0 : ℂ)).NeBot := by
-  simpa using neBot_nhdsWithin_upperHalfPlane 0
 
 /-! ### External inputs and hypotheses -/
 
@@ -237,7 +208,7 @@ theorem exists_norm_gt_im_lt {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNormalizedPr
     · have hcont : ContinuousAt (fun z ↦ (shiftedMap p W z).im) z₀ :=
         continuous_im.continuousAt.comp
           ((hW.differentiableOn_shiftedMap z₀ hpos).differentiableAt
-            (isOpen_upperHalfPlane''.mem_nhds hpos)).continuousAt
+            (isOpen_upperHalfPlane.mem_nhds hpos)).continuousAt
       refine ⟨{z | (shiftedMap p W z₀).im - 1 < (shiftedMap p W z).im},
         mem_nhdsWithin_of_mem_nhds (hcont.eventually_const_lt (by linarith)),
         (shiftedMap p W z₀).im - 1, fun z hz ↦ hz.1.le⟩
@@ -365,7 +336,7 @@ theorem eqOn_of_conformalImage {p : ℝ} {φ ψ W V : ℂ → ℂ} (hE : Conform
         exact lt_irrefl _ (show (0 : ℂ).im > 0 from hz)
       rw [hVW z hz, log_ofReal_mul hα hz0]
       ring
-    have := neBot_nhdsWithin_upperHalfPlane_zero
+    have := nhdsWithin_upperHalfPlane_zero_neBot
     exact_mod_cast tendsto_nhds_unique tendsto_const_nhds h4
   have hα1 : α = 1 := by
     rcases Real.log_eq_zero.1 hlogα with h | h | h
@@ -376,9 +347,9 @@ theorem eqOn_of_conformalImage {p : ℝ} {φ ψ W V : ℂ → ℂ} (hE : Conform
   rw [hVW z hz, hα1, ofReal_one, one_mul]
 
 /-- `W_p` determines `φ_p`: if two extremal functions have normalized primitives that agree
-on `ℍ`, then `G_p = G̃_p` (from `W' = 𝓜_p / G_p` and `𝓜_p ≠ 0`), hence `φ^p = φ̃^p` on `ℍ` by
-(3.14), hence `log φ = log φ̃` (the difference of the branches is a constant in `2πiℤ/p`
-tending to `0` at the origin), and `φ = φ̃` by the identity theorem. -/
+on `ℍ`, then `G_p = G_{p,ψ}` (from `W' = 𝓜_p / G_p` and `𝓜_p ≠ 0`), hence `φ^p = ψ^p` on `ℍ` by
+(3.14), hence `log φ = log ψ` (the difference of the branches is a constant in `2πiℤ/p`
+tending to `0` at the origin), and `φ = ψ` by the identity theorem. -/
 theorem eq_of_eqOn_normalizedPrimitive {p : ℝ} (hp : p ≠ 0) (hM : extremalValue p ≠ 0)
     {φ ψ W V : ℂ → ℂ} (hφ : Differentiable ℂ φ) (hψ : Differentiable ℂ ψ)
     (hW : IsNormalizedPrimitive p φ W) (hV : IsNormalizedPrimitive p ψ V)
@@ -386,7 +357,7 @@ theorem eq_of_eqOn_normalizedPrimitive {p : ℝ} (hp : p ≠ 0) (hM : extremalVa
     φ = ψ := by
   have hG : ∀ z ∈ upperHalfPlane, cauchyG p φ z = cauchyG p ψ z := by
     intro z hz
-    have hev : W =ᶠ[𝓝 z] V := eventuallyEq_of_mem (isOpen_upperHalfPlane''.mem_nhds hz) h
+    have hev : W =ᶠ[𝓝 z] V := eventuallyEq_of_mem (isOpen_upperHalfPlane.mem_nhds hz) h
     have h1 := (hW.hasDerivAt z hz).deriv
     have h2 := (hV.hasDerivAt z hz).deriv
     have h3 : (extremalValue p : ℂ) * (cauchyG p φ z)⁻¹ =
@@ -405,21 +376,21 @@ theorem eq_of_eqOn_normalizedPrimitive {p : ℝ} (hp : p ≠ 0) (hM : extremalVa
     rw [hg, Complex.exp_sub, this, div_self (Complex.exp_ne_zero _)]
   have hderiv : EqOn (deriv g) 0 upperHalfPlane := by
     intro z hz
-    have hgz := (hgd z hz).differentiableAt (isOpen_upperHalfPlane''.mem_nhds hz)
+    have hgz := (hgd z hz).differentiableAt (isOpen_upperHalfPlane.mem_nhds hz)
     have h1 := hgz.hasDerivAt.cexp
     have hev : (fun w ↦ Complex.exp (g w)) =ᶠ[𝓝 z] fun _ ↦ 1 :=
-      eventually_of_mem (isOpen_upperHalfPlane''.mem_nhds hz) hexp
+      eventually_of_mem (isOpen_upperHalfPlane.mem_nhds hz) hexp
     have h2 : Complex.exp (g z) * deriv g z = 0 := by
       rw [← h1.deriv, hev.deriv_eq, deriv_const]
     simpa [Complex.exp_ne_zero] using h2
   have hconst : ∀ z ∈ upperHalfPlane, g z = g I := fun z hz ↦
-    isOpen_upperHalfPlane''.is_const_of_deriv_eq_zero isPreconnected_upperHalfPlane'' hgd
+    isOpen_upperHalfPlane.is_const_of_deriv_eq_zero isPreconnected_upperHalfPlane hgd
       hderiv hz (show (0 : ℝ) < I.im by simp)
   have hlim : Tendsto g (𝓝[upperHalfPlane] 0) (𝓝 0) := by
     have := (hL.tendsto_zero.const_mul (p : ℂ)).sub (hK.tendsto_zero.const_mul (p : ℂ))
     simpa [hg] using this
   have hgI : g I = 0 := by
-    have := neBot_nhdsWithin_upperHalfPlane_zero
+    have := nhdsWithin_upperHalfPlane_zero_neBot
     exact tendsto_nhds_unique (tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall
       fun z hz ↦ (hconst z hz).symm)) hlim
   have hLK : ∀ z ∈ upperHalfPlane, L z = K z := by
@@ -433,7 +404,7 @@ theorem eq_of_eqOn_normalizedPrimitive {p : ℝ} (hp : p ≠ 0) (hM : extremalVa
     rw [← hL.exp_eq z hz, ← hK.exp_eq z hz, hLK z hz]
   exact AnalyticOnNhd.eq_of_eventuallyEq (fun z _ ↦ hφ.analyticAt z)
     (fun z _ ↦ hψ.analyticAt z) (z₀ := I)
-    (eventually_of_mem (isOpen_upperHalfPlane''.mem_nhds (show (0 : ℝ) < I.im by simp)) heq)
+    (eventually_of_mem (isOpen_upperHalfPlane.mem_nhds (show (0 : ℝ) < I.im by simp)) heq)
 
 /-! ### Theorem 1.1 -/
 
@@ -453,35 +424,9 @@ theorem uniqueExtremal_of_inputs {p : ℝ} (hp : 0 < p) (hM : 0 < extremalValue 
     exact (eq_of_eqOn_normalizedPrimitive hp.ne' hM.ne' hφ.1.1.1.1 hψ.1.1.1.1 hW hV hPW hPV
       (eqOn_of_conformalImage hE hW hV hCW hCV hBW hBV)).symm
 
-/-! ### Evenness -/
-
-/-- The reflection `φ(-z)` of an extremal function is extremal (stated locally; the module
-`Competitors` treats the same reflections). -/
-theorem IsExtremal.comp_neg {p : ℝ} {φ : ℂ → ℂ} (h : IsExtremal p φ) :
-    IsExtremal p (fun z ↦ φ (-z)) := by
-  obtain ⟨⟨⟨⟨hd, hb⟩, hi⟩, h0⟩, hmin⟩ := h
-  have hmass : lpMass p (fun z ↦ φ (-z)) = lpMass p φ := by
-    unfold lpMass
-    have : (fun x : ℝ ↦ ‖φ (-(x : ℂ))‖ ^ p) = fun x : ℝ ↦ ‖φ ((-x : ℝ) : ℂ)‖ ^ p := by
-      ext x; simp
-    rw [this]
-    exact integral_neg_eq_self (fun x : ℝ ↦ ‖φ (x : ℂ)‖ ^ p) volume
-  refine ⟨⟨⟨⟨hd.comp differentiable_neg, fun ε hε ↦ ?_⟩, ?_⟩, by simpa using h0⟩,
-    fun f hf ↦ hmass ▸ hmin f hf⟩
-  · obtain ⟨C, hC⟩ := hb ε hε
-    exact ⟨C, fun z ↦ by simpa using hC (-z)⟩
-  · have := hi.comp_neg
-    simpa using this
-
-/-- Uniqueness implies evenness: `φ_p(-z) = φ_p(z)`. -/
-theorem even_of_uniqueExtremal {p : ℝ} (hU : UniqueExtremal p) {φ : ℂ → ℂ}
-    (hφ : IsExtremal p φ) (z : ℂ) : φ (-z) = φ z := by
-  obtain ⟨ψ, -, hψ⟩ := hU
-  exact congr_fun ((hψ _ hφ.comp_neg).trans (hψ _ hφ).symm) z
-
 /-! ### The symmetries (4.2) and (4.4) -/
 
-/-- Second identity of (4.2): `G_p(-z̄) = -conj G_p(z)`, for every `z`, when `|φ|` is even on
+/-- Second identity of (4.2): `G_p(-conj z) = -conj G_p(z)`, for every `z`, when `|φ|` is even on
 `ℝ`. -/
 theorem cauchyG_neg_conj {p : ℝ} {φ : ℂ → ℂ} (hφ : ∀ x : ℝ, ‖φ (-(x : ℂ))‖ = ‖φ (x : ℂ)‖)
     (z : ℂ) : cauchyG p φ (-(starRingEnd ℂ) z) = -(starRingEnd ℂ) (cauchyG p φ z) := by
@@ -498,7 +443,7 @@ theorem cauchyG_neg_conj {p : ℝ} {φ : ℂ → ℂ} (hφ : ∀ x : ℝ, ‖φ 
   rw [h1, integral_conj, map_mul]
   ring
 
-/-- `conj (log (-z̄)) = log z - iπ` on `ℍ`. -/
+/-- `conj (log (-conj z)) = log z - iπ` on `ℍ`. -/
 theorem conj_log_neg_conj {z : ℂ} (hz : z ∈ upperHalfPlane) :
     (starRingEnd ℂ) (Complex.log (-(starRingEnd ℂ) z)) = Complex.log z - Real.pi * I := by
   have hz' : 0 < z.im := hz
@@ -513,7 +458,7 @@ theorem conj_log_neg_conj {z : ℂ} (hz : z ∈ upperHalfPlane) :
   · simp [log_im, arg_neg_eq_arg_sub_pi_of_im_pos hz']
 
 /-- First symmetry of `W_p` behind (4.2): if `|φ|` is even on `ℝ`, then
-`W_p(-z̄) = conj W_p(z) + iπ` on `ℍ`. Indeed `conj W_p(-z̄) + iπ` is another normalized
+`W_p(-conj z) = conj W_p(z) + iπ` on `ℍ`. Indeed `conj W_p(-conj z) + iπ` is another normalized
 primitive of `𝓜_p / G_p`. -/
 theorem normalizedPrimitive_neg_conj {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNormalizedPrimitive p φ W)
     (hφ : ∀ x : ℝ, ‖φ (-(x : ℂ))‖ = ‖φ (x : ℂ)‖) {z : ℂ} (hz : z ∈ upperHalfPlane) :
@@ -545,7 +490,7 @@ theorem normalizedPrimitive_neg_conj {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNorm
     rw [sub_self] at this
     exact this
   have hconst : ∀ z ∈ upperHalfPlane, Vf z - W z = Vf I - W I := fun z hz ↦
-    isOpen_upperHalfPlane''.is_const_of_deriv_eq_zero isPreconnected_upperHalfPlane'' hd h0 hz
+    isOpen_upperHalfPlane.is_const_of_deriv_eq_zero isPreconnected_upperHalfPlane hd h0 hz
       (show (0 : ℝ) < I.im by simp)
   have hrefl : Tendsto (fun z : ℂ ↦ -(starRingEnd ℂ) z) (𝓝[upperHalfPlane] 0)
       (𝓝[upperHalfPlane] 0) := by
@@ -561,7 +506,7 @@ theorem normalizedPrimitive_neg_conj {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNorm
     simp only [Function.comp_apply, map_sub, hVf, conj_log_neg_conj hz]
     ring
   have hI : Vf I - W I = 0 := by
-    have := neBot_nhdsWithin_upperHalfPlane_zero
+    have := nhdsWithin_upperHalfPlane_zero_neBot
     exact tendsto_nhds_unique (tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall
       fun z hz ↦ (hconst z hz).symm)) hlim
   have h := (hconst z hz).trans hI
@@ -570,7 +515,7 @@ theorem normalizedPrimitive_neg_conj {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNorm
   simp only [map_add, conj_conj, map_mul, conj_ofReal, conj_I] at h'
   linear_combination h'
 
-/-- Third identity of (4.2): `Ψ_p(-z̄) = conj Ψ_p(z) + iπ` on `ℍ`, when `|φ|` is even
+/-- Third identity of (4.2): `Ψ_p(-conj z) = conj Ψ_p(z) + iπ` on `ℍ`, when `|φ|` is even
 on `ℝ`. -/
 theorem shiftedMap_neg_conj {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNormalizedPrimitive p φ W)
     (hφ : ∀ x : ℝ, ‖φ (-(x : ℂ))‖ = ‖φ (x : ℂ)‖) {z : ℂ} (hz : z ∈ upperHalfPlane) :

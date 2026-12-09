@@ -1,10 +1,12 @@
 # Module `Positivity` (group E)
 
 File: `PWExtremals/Positivity.lean`. Imports `Amplitudes` and `FourierContinuation` (for
-`alphaP`, `AmplitudeIdentityStatement` and `CosineRepresentation`). Downstream: `MainTheorems`.
+`alphaP`, `AmplitudeIdentityStatement` and `CosineRepresentation`), `PeriodicMap` (for
+`UpsilonImAxisStatement`, `UpsilonImHalfLineStatement`) and `PhaseMap` (for `phaseDomain` in
+`ContourKernelStatement`). Downstream: `MainTheorems`.
 
-Compiled equation numbers: (1.7) `eq:positive-integral` (the blueprint README calls it (1.5);
-(1.5) is `eq:fueq`), (4.4) `eq:L-axis`, (8.1) `eq:imL`, (8.2) `eq:pos`.
+Compiled equation numbers: (1.7) `eq:positive-integral` ((1.5) is `eq:fueq`), (4.4) `eq:L-axis`,
+(8.1) `eq:imL`, (8.2) `eq:pos`.
 
 ## 1. Source
 
@@ -34,9 +36,12 @@ structure IsContourKernel (p : ℝ) (φ J : ℂ → ℂ) : Prop where
 
 def ImagAxisPhaseStatement (p : ℝ) (W : ℂ → ℂ) : Prop :=
   ∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2
-def PeriodicVerticalLinesStatement (p : ℝ) (Υ : ℂ → ℂ) : Prop :=
-  ∀ y : ℝ, 0 < y →
-    (Υ (y * I)).im = (p - 1) * Real.pi / 2 ∧ (Υ (1 / 2 + y * I)).im = -(Real.pi / 2)
+def ContourKernelStatement (p : ℝ) : Prop :=
+  2 < p → ∀ φ W Υ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
+    IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →
+    ImagAxisPhaseStatement p W → IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
+    ∃ ρ : ℂ → ℂ, IsPhaseMap p W Υ ρ (phaseDomain p W) ∧
+      AmplitudeIdentityStatement p φ ρ (phaseDomain p W) ∧ IsContourKernel p φ (jFun p ρ)
 def PhaseStripStatement (ρ : ℂ → ℂ) : Prop :=
   ∀ y : ℝ, 0 < y → 0 < (ρ (y * I)).re ∧ (ρ (y * I)).re < 1 / 2 ∧ 0 < (ρ (y * I)).im
 def ContourIdentityStatement (φ J : ℂ → ℂ) : Prop :=
@@ -62,6 +67,14 @@ Remarks.
   removable singularities at the `τ_n` and is holomorphic wherever `ϱ_p` is, with `ϱ_p' ∉ (-∞,0]`.
 - `IsContourKernel` is the corrected form of the source's "`J_p` is analytic in the closure of the
   right half-plane and `|J_p(z)| ≤ C e^{-π Im z}`" (false near `0`, see §6).
+- **`ContourKernelStatement` is a gap of the source (notebook entry E1): §8 does not prove it
+  correctly.** It asserts that the continued phase map `ρ` gives a kernel `jFun p ρ` with
+  `IsContourKernel`; its proof plan is §4.4 below. `ρ` is existential (as in `PhaseMap`'s
+  `LaplaceRepresentationStatement`) because `jFun p ρ` must be continuous on the edges of the
+  quadrant, where only the analytic continuation of `ϱ_p` is meaningful.
+- The values (8.1) and `Im Υ_p(1/2 + iy) = -π/2` used by `phaseStrip` are
+  `UpsilonImAxisStatement p` and `UpsilonImHalfLineStatement p` of `PeriodicMap`; the former
+  local predicate `PeriodicVerticalLinesStatement` was removed at the consolidation.
 - (1.7) is stated twice: as the improper Fourier integral (what §8 proves) and in the
   cosine-representation form of Theorem 1.3 (what "`φ̂_p = 2∫K_p cosh`" means for the `L¹`
   density). For `p > 2` the improper integral converges but `φ_p ∉ L¹`.
@@ -88,7 +101,8 @@ theorem phaseStrip {p : ℝ} (hp : 2 < p) {W Υ ρ : ℂ → ℂ} {Ω : Set ℂ}
     (hΥ : IsPeriodicPrimitive p Υ) (hℓ : 0 < p * ellP p)
     (hH : ∀ w ∈ upperHalfPlane, 0 < (periodicH p w).im)
     (hρ : IsPhaseMap p W Υ ρ Ω) (hiy : ∀ y : ℝ, 0 < y → (y : ℂ) * I ∈ Ω)
-    (hΨ : ImagAxisPhaseStatement p W) (hlines : PeriodicVerticalLinesStatement p Υ) :
+    (hΨ : ImagAxisPhaseStatement p W) (hax : UpsilonImAxisStatement p)
+    (hhalf : UpsilonImHalfLineStatement p) :
     PhaseStripStatement ρ
 theorem imaginaryAxis_real_pos {φ : ℂ → ℂ} (hφ : Continuous φ) (heven : ∀ z, φ (-z) = φ z)
     (hreal : ∀ z, φ (conj z) = conj (φ z)) (hzeros : ∀ z, φ z = 0 → z.im = 0)
@@ -111,7 +125,8 @@ theorem positiveIntegral {p : ℝ} (hp : 2 < p) {φ W Υ ρ : ℂ → ℂ} {Ω :
     (hφ : IsExtremal p φ) (heven : ∀ z, φ (-z) = φ z) (hreal : ∀ z, φ (conj z) = conj (φ z))
     (hzeros : RealSimpleZeros φ) (hℓ : 0 < ellP p)
     (hΥ : IsPeriodicPrimitive p Υ)
-    (hΨ : ImagAxisPhaseStatement p W) (hlines : PeriodicVerticalLinesStatement p Υ)
+    (hΨ : ImagAxisPhaseStatement p W) (hax : UpsilonImAxisStatement p)
+    (hhalf : UpsilonImHalfLineStatement p)
     (hH : ∀ w ∈ upperHalfPlane, 0 < (periodicH p w).im)
     (hρ : IsPhaseMap p W Υ ρ Ω) (hiy : ∀ y : ℝ, 0 < y → (y : ℂ) * I ∈ Ω)
     (hA : AmplitudeIdentityStatement p φ ρ Ω) (hJ : IsContourKernel p φ (jFun p ρ))
@@ -119,20 +134,22 @@ theorem positiveIntegral {p : ℝ} (hp : 2 < p) {φ W Υ ρ : ℂ → ℂ} {Ω :
     PositiveIntegralStatement p φ
 ```
 
-`hΨ` and `hlines` are supplied by groups C and D (§3); `positiveIntegral` does not re-prove them.
+`hΨ`, `hax` and `hhalf` are supplied by groups C and D (§3); `positiveIntegral` does not re-prove
+them. `hJ` is supplied by `ContourKernelStatement` (gap in §8, §4.4).
 
 ## 3. Dependencies
 
 | Item | Source |
 | --- | --- |
 | `ImagAxisPhaseStatement p W` (4.4) | `Uniqueness.im_shiftedMap_I_mul` (group C, proved from `hW` and `‖φ(-x)‖ = ‖φ(x)‖`) |
-| `PeriodicVerticalLinesStatement p Υ` (8.1) + companion | `PeriodicMap.UpsilonImAxisStatement`, `PeriodicMap.UpsilonImHalfLineStatement` (group D) |
+| `UpsilonImAxisStatement p` (8.1), `UpsilonImHalfLineStatement p` | `PeriodicMap` (group D, imported) |
 | `0 < Im H_p` on `ℍ`, `0 < ℓ_p` | `PeriodicMap.PeriodicHImPosStatement`, `PeriodicMap.ellP_pos` (group D) |
 | `IsPhaseMap p W Υ ρ Ω`, `iℝ₊ ⊆ Ω` (`p ≥ 3/2`) | PhaseMap (`isPhaseMap_phaseMap`, `PhaseDomainThreeHalvesStatement`) |
 | `AmplitudeIdentityStatement p φ ρ Ω` | `Amplitudes.amplitudeIdentity` |
-| `IsContourKernel p φ (jFun p ρ)` | **new local requirement**, see §4.4 and §6 (gap in §8) |
+| `IsContourKernel p φ (jFun p ρ)` | `ContourKernelStatement` (this module): **gap in §8**, see §4.4 and §6 |
+| `phaseDomain` | `PhaseMap` (group D, imported) |
 | `AnalyticityStatement p φ` | `FourierContinuation.analyticity` (only for the cosine-representation clause) |
-| evenness, reality, real zeros of `φ`, `φ(0) = 1` | `Uniqueness.even_of_uniqueExtremal`, Competitors, `RealSimpleZeros` (SimpleZeros), `hφ.1.2` |
+| evenness, reality, real zeros of `φ`, `φ(0) = 1` | `Competitors` (`UniqueExtremal.even`, `UniqueExtremal.conj_conj`), `RealSimpleZeros` (SimpleZeros), `hφ.1.2` |
 
 ## 4. Detailed proof
 
@@ -196,15 +213,16 @@ The small edge near `0` needs `β < 1`, i.e. `p > 2`; the right edge needs the f
    `f_k(ξ) > 0` (`MeasureTheory.setIntegral_pos_iff_support_of_nonneg_ae`); at `ξ = 0`, `f_k(0) ≥ 0`
    (`= 0` for odd `k`).
 
-### 4.4 The kernel bounds `IsContourKernel p φ (jFun p ρ)` (gap in §8)
+### 4.4 The kernel bounds: `ContourKernelStatement` (gap in §8)
 
-This is not proved in the source; it is the corrected replacement of tex 1311. What is needed and
-why it holds:
+**This is not proved in the source** (notebook entry E1); `ContourKernelStatement` is the
+corrected replacement of tex 1311, and this section is its proof plan. What is needed and why
+it holds:
 
 1. *Holomorphy and continuity.* `jFun p ρ` is holomorphic where `ϱ_p` is holomorphic with
    `ϱ_p' ∉ (-∞, 0]`: on the open quadrant (`Ω_p ⊇ Q` for `p ≥ 3/2`; `ϱ_p'(Ω_p) ∩ (-∞,0] = ∅` by
    Amplitudes §4.1), and across `(0,∞)` by Schwarz reflection (`ϱ_p` real and increasing on
-   `(0,∞)`, `ϱ_p(τ_n) = n`, from the boundary correspondence of Theorem 3.7 and Lemma 6.2) — a
+   `(0,∞)`, `ϱ_p(τ_n) = n`, from the boundary correspondence of Theorem 3.6 and Lemma 6.2) — a
    PhaseMap fact.
 2. *`Im J_p = φ_p` on `(0,∞)`*: the amplitude identity on the real axis (Amplitudes, real form).
 3. *Bound at `0`.* `ϱ_p(0) = 0` and, from `Ψ_p(z) = log z + O(1)` (normalization of `W_p`) and
@@ -226,7 +244,7 @@ why it holds:
 | `contourIdentity` | formalizable now | medium–hard (three limits) |
 | cosine-representation clause of (1.7) from the improper integral and Theorem 1.3 (Dirichlet kernel: `2∫₀^R φ cos(ξx) dx = π⁻¹∫₀^π g(η)[D_R(η-ξ) + D_R(η+ξ)] dη → g(ξ)` for `g` real-analytic on `(-π,π)`; Riemann–Lebesgue `tendsto_integral_exp_inner_smul_cocompact`) | formalizable now | medium |
 | `positiveIntegral` | conditional on `IsContourKernel p φ (jFun p ρ)` and the cross-group data of §3 | medium |
-| `IsContourKernel p φ (jFun p ρ)` | conditional (PhaseMap asymptotics, local behaviour of `H_p` at `0`) | hard; owner to be decided |
+| `ContourKernelStatement` (**gap in §8**, plan §4.4) | conditional (PhaseMap asymptotics, local behaviour of `H_p` at `0`); kept in this module | hard |
 
 ## 6. Source issues
 
@@ -259,5 +277,5 @@ why it holds:
    `(p-1)π/2 > π/2`.
 7. **Typos**: section title "Absolute monotonicty" (tex 1195); "absolutely mononotonic" (tex 185);
    "`\sin(\pi \varrho_p z))`" (tex 1304, unbalanced parenthesis).
-8. **Numbering in the blueprint README**: formula `eq:positive-integral` is (1.7) in the compiled
-   source, not (1.5).
+8. **Numbering**: formula `eq:positive-integral` is (1.7) in the compiled source, not (1.5) (the
+   README used (1.5) before the consolidation; corrected).

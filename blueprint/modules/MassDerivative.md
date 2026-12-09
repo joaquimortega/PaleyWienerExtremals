@@ -1,6 +1,7 @@
 # Module `MassDerivative`: the derivative of `p ↦ 𝓜_p` (Lemma 5.1)
 
-Lean file: `PWExtremals/MassDerivative.lean` (imports `PWExtremals.Interfaces`).
+Lean file: `PWExtremals/MassDerivative.lean` (imports `PWExtremals.Interfaces` and
+`PWExtremals.TailEstimate`, hence `Competitors`).
 
 ## 1. Source
 
@@ -33,12 +34,11 @@ Bochner value `0` of a non-integrable function. At `p = 2` (`φ_2 = sinc πz`) t
 
 ### Inputs and intermediate statements
 
-```lean
-def UniformTailBoundStatement : Prop :=
-  ∀ a b M : ℝ, 0 < a → ∃ C : ℝ, ∀ q ∈ Icc a b, ∀ φ : ℂ → ℂ, IsExtremal q φ →
-    extremalValue q ≤ M → ∀ R : ℝ, 0 ≤ R →
-      ∫ x in {x : ℝ | R < |x|}, ‖φ (x : ℂ)‖ ^ q ≤ C / (1 + R)
+The tail bound uniform in the exponent is `TailEstimateUniformStatement` of `TailEstimate`
+(group A), proved there from `BernsteinInput` (`tailEstimateUniform`); the local copy
+`UniformTailBoundStatement`, with the same body, was removed at the consolidation.
 
+```lean
 def MontelInput : Prop :=
   ∀ (f : ℕ → ℂ → ℂ) (B : ℂ → ℝ), Continuous B → (∀ k, Differentiable ℂ (f k)) →
     (∀ k z, ‖f k z‖ ≤ B z) →
@@ -67,17 +67,16 @@ structure ExponentRegularity (φ : ℝ → ℂ → ℂ) (p : ℝ) : Prop where
 
 def ExponentRegularityStatement : Prop :=
   ∀ φ : ℝ → ℂ → ℂ, (∀ q : ℝ, 0 < q → IsExtremal q (φ q)) →
-    (∀ q : ℝ, 0 < q → ∀ x : ℝ, ‖φ q x‖ ≤ 1) → UniformTailBoundStatement →
+    (∀ q : ℝ, 0 < q → ∀ x : ℝ, ‖φ q x‖ ≤ 1) → TailEstimateUniformStatement →
     ∀ p : ℝ, 0 < p → ExtremalContinuityStatement φ p → ExponentRegularity φ p
 ```
 
 ### Proved in the scaffold (namespace `PWExtremals.MassDerivative`)
 
-```lean
-theorem extremalValue_eq_lpMass {p : ℝ} {φ : ℂ → ℂ} (h : IsExtremal p φ) :
-    extremalValue p = lpMass p φ := by
-  ...
+`𝓜_p = ‖φ_p‖_p^p` is `IsExtremal.lpMass_eq` (`Competitors`); the local copy
+`MassDerivative.extremalValue_eq_lpMass` was removed at the consolidation.
 
+```lean
 theorem rpow_mul_log_le_rpow_sub_rpow {s p q : ℝ} (hs : 0 ≤ s) (hp : p ≠ 0) (hq : q ≠ 0) :
     s ^ p * ((q - p) * Real.log s) ≤ s ^ q - s ^ p := by
   ...
@@ -142,14 +141,13 @@ theorem massDerivative_of_exponentRegularity {φ : ℝ → ℂ → ℂ}
 
 | Result | Uses |
 | --- | --- |
-| `extremalValue_eq_lpMass`, power bounds, `integrable_rpow_of_le`, `rpow_sub_rpow_eq_integral` (proved) | none |
-| `sandwich` (proved) | `extremalValue_eq_lpMass`, power bounds |
+| power bounds, `integrable_rpow_of_le`, `rpow_sub_rpow_eq_integral` (proved) | none |
+| `sandwich` (proved) | `IsExtremal.lpMass_eq` (`Competitors`), power bounds |
 | `hasDerivAt_extremalValue_of_tendsto` (proved) | `sandwich` |
 | `massDerivative_of_exponentRegularity` (proved) | the above, `contDiffOn_one_of_hasDerivAt` |
 | `LebesgueRangeStatement p (φ p)` | `TailBound p (φ p)` (interface, Group A `TailEstimate`), `|φ_p| ≤ 1` (`IsExtremal.norm_le_one` in Group A `Competitors`), `integrable_rpow_of_le` |
 | `ExtremalContinuityStatement φ p` | `MontelInput` (external), `ExpTypeBoundInput` (external, Phragmén–Lindelöf; Group D's `UpperGrowthStatement` in `CorrectionLimit` is its upper half-plane half for `PW^p`), `|φ_q| ≤ 1`, `UniqueExtremal p` (Group C `Uniqueness`), `LebesgueRangeStatement p (φ p)` |
-| `ExponentRegularityStatement` | `ExtremalContinuityStatement`, `UniformTailBoundStatement`, `|φ_q| ≤ 1` |
-| `UniformTailBoundStatement` | Group A's `TailEstimateStatement q` for every `q > 0`, which carries the explicit constant `tailConst q 𝓜_q`. `tailConst` is continuous in `q > 0` and nondecreasing in `M ≥ 0`, so it is bounded on `[a, b] × [0, M]`: a short lemma, to be proved where both modules are visible |
+| `ExponentRegularityStatement` | `ExtremalContinuityStatement`, `TailEstimateUniformStatement` (group A `TailEstimate`, proved there from `BernsteinInput` by `tailEstimateUniform`), `|φ_q| ≤ 1` |
 | `MassDerivativeStatement` | `massDerivative_of_exponentRegularity` with `ExponentRegularityStatement`, `ExtremalContinuityStatement` at every `p > 0` |
 
 Lemma 2.2 (`LocalBound`) is not needed, contrary to the source's citation.
@@ -160,7 +158,7 @@ Fix a family `φ` with `IsExtremal q (φ q)` for every `q > 0`.
 
 ### 4.1 The difference quotient (proved)
 
-1. `𝓜_q = ∫ |φ_q|^q` (`extremalValue_eq_lpMass`, via `IsLeast.csInf_eq`).
+1. `𝓜_q = ∫ |φ_q|^q` (`IsExtremal.lpMass_eq`, via `IsLeast.csInf_eq`).
 2. **Power bounds.** For `s ≥ 0` and `p, q ≠ 0`:
    `s^p (q - p) log s ≤ s^q - s^p ≤ s^q (q - p) log s`. For `s > 0`, write
    `s^q = s^p e^{(q-p) log s}` and use `e^x ≥ 1 + x` (`Real.add_one_le_exp`); for `s = 0` all
@@ -217,7 +215,7 @@ restrictions of the joint map `(q, r) ↦ ∫ |φ_q|^r log |φ_q|`.
 
 Fix `δ > 0` small with `p - δ > (p + δ)/2 + δ`. For `q, r ∈ [p - δ, p + δ]`:
 
-1. *Uniform tails.* Since `𝓜_q ≤ M` near `p` (§4.3), `UniformTailBoundStatement` gives
+1. *Uniform tails.* Since `𝓜_q ≤ M` near `p` (§4.3), `TailEstimateUniformStatement` gives
    `∫_{|x| > R} |φ_q|^q ≤ C/(1 + R)` with `C` independent of `q`. The dyadic Hölder argument
    (§4.2) then gives `∫_{|x| > R} |φ_q|^{r'} ≤ C' R^{1 - 2r'/q}` for `r' = r - η > q/2`,
    uniformly in `q, r`.
@@ -241,9 +239,8 @@ continuous in `q` and `𝓜_q`.
 | power bounds, identity, sandwich, slope squeeze, `C¹` criterion, `massDerivative_of_exponentRegularity` | proved | done |
 | `LebesgueRangeStatement` | to prove from `TailBound`, `|φ| ≤ 1` | medium, about 200 lines |
 | `ExtremalContinuityStatement` | conditional on `MontelInput`, `ExpTypeBoundInput`, `UniqueExtremal`, `|φ_q| ≤ 1` | medium to hard, about 300 lines |
-| `ExponentRegularityStatement` | conditional on `UniformTailBoundStatement` | hard, about 400 lines |
+| `ExponentRegularityStatement` | conditional on `TailEstimateUniformStatement` (available from `BernsteinInput`) | hard, about 400 lines |
 | `MassDerivativeStatement` | conditional assembly: `massDerivative_of_exponentRegularity` with the two statements above | easy |
-| `UniformTailBoundStatement` | Group A (`TailEstimate`): rerun the proof of Lemma 2.1 with explicit constants | medium |
 
 ## 6. Source issues
 

@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PWExtremals.PeriodicMap
+public import PWExtremals.ImageDomain
 
 /-!
 # The phase map `ϱ_p = Υ_p⁻¹ ∘ Ψ_p`
@@ -17,9 +18,10 @@ Lemma 6.3 (the quadrant outside the disc of radius `a_p` lies in `Ω_p`), Lemma 
 (6.5) `ϱ_p = z + 1/2 - 1/p + K + R` with the odd Laurent series (6.6), and Lemma 6.5
 (`lem:Laplace`, the interface `LaplaceRepresentation`).
 
-Proved here: `isPhaseMap_phaseMap` (the phase map exists as soon as `Υ_p(ℍ) = Σ_p`) and
-`mem_periodicDomain_of_zero_lt_re` (the right half-plane lies in `Σ_p`). The analytic
-continuation steps (Schwarz reflection, boundary correspondence) are recorded as statements;
+Proved here: `isPhaseMap_phaseMap` (the phase map exists as soon as `Υ_p(ℍ) = Σ_p`); that
+the right half-plane lies in `Σ_p` is `mem_periodicDomain_of_re_pos` in `ImageDomain`. The
+analytic continuation steps (Schwarz reflection, `SchwarzReflectionInput` in
+`PWExtremals.Inputs`, and the boundary correspondence) are recorded as statements;
 the passage from (6.5)–(6.6) to Lemma 6.5 (`LaplaceFromSplittingStatement`) and its three
 ingredients are self-contained and formalizable with current Mathlib.
 -/
@@ -55,19 +57,6 @@ theorem isPhaseMap_phaseMap {p : ℝ} {W Υ : ℂ → ℂ} (h : PeriodicImage p 
     { subset := fun z hz ↦ hz.1
       mapsTo := fun z hz ↦ Function.invFunOn_mem (hex z hz)
       comp_eq := fun z hz ↦ Function.invFunOn_eq (hex z hz) }
-
-/-- Every point of the open right half-plane lies in `Σ_p`: the pockets `S_n^+` lie in
-`{Re w ≤ 0}`. -/
-theorem mem_periodicDomain_of_zero_lt_re (p : ℝ) {w : ℂ} (hw : 0 < w.re) :
-    w ∈ periodicDomain p := by
-  simp only [periodicDomain, pocketPlus, mem_compl_iff, mem_iUnion, mem_ofPred_eq, not_exists]
-  rintro n ⟨h1, h2, h3⟩
-  have hexp : Real.pi * (1 + p * n) = Real.pi + Real.pi * p * n := by ring
-  have hpos : 0 < Real.sin (w.im + Real.pi * (1 + p * n)) :=
-    Real.sin_pos_of_pos_of_lt_pi (by linarith [hexp]) (by linarith [hexp])
-  have hlog : Real.log (Real.sin (w.im + Real.pi * (1 + p * n))) ≤ 0 :=
-    Real.log_nonpos hpos.le (Real.sin_le_one _)
-  linarith
 
 /-! ### Lemma 6.3 and the case `p ≥ 3/2` -/
 
@@ -106,17 +95,6 @@ def PhaseDistortionStatement (p : ℝ) : Prop :=
     Tendsto (fun y : ℝ ↦ (ρ (y * I)).im / y) atTop (𝓝 1)
 
 /-! ### Schwarz reflection and the real-axis behaviour of `ϱ_p` -/
-
-/-- External input: the Schwarz reflection principle [Ahlfors, *Complex Analysis*, §4.6.5].
-If `U` is open and symmetric about `ℝ`, `f` is holomorphic on `U ∩ ℍ`, continuous on
-`U ∩ {Im z ≥ 0}` and real on `U ∩ ℝ`, then `f` extended by `z ↦ \overline{f(z̄)}` is holomorphic
-on `U`. (Provable from Mathlib's Morera theorem on discs; the reflection in `iℝ` is the
-rotated case.) -/
-def SchwarzReflectionInput : Prop :=
-  ∀ (U : Set ℂ) (f : ℂ → ℂ), IsOpen U → (∀ z ∈ U, starRingEnd ℂ z ∈ U) →
-    DifferentiableOn ℂ f (U ∩ upperHalfPlane) → ContinuousOn f (U ∩ {z | 0 ≤ z.im}) →
-    (∀ x : ℝ, (x : ℂ) ∈ U → (f x).im = 0) →
-    DifferentiableOn ℂ (fun z ↦ if 0 ≤ z.im then f z else starRingEnd ℂ (f (starRingEnd ℂ z))) U
 
 /-- The claim of tex line 993 and the abstract: at every `x > a_p` the phase map has a real
 boundary value from `ℍ`, equal to `n` at the zero `x = τ_n` (`ϱ_p(τ_n) = n`), because
@@ -168,26 +146,6 @@ def PhaseSplittingStatement (p : ℝ) : Prop :=
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → IsPhaseMap p W Υ ρ (phaseDomain p W) →
     0 < a → Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (a : ℂ)) (𝓝 (-(Real.pi / 2 * I))) →
     PhaseSplitting p a ρ
-
-/-! ### Lemma 6.5 with a real kernel -/
-
-/-- The Laplace representation of Lemma 6.5 with, in addition, a kernel `B` that is real on
-the real axis (`B(ξ̄) = \overline{B(ξ)}`), as used in the proof of Lemma 7.1 ("since both `B`
-and `B₁` are real"). The interface `LaplaceRepresentation` omits the reality condition. -/
-def LaplaceRepresentationReal (p a : ℝ) (ρ : ℂ → ℂ) : Prop :=
-  ∃ B : ℂ → ℂ,
-    DifferentiableOn ℂ B {ξ | |ξ.im| < 2 * Real.pi} ∧ (∀ ξ, B (-ξ) = B ξ) ∧
-    (∀ ξ, B (starRingEnd ℂ ξ) = starRingEnd ℂ (B ξ)) ∧
-    (∀ ε > 0, ∀ δ, 0 < δ → δ < 2 * Real.pi → ∃ C : ℝ,
-      ∀ ξ : ℂ, |ξ.im| ≤ δ → ‖B ξ‖ ≤ C * Real.exp ((a + ε) * |ξ.re|)) ∧
-    ∀ z : ℂ, a < z.re →
-      ρ z = z + 1 / 2 - 1 / p + ∫ ξ in Ioi (0 : ℝ), Complex.exp (-z * ξ) * B ξ
-
-/-- A real Laplace representation is a Laplace representation. -/
-theorem LaplaceRepresentationReal.laplaceRepresentation {p a : ℝ} {ρ : ℂ → ℂ}
-    (h : LaplaceRepresentationReal p a ρ) : LaplaceRepresentation p a ρ := by
-  obtain ⟨B, hB, heven, -, hbound, hρ⟩ := h
-  exact ⟨B, hB, heven, hbound, hρ⟩
 
 /-! ### Self-contained ingredients of Lemma 6.5 -/
 
@@ -270,30 +228,42 @@ def CosineTransformStatement : Prop :=
         phaseCorrectionK a ω z
 
 /-- From (6.5)–(6.6) to (6.7): a map with the representation `PhaseSplitting p a ρ` agrees on
-`{Re z > a, Im z > 0}` with a map having the (real) Laplace representation of Lemma 6.5. -/
+`{Re z > a, Im z > 0}` with a map having the Laplace representation of Lemma 6.5 (with real
+kernel). -/
 def LaplaceFromSplittingStatement (p : ℝ) : Prop :=
   ∀ (a : ℝ) (ρ : ℂ → ℂ), 0 ≤ a → PhaseSplitting p a ρ →
     ∃ ρ' : ℂ → ℂ, (∀ z : ℂ, 0 < z.im → a < z.re → ρ' z = ρ z) ∧
-      LaplaceRepresentationReal p a ρ'
+      LaplaceRepresentation p a ρ'
 
 /-! ### Lemma 6.5 -/
 
 /-- Lemma 6.5 (`lem:Laplace`): there are `a > 0` and a map `ρ` which is a phase map on `Ω_p`
-and has the (real) Laplace representation (6.7) on `{Re z > a}` (there `ρ` is the analytic
-continuation of `ϱ_p`). The interface form follows by
-`LaplaceRepresentationReal.laplaceRepresentation`. -/
+and has the Laplace representation (6.7), with a kernel real on the real axis, on
+`{Re z > a}` (there `ρ` is the analytic continuation of `ϱ_p`); this is the interface
+`LaplaceRepresentation`. -/
 def LaplaceRepresentationStatement (p : ℝ) : Prop :=
   0 < p → ∀ φ W Υ : ℂ → ℂ, IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → CorrectionLimit p φ → ConformalImage p W →
     (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
     ∃ a : ℝ, 0 < a ∧ ∃ ρ : ℂ → ℂ,
-      IsPhaseMap p W Υ ρ (phaseDomain p W) ∧ LaplaceRepresentationReal p a ρ
+      IsPhaseMap p W Υ ρ (phaseDomain p W) ∧ LaplaceRepresentation p a ρ
+
+/-- `ϱ_p` is real on the ray `(a, ∞)` (§6: "`ϱ_p` is real on the real line"); a property of
+the continued phase map, since `IsPhaseMap` only covers points of `ℍ`. -/
+def PhaseRealOnRay (ρ : ℂ → ℂ) (a : ℝ) : Prop :=
+  ∀ x : ℝ, a < x → (ρ (x : ℂ)).im = 0
+
+/-- `ϱ_p(τ_n) = n` for all large `n` (abstract of the paper, §6): `(τ_n, τ_{n+1})` and
+`(n, n + 1)` have the same image arc under `Ψ_p` and `Υ_p`. A property of the continued phase
+map, since `IsPhaseMap` only covers points of `ℍ`. -/
+def PhaseInterpolation (ρ : ℂ → ℂ) (τ : ℕ → ℝ) : Prop :=
+  ∀ᶠ n : ℕ in atTop, ρ (τ n : ℂ) = n
 
 /-- The package used by §§7–9: the continued phase map `ρ` is a phase map on `Ω_p ⊇`
-`{Re z ≥ 0, Im z > 0, |z| > a}` (Lemma 6.3), has the real Laplace representation of Lemma 6.5,
-is real on `(a, ∞)` and interpolates the zeros, `ϱ_p(τ_n) = n` for large `n` (abstract;
-`(τ_n, τ_{n+1})` and `(n, n + 1)` have the same image arc). -/
+`{Re z ≥ 0, Im z > 0, |z| > a}` (Lemma 6.3), has the Laplace representation of Lemma 6.5,
+is real on `(a, ∞)` (`PhaseRealOnRay`) and interpolates the zeros, `ϱ_p(τ_n) = n` for large
+`n` (`PhaseInterpolation`). -/
 def PhaseContinuationStatement (p : ℝ) : Prop :=
   0 < p → ∀ (φ W Υ : ℂ → ℂ) (τ : ℕ → ℝ), IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     ZeroEnumeration φ τ → IsNormalizedPrimitive p φ W → CorrectionLimit p φ →
@@ -302,8 +272,7 @@ def PhaseContinuationStatement (p : ℝ) : Prop :=
     ∃ a : ℝ, 0 < a ∧ ∃ ρ : ℂ → ℂ,
       IsPhaseMap p W Υ ρ (phaseDomain p W) ∧
       {z : ℂ | 0 ≤ z.re ∧ 0 < z.im ∧ a < ‖z‖} ⊆ phaseDomain p W ∧
-      LaplaceRepresentationReal p a ρ ∧ (∀ x : ℝ, a < x → (ρ x).im = 0) ∧
-      ∀ᶠ n : ℕ in atTop, ρ (τ n) = n
+      LaplaceRepresentation p a ρ ∧ PhaseRealOnRay ρ a ∧ PhaseInterpolation ρ τ
 
 /-! ### The resonant case `2/p ∈ ℤ` -/
 
@@ -332,6 +301,6 @@ def LaplaceRepresentationResonantStatement (p : ℝ) : Prop :=
     (∀ y : ℝ, 0 < y → (shiftedMap p W (y * I)).im = Real.pi / 2) →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ →
     ∃ a : ℝ, 0 < a ∧ ∃ ρ : ℂ → ℂ, IsPhaseMap p W Υ ρ (phaseDomain p W) ∧
-      LaplaceRepresentationReal p a ρ ∧ LaplaceEntire p a ρ
+      LaplaceRepresentation p a ρ ∧ LaplaceEntire p a ρ
 
 end PWExtremals

@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PWExtremals.Interfaces
+public import PWExtremals.TailEstimate
 
 /-!
 # The derivative of `p ↦ 𝓜_p` (Lemma 5.1)
@@ -21,7 +22,8 @@ This file formalizes Lemma 5.1 (`e:env:derivative`, equation (5.1) `e:eq:mass-de
   log-moments are continuous at `q = p` (proved here).
 * `ExponentRegularity`: the continuity in the exponent that the paper derives (incorrectly
   attributed to Lemma 2.2) from the local uniform convergence `φ_q → φ_p` and a tail bound
-  uniform in `q` (`UniformTailBoundStatement`).
+  uniform in `q` (`TailEstimateUniformStatement` of `TailEstimate`, proved there from
+  `BernsteinInput`).
 * `MassDerivativeStatement`: Lemma 5.1.
 -/
 
@@ -44,14 +46,6 @@ def MassDerivativeStatement : Prop :=
     ∀ p : ℝ, 0 < p →
       Integrable (fun x : ℝ ↦ ‖φ p x‖ ^ p * Real.log ‖φ p x‖) ∧
       HasDerivAt extremalValue (logMoment p (φ p)) p
-
-/-- The tail bound of Lemma 2.1, uniform in the exponent. The proof of Lemma 2.1 gives a
-constant depending only on `q` and `𝓜_q`, continuously; this is the form needed for the
-continuity of `q ↦ φ_q` in Lemma 5.1. To be supplied by `TailEstimate` (Group A). -/
-def UniformTailBoundStatement : Prop :=
-  ∀ a b M : ℝ, 0 < a → ∃ C : ℝ, ∀ q ∈ Icc a b, ∀ φ : ℂ → ℂ, IsExtremal q φ →
-    extremalValue q ≤ M → ∀ R : ℝ, 0 ≤ R →
-      ∫ x in {x : ℝ | R < |x|}, ‖φ (x : ℂ)‖ ^ q ≤ C / (1 + R)
 
 /-- External input (Montel's theorem for entire functions, not in Mathlib): a sequence of
 entire functions bounded by a fixed continuous function has a locally uniformly convergent
@@ -94,17 +88,10 @@ structure ExponentRegularity (φ : ℝ → ℂ → ℂ) (p : ℝ) : Prop where
 `|φ_q| ≤ 1` (dominated convergence on `[-R, R]`, dyadic Hölder on `|x| > R`). -/
 def ExponentRegularityStatement : Prop :=
   ∀ φ : ℝ → ℂ → ℂ, (∀ q : ℝ, 0 < q → IsExtremal q (φ q)) →
-    (∀ q : ℝ, 0 < q → ∀ x : ℝ, ‖φ q x‖ ≤ 1) → UniformTailBoundStatement →
+    (∀ q : ℝ, 0 < q → ∀ x : ℝ, ‖φ q x‖ ≤ 1) → TailEstimateUniformStatement →
     ∀ p : ℝ, 0 < p → ExtremalContinuityStatement φ p → ExponentRegularity φ p
 
 namespace MassDerivative
-
-/-- The extremal value is attained by an extremal function. -/
-theorem extremalValue_eq_lpMass {p : ℝ} {φ : ℂ → ℂ} (h : IsExtremal p φ) :
-    extremalValue p = lpMass p φ := by
-  unfold extremalValue
-  apply IsLeast.csInf_eq
-  exact ⟨⟨φ, h.1, rfl⟩, by rintro _ ⟨f, hf, rfl⟩; exact h.2 f hf⟩
 
 /-- Lower power bound: `s^p (q - p) log s ≤ s^q - s^p` for `s ≥ 0` and `p, q ≠ 0`. -/
 theorem rpow_mul_log_le_rpow_sub_rpow {s p q : ℝ} (hs : 0 ≤ s) (hp : p ≠ 0) (hq : q ≠ 0) :
@@ -169,8 +156,8 @@ theorem sandwich {p q : ℝ} (hp : p ≠ 0) (hq : q ≠ 0) {φp φq : ℂ → �
   have hpp : Integrable (fun x : ℝ ↦ ‖φp x‖ ^ p) := hφp.1.1.2
   have hφq_adm : φq ∈ Admissible p := ⟨⟨hφq.1.1.1, hqp⟩, hφq.1.2⟩
   have hφp_adm : φp ∈ Admissible q := ⟨⟨hφp.1.1.1, hpq⟩, hφp.1.2⟩
-  have eq_q := extremalValue_eq_lpMass hφq
-  have eq_p := extremalValue_eq_lpMass hφp
+  have eq_q := hφq.lpMass_eq.symm
+  have eq_p := hφp.lpMass_eq.symm
   constructor
   · -- `𝓜_p ≤ ∫ |φ_q|^p`
     have hle : extremalValue p ≤ lpMass p φq := by

@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PWExtremals.Interfaces
+public import PWExtremals.BoundarySurjectivity
 
 /-!
 # The periodic comparison map `Υ_p`
@@ -90,7 +91,7 @@ def PeriodicHImPosStatement (p : ℝ) : Prop :=
 def PeriodicHPeriodicStatement (p : ℝ) : Prop :=
   0 < p → ∀ z ∈ upperHalfPlane, periodicH p (z + 1) = periodicH p z
 
-/-- The reflection symmetry `H_p(-z̄) = -\overline{H_p(z)}` (from the evenness of
+/-- The reflection symmetry `H_p(-conj z) = -conj H_p(z)` (from the evenness of
 `|sin π x|^p`). Together with periodicity it gives `H_p(iy), H_p(1/2 + iy) ∈ iℝ`. -/
 def PeriodicHReflectStatement (p : ℝ) : Prop :=
   ∀ z : ℂ, periodicH p (-(starRingEnd ℂ z)) = -(starRingEnd ℂ (periodicH p z))
@@ -220,19 +221,11 @@ discussion shows that `Ψ_p` maps `ℍ` into `Δ_p`"); see the module guide. -/
 def PeriodicMapsToStatement (p : ℝ) : Prop :=
   0 < p → ∀ Υ, IsPeriodicPrimitive p Υ → MapsTo Υ upperHalfPlane (periodicDomain p)
 
-/-- Local restatement of Lemma 3.7 (`lem:boundary-surjectivity`), with the same body as
-Group C's `BoundarySurjectivityStatement`: a univalent map of `ℍ` into a simply connected
-proper subdomain `D` whose boundary limits exist and lie on `∂D` at almost every real point
-is onto `D`. -/
-def SurjectivityFromBoundaryStatement : Prop :=
-  ∀ (D : Set ℂ) (F : ℂ → ℂ), IsOpen D → IsSimplyConnected D → D ≠ univ →
-    DifferentiableOn ℂ F upperHalfPlane → InjOn F upperHalfPlane →
-    MapsTo F upperHalfPlane D →
-    (∀ᵐ x : ℝ, ∃ w ∈ frontier D, Tendsto F (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 w)) →
-    F '' upperHalfPlane = D
-
 /-- The periodic analogue of Theorem 3.6 (`e:cf:onto`): `Υ_p` maps `ℍ` conformally onto `Σ_p`
-(tex line 977). -/
+(tex line 977). Planned proof: `UpsilonInjOnStatement`, `PeriodicMapsToStatement`,
+`PeriodicBoundaryFrontierStatement` and Lemma 3.7 (`BoundarySurjectivityStatement` of
+`BoundarySurjectivity`) applied to `D = Σ_p` (open, simply connected and proper by
+`ImageDomain`). -/
 def PeriodicImageStatement (p : ℝ) : Prop :=
   0 < p → ∀ Υ, IsPeriodicPrimitive p Υ → PeriodicImage p Υ
 

@@ -11,26 +11,27 @@ public import PWExtremals.Interfaces
 # The image domain `Δ_p` and the periodic domain `Σ_p`
 
 Elementary geometry of the pockets `S_n^±` (§3.3, tex lines 562–572), of the image domain
-`Δ_p = ℂ \ ⋃_{n ≥ 0} (S_n^+ ∪ S_n^-)` of Theorem 3.7 and of the periodic domain
+`Δ_p = ℂ \ ⋃_{n ≥ 0} (S_n^+ ∪ S_n^-)` of Theorem 3.6 (`e:cf:onto`) and of the periodic domain
 `Σ_p = ℂ \ ⋃_{n ∈ ℤ} S_n^+` of §6.1 (tex lines 976–978).
 
 The pockets are defined in `PWExtremals.Objects` with the corrected profile
 `sin (v + π(1 + pn))` for `S_n^+` (the source prints `sin (π(1 + pn) - v)`). With
-`θ = -πpn - v` this is `sin θ`, the profile of the boundary curves (3.10)–(3.11) and of
-Lemma 3.5.
+`θ = -πpn - v` this is `sin θ`, the profile of the boundary curves (3.17)–(3.18)
+(`eq:boundary1`, `eq:boundary2`) and of Lemma 3.5.
 
 ## Main results
 
 * `mem_pocketMinus_iff`, `imageDomain_reflect`: `S_n^-` is the reflection of `S_n^+` in the
-  line `v = π/2`, so `Δ_p` is invariant under `w ↦ conj w + iπ` (compare (4.3)).
+  line `v = π/2`, so `Δ_p` is invariant under `w ↦ conj w + iπ` (compare the third identity
+  of (4.2)).
 * `strip_subset_imageDomain`: the closed strip `0 ≤ Im w ≤ π` lies in `Δ_p`.
 * `periodicDomain_subset_imageDomain_iff`: for `p > 0`, `Σ_p ⊆ Δ_p ↔ 2/p ∈ ℤ_{>0}`
   (the "resonance" used in §§6–9); `pocketMinus_eq_pocketPlus` is the underlying identity
   `S_n^- = S^+_{-n-N}` when `pN = 2`.
 * `isOpen_imageDomain`, `isOpen_periodicDomain`, `isSimplyConnected_imageDomain`,
-  `imageDomain_ne_univ`: the hypotheses on `Δ_p` needed to apply Lemma 3.6.
+  `imageDomain_ne_univ`: the hypotheses on `Δ_p` needed to apply Lemma 3.7.
 * `arcPoint_mem_pocketPlus`, `arcPoint_mem_frontier`: the boundary curves of the paper lie
-  on the frontier of `Δ_p`; `cornerPoint_mem_pocketPlus` (corners for `p < 1`) and
+  on the frontier of `Δ_p`; `corner_mem_pocketPlus` (corners for `p < 1`) and
   `pocketPlus_disjoint` (`p ≥ 1`).
 * `imageDomain_two`: `Δ_2 = Σ_2` (sanity check `p = 2`).
 -/
@@ -436,7 +437,7 @@ theorem isPathConnected_imageDomain (p : ℝ) : IsPathConnected (imageDomain p) 
 /-! ### Boundary arcs, tips and corners -/
 
 /-- The point `log sin θ + i(-πpn - θ)` of the boundary curve of `S_n^+`; in the coordinates
-of `Ψ_p` this is the parametrization (3.10)–(3.11) with `θ = θ_p(x)`. -/
+of `Ψ_p` this is the parametrization (3.17)–(3.18) with `θ = θ_p(x)`. -/
 def arcPoint (p : ℝ) (n : ℤ) (θ : ℝ) : ℂ :=
   (Real.log (Real.sin θ) : ℂ) + ((-(Real.pi * p * n) - θ : ℝ) : ℂ) * I
 
@@ -653,7 +654,7 @@ theorem pocketPlus_disjoint {p : ℝ} (hp : 1 ≤ p) {m n : ℤ} (h : m ≠ n) :
 `reflectHalf_arcPoint_mem_frontier` and `corner_mem_frontier`): every frontier point of `Δ_p`
 is a point of a boundary arc, a corner (for `p < 1`), or the reflection of one. Elementary
 (to be proved in the implementation phase); it is the geometric input that turns the
-boundary curves (3.10)–(3.11) of Lemma 3.5 into the hypothesis `FrontierClusterStatement`
+boundary curves (3.17)–(3.18) and Lemma 3.5 into the hypothesis `FrontierClusterStatement`
 of `ConformalImage`. -/
 def FrontierImageDomainStatement (p : ℝ) : Prop :=
   ∀ w ∈ frontier (imageDomain p), ∃ n : ℕ, ∃ θ ∈ closure (arcRange p n) ∩ Ioo 0 Real.pi,

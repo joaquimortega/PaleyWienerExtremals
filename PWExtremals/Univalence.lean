@@ -83,13 +83,9 @@ theorem im_ofReal_div_neg {a : ℝ} (ha : 0 < a) {w : ℂ} (hw : 0 < w.im) :
   simp only [Complex.ofReal_im, zero_mul, zero_div, Complex.ofReal_re, zero_sub, neg_lt_zero]
   positivity
 
-/-- The upper half-plane is convex. -/
-theorem convex_upperHalfPlane : Convex ℝ upperHalfPlane :=
-  convex_halfSpace_im_gt 0
-
 /-- **Univalence of `W_p`** (first assertion of Lemma 3.4): a primitive of `𝓜_p / G_p` is injective
 on `ℍ`, because `im (𝓜_p / G_p) < 0` there. The positivity of `im G_p` is proved in
-`CauchyTransform`, and `0 < 𝓜_p` in `CauchyTransform` or `Competitors`. -/
+`CauchyTransform`, and `0 < 𝓜_p` in `Competitors` (`IsExtremal.extremalValue_pos`). -/
 theorem IsNormalizedPrimitive.injOn {p : ℝ} {φ W : ℂ → ℂ} (hW : IsNormalizedPrimitive p φ W)
     (hM : 0 < extremalValue p) (hG : ∀ z ∈ upperHalfPlane, 0 < (cauchyG p φ z).im) :
     InjOn W upperHalfPlane :=

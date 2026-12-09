@@ -343,8 +343,8 @@ theorem tailBound (hp : 0 < p) (hB : BernsteinInput) (h : IsExtremal p φ) : Tai
   tailBound_of_tailEstimate (tailEstimate hp hB) h
 
 /-- Lemma 2.1 uniformly in the exponent: for `0 < a`, `q ∈ [a, b]` and `𝓜_q ≤ M` the constant can be
-chosen independently of `q`. This is the form used in Lemma 5.1 (tex 754–761); it has the same
-content as `UniformTailBoundStatement` of `MassDerivative` (group F). -/
+chosen independently of `q`. This is the form used in Lemma 5.1 (tex 754–761), a hypothesis of
+`ExponentRegularityStatement` in `MassDerivative`. -/
 def TailEstimateUniformStatement : Prop :=
   ∀ a b M : ℝ, 0 < a → ∃ C : ℝ, ∀ q ∈ Icc a b, ∀ φ : ℂ → ℂ, IsExtremal q φ →
     extremalValue q ≤ M → ∀ R : ℝ, 0 ≤ R →

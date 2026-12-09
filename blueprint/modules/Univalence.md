@@ -27,9 +27,9 @@ theorem injOn_of_im_deriv_neg {U : Set ℂ} (hU : Convex ℝ U) {f f' : ℂ → 
 
 theorem im_ofReal_div_neg {a : ℝ} (ha : 0 < a) {w : ℂ} (hw : 0 < w.im) :
     ((a : ℂ) / w).im < 0
-
-theorem convex_upperHalfPlane : Convex ℝ upperHalfPlane
 ```
+
+`convex_upperHalfPlane` (formerly here) is in `Basic` since the consolidation.
 
 **Univalence of `W_p`** (Lemma 3.4) and **of `Υ_p`** (Lemma 6.2):
 
@@ -47,10 +47,9 @@ The normalization of `W` (resp. `Υ`) plays no role; only the derivative is used
 
 ## 3. Dependencies
 
-No inputs and no import from the group (only `Interfaces`). The hypotheses of the two
-applications are supplied by:
-- `0 < extremalValue p`: `CauchyTransform.extremalValue_pos_of_isExtremal` (or
-  `Competitors.IsExtremal.extremalValue_pos`);
+No inputs and no import from the group (only `Interfaces`; `convex_upperHalfPlane` comes from
+`Basic`). The hypotheses of the two applications are supplied by:
+- `0 < extremalValue p`: `Competitors.IsExtremal.extremalValue_pos`;
 - `0 < Im G_p` on `ℍ`: `CauchyTransform.im_cauchyG_pos`;
 - `0 < p ℓ_p` and `0 < Im H_p` on `ℍ`: `PeriodicMap` (group D). (`Im H_p(z) = ∫ |sin πx|^p y/|x - z|² dx`,
   exactly as for `G_p`; `ℓ_p > 0` since `sin^p(πt) > 0` on `(0,1)`.)

@@ -21,11 +21,12 @@ The chain, with the sign corrections found while preparing this file (see the gu
   `|φ_p|²` instead of `|φ_p|^p` and `+ R Im F(iR)` instead of `- R Im F(iR)`. Checked
   numerically at `p = 2`.
 * `BridgeLimit` is equation (5.6) (`e:eq:bridge`), correct as printed; it follows from (5.5),
-  Lemma 5.2 (`CorrectionLimit`) and `log φ_p(iy)/y → π` (`LogAxisGrowth`)
+  Lemma 5.2 (`CorrectionLimit`) and `log φ_p(iy)/y → π` (the interface `LogAxisGrowth`)
   (`Monotonicity.bridgeLimit_of_regularizedIdentity`, proved here).
-* `KeyInequality` is Lemma 5.3 (`eq:keyin`). It makes every interval `(τ_n, τ_{n+1})`
-  contribute positively to the left side of (5.6) (`IntervalPositivity`), so that limit is
-  **positive** (the source says "negative"), which is exactly `EntropyPositivityStatement`.
+* `KeyInequality` is Lemma 5.3 (inequality (5.7) `eq:keyin`). It makes every interval
+  `(τ_n, τ_{n+1})` contribute positively to the left side of (5.6) (`IntervalPositivity`), so
+  that limit is **positive** (the source says "negative"), which is exactly
+  `EntropyPositivityStatement`.
 * `Monotonicity.monotonicity_of_massDerivative` (proved here): Lemma 5.1, `𝓜_p > 0` and the
   positivity give Theorem 1.2.
 -/
@@ -69,17 +70,6 @@ def zeroCount (τ : ℕ → ℝ) (x : ℝ) : ℕ := Nat.card {n : ℕ // 1 ≤ n
 
 /-- The weight `R²/(x² + R²) = R · Im (-1/(x - iR)) · π / π` of the Poisson kernel at `iR`. -/
 def poissonWeight (R x : ℝ) : ℝ := R ^ 2 / (x ^ 2 + R ^ 2)
-
-/-- The envelope `sup_x x² |φ(x)|^p < ∞`, i.e. `Im G_p(x + i0) = π x² |φ_p(x)|^p` is bounded.
-The source attributes it to Theorem 1.4; it follows from the amplitude formula of §7.1
-(`φ_p(x) = α_p x^{-2/p} ϱ_p'(x)^{-1/p} sin(π ϱ_p(x))`). -/
-def EnvelopeBound (p : ℝ) (φ : ℂ → ℂ) : Prop :=
-  ∃ C : ℝ, ∀ x : ℝ, x ^ 2 * ‖φ (x : ℂ)‖ ^ p ≤ C
-
-/-- `log φ_p(iy)/y → π` as `y → ∞`, established in the proof of Lemma 5.2 (the indicator of
-`φ_p` at `π/2` is `π`). Proposed as a companion of the interface `CorrectionLimit`. -/
-def LogAxisGrowth (φ : ℂ → ℂ) : Prop :=
-  Tendsto (fun y : ℝ ↦ Real.log ‖φ ((y : ℂ) * I)‖ / y) atTop (𝓝 Real.pi)
 
 /-- `F` belongs to the Hardy space `H²` of the upper half-plane. -/
 def InHardyTwo (F : ℂ → ℂ) : Prop :=
@@ -164,7 +154,7 @@ structure BoundaryArgumentData (p : ℝ) (φ : ℂ → ℂ) (τ : ℕ → ℝ) (
   tendsto_right : ∀ n : ℕ, 1 ≤ n →
     Tendsto (fun t ↦ arg (g t)) (𝓝[<] (τ (n + 1))) (𝓝 (Real.pi / 2 * (1 + min 1 p)))
 
-/-- Lemma 5.3 (`eq:keyin`), stated without the inverse functions `x_n(θ)`: if
+/-- Lemma 5.3 ((5.7) `eq:keyin`), stated without the inverse functions `x_n(θ)`: if
 `τ_n < x < x' < τ_{n+1}` and `arg g(x) + arg g(x') = π` (i.e. `θ = π/2 ∓ ξ`), then
 `|g(x)|/x > |g(x')|/x'`. -/
 def KeyInequality (τ : ℕ → ℝ) (g : ℝ → ℂ) : Prop :=
@@ -207,7 +197,7 @@ def ArcBoundaryValues (p : ℝ) (W : ℂ → ℂ) (τ : ℕ → ℝ) (g : ℝ �
       (𝓝 ((Real.log (Real.sin (arg (g x))) : ℂ) +
         ((-(Real.pi * p * n) - arg (g x) : ℝ) : ℂ) * I))
 
-/-- Boundary values of `Q = π⁻¹ arg Ψ_p⁻¹` (from Theorem 3.7, the boundary curves and Group C's
+/-- Boundary values of `Q = π⁻¹ arg Ψ_p⁻¹` (from Theorem 3.6, the boundary curves and Group C's
 `FrontierImageDomainStatement`): if `z_k ∈ ℍ` and `Ψ_p(z_k)` tends to a finite frontier point
 `w` of `Δ_p`, then `arg z_k → 0` if `Im w < 0` and `arg z_k → π` if `Im w > π`. -/
 def ArgBoundaryValues (p : ℝ) (W : ℂ → ℂ) : Prop :=
@@ -348,7 +338,7 @@ theorem monotonicity_of_massDerivative (hmass : MassDerivativeStatement)
     have hi1 : Integrable (fun x : ℝ ↦ ‖φ p x‖ ^ p) := (hext p hp).1.1.2
     have hi2 := ((hder p hp).1).const_mul p
     unfold entropyIntegral logMoment
-    rw [MassDerivative.extremalValue_eq_lpMass (hext p hp), lpMass, ← integral_const_mul,
+    rw [← (hext p hp).lpMass_eq, lpMass, ← integral_const_mul,
       ← integral_add hi1 hi2]
     congr 1
     funext x

@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PWExtremals.CauchyTransform
+public import PWExtremals.SimpleZeros
 
 /-!
 # The differential equation for `G_p`
@@ -19,7 +20,8 @@ The proof combines
 * the integration by parts (3.4) `eq:intp` (`IntegrationByPartsStatement`);
 * the partial-fraction expansion (3.5) `eq:sump` of `φ'/φ` (`HadamardPartialFractionInput`, the
   Hadamard factorization of a function of exponential type, not in Mathlib);
-* the zero counting `n_±(R) = O(R)` of Lemma 2.3 (`LinearZeroCountStatement`);
+* the zero counting `n_±(R) = O(R)` of Lemma 2.3 (`LinearZeroCountStatement`, which follows
+  from the density (2.7) of `SimpleZeros` by `LinearZeroCountOfDensityStatement`);
 * the absolute convergence of the double sum/integral (`PartialFractionSummabilityStatement`);
 * the orthogonality relation (1.2), used through `ZeroTermIdentityStatement`.
 
@@ -39,6 +41,15 @@ open MeasureTheory Complex Set Filter Topology
 in `[-R, R]` is `O(1 + R)`. -/
 def LinearZeroCountStatement (φ : ℂ → ℂ) : Prop :=
   ∃ C : ℕ, ∀ R : ℕ, {t : ℝ | φ t = 0 ∧ |t| ≤ R}.encard ≤ ((C * (R + 1) : ℕ) : ℕ∞)
+
+/-- Bridge from Lemma 2.3 to `LinearZeroCountStatement`: the density limits (2.7) `eq:LC`
+(`ZeroDensityStatement`, supplied by `SimpleZeros`) and the finiteness of the real zero set on
+bounded intervals give the linear zero count. Finiteness is a separate hypothesis because
+`zeroCountPos`/`zeroCountNeg` are `Set.ncard`s, which vanish on infinite sets; for an extremal
+function it follows from the identity theorem (`φ(0) = 1`, so the zeros are isolated). -/
+def LinearZeroCountOfDensityStatement (p : ℝ) : Prop :=
+  ZeroDensityStatement p → ∀ φ : ℂ → ℂ, IsExtremal p φ →
+    (∀ R : ℝ, {t : ℝ | φ t = 0 ∧ |t| ≤ R}.Finite) → LinearZeroCountStatement φ
 
 /-- External input: the partial-fraction expansion (3.5) `eq:sump` of the logarithmic derivative,
 a consequence of the Hadamard factorization `f(z) = e^{az} ∏ (1 - z/t) e^{z/t}` of an entire

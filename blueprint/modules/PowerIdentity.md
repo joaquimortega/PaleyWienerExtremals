@@ -138,7 +138,9 @@ Sanity check `p = 2`. Here `G_2 = π⁻¹ sin(πz) e^{iπz}` and `W_2 = -iπz + 
 
 | Used | Kind | Supplier |
 | --- | --- | --- |
-| `CauchyDerivStatement`, `im_cauchyG_pos`, `extremalValue_pos_of_isExtremal`, `CauchyNearZeroStatement`, `CauchyContinuationStatement`, `boundaryValue_eq_of_tendsto` | same group | `CauchyTransform` |
+| `CauchyDerivStatement`, `im_cauchyG_pos`, `CauchyNearZeroStatement`, `CauchyContinuationStatement` | same group | `CauchyTransform` |
+| `IsExtremal.extremalValue_pos` | group A | `Competitors` (through `CauchyTransform`) |
+| `boundaryValue`, `boundaryArg`, `boundaryValue_eq_of_tendsto`; `isOpen_upperHalfPlane`, `convex_upperHalfPlane`, `nhdsWithin_upperHalfPlane_neBot` | shared | `Objects`, `Basic` |
 | `DifferentialEquationStatement` | same group (conditional) | `DifferentialEquation` |
 | `LocalExpansion{Small,One,Large}Statement`, `LocalZeroLimitStatement` | same group (conditional) | `LocalCauchy` |
 | `IsNormalizedPrimitive.injOn`, `convex_upperHalfPlane` | same group | `Univalence` |

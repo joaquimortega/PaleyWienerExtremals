@@ -7,6 +7,7 @@ module
 
 public import PWExtremals.Basic
 public import PWExtremals.Objects
+public import PWExtremals.Inputs
 public import PWExtremals.Interfaces
 public import PWExtremals.Competitors
 public import PWExtremals.TailEstimate

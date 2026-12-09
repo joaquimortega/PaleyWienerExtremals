@@ -1,6 +1,6 @@
 # Module `CauchyTransform` (group B)
 
-File: `PWExtremals/CauchyTransform.lean`. Imports `Interfaces` only.
+File: `PWExtremals/CauchyTransform.lean`. Imports `Interfaces` and `Competitors`.
 
 ## 1. Source
 
@@ -18,29 +18,20 @@ File: `PWExtremals/CauchyTransform.lean`. Imports `Interfaces` only.
 
 Throughout, `w(x) = |φ(x)|^p` and `G = cauchyG p φ`. "Proved" = theorem in the file.
 
-**Elementary facts (proved).** `‖φ‖_p^p = 𝓜_p > 0`; `ℍ` is open; every real point is a limit of
-points of `ℍ`; boundary values.
+**Elementary facts (proved).** Continuity on `ℝ` of `φ` and of `|φ|^p`.
 
 ```lean
-theorem lpMass_eq_extremalValue_of_isExtremal {p : ℝ} {φ : ℂ → ℂ} (hφ : IsExtremal p φ) :
-    lpMass p φ = extremalValue p
 theorem continuous_comp_ofReal_of_mem_PW {p : ℝ} {φ : ℂ → ℂ} (hφ : φ ∈ PW p) :
     Continuous fun x : ℝ ↦ φ x
 theorem continuous_norm_rpow_of_mem_PW {p : ℝ} {φ : ℂ → ℂ} (hp : 0 ≤ p) (hφ : φ ∈ PW p) :
     Continuous fun x : ℝ ↦ ‖φ x‖ ^ p
-theorem extremalValue_pos_of_isExtremal {p : ℝ} {φ : ℂ → ℂ} (hp : 0 < p)
-    (hφ : IsExtremal p φ) : 0 < extremalValue p
-theorem isOpen_upperHalfPlane : IsOpen upperHalfPlane
-theorem nhdsWithin_upperHalfPlane_neBot (x : ℝ) : (𝓝[upperHalfPlane] (x : ℂ)).NeBot
-
-def boundaryValue (F : ℂ → ℂ) (x : ℝ) : ℂ :=
-  limUnder (𝓝[upperHalfPlane] (x : ℂ)) F
-def boundaryArg (p : ℝ) (φ : ℂ → ℂ) (x : ℝ) : ℝ :=
-  Complex.arg (boundaryValue (cauchyG p φ) x)
-theorem boundaryValue_eq_of_tendsto {F : ℂ → ℂ} {x : ℝ} {c : ℂ}
-    (h : Tendsto F (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 c)) : boundaryValue F x = c
 ```
 
+Moved at consolidation: `‖φ‖_p^p = 𝓜_p > 0` is `IsExtremal.lpMass_eq` and
+`IsExtremal.extremalValue_pos` (`Competitors`; the former local copies
+`lpMass_eq_extremalValue_of_isExtremal`, `extremalValue_pos_of_isExtremal` were removed);
+`isOpen_upperHalfPlane` and `nhdsWithin_upperHalfPlane_neBot` are in `Basic`; `boundaryValue`,
+`boundaryArg` and `boundaryValue_eq_of_tendsto` are in `Objects`.
 `boundaryValue F x` is `F(x + i0)` (unrestricted approach in `ℍ`); `boundaryArg p φ` is the
 paper's `θ_p`. `cauchyG` itself must never be evaluated at real points (the Bochner integral is
 junk there).
@@ -149,7 +140,8 @@ Sanity check `p = 2`, `φ = sinc(πz)`: `G_2(z) = (i/2π)(1 - e^{2πiz}) = π⁻
   and `LocalCauchy` (placed here because both import this module).
 - Realness `∀ x : ℝ, (φ x).im = 0` (`Competitors.IsExtremal.im_eq_zero`): only to simplify the
   continuation statements (see step 8).
-- No same-group dependencies.
+- Imports: `Interfaces` (with `Basic`, `Objects`, `Inputs`) and `Competitors` (group A:
+  `IsExtremal.lpMass_eq`, `IsExtremal.extremalValue_pos`). No same-group dependencies.
 
 Planned theorem signatures (implementation phase):
 
@@ -170,7 +162,7 @@ theorem orthogonalityIntegrable (hp : 0 < p) (hφ : φ ∈ PW p) :
 
 ## 4. Detailed proof
 
-1. *`lpMass = 𝓜`, `𝓜 > 0`* (done). `IsLeast.csInf_eq`; positivity by
+1. *`lpMass = 𝓜`, `𝓜 > 0`* (done, now in `Competitors`). `IsLeast.csInf_eq`; positivity by
    `integral_pos_iff_support_of_nonneg` and `Continuous.isOpen_support`, `IsOpen.measure_pos`
    (the support contains `0` since `φ(0) = 1`).
 2. *Integrability* (done). `‖(x - z)⁻¹‖ ≤ 1/Im z` and `x/(x - z) = 1 + z/(x - z)`, so

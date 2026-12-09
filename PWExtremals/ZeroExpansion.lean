@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PWExtremals.Interfaces
+public import PWExtremals.PhaseMap
 
 /-!
 # The zero expansion and its domain of convergence (Section 9, Theorem 1.4)
@@ -22,7 +23,8 @@ for unique real `a_j`; the series `∑ a_j w^{2j+1}` has radius `0` unless `2/p 
   moments `herglotzCoeff`. The convergence on the boundary circle needs
   `EndpointIntegrabilityStatement`, which the paper does not prove.
 * Non-integer case: the expansion comes from the Laplace representation of `ϱ_p` (Lemma 6.5,
-  `LaplaceRepresentation`) and `ϱ_p(τ_n) = n` (`PhaseInterpolation`); radius `0` comes from
+  `LaplaceRepresentation`) and `ϱ_p(τ_n) = n` (`PhaseInterpolation`, with `PhaseRealOnRay`
+  defined in `PhaseMap`, where `PhaseContinuationStatement` supplies both); radius `0` comes from
   `NotAnalyticAtInfinity`, i.e. the "lack of symmetry" of `Σ_p` about `v = π/2`.
 
 Proved here: uniqueness of the coefficients (`ZeroExpansion.hasZeroExpansion_unique`),
@@ -92,19 +94,9 @@ structure HerglotzZeroData (p : ℝ) (τ : ℕ → ℝ) (m : ℝ → ℝ) : Prop
     1 / Real.pi * ∫ x in (-herglotzHalfWidth p)..(herglotzHalfWidth p),
       m x / (x - referenceZero p n)
 
-/-- External input (Herglotz–Nevanlinna representation, [Teschl, Thm 3.20]): a holomorphic
-self-map of the closed upper half-plane is `a + b z + ∫ (1/(t - z) - t/(1 + t²)) dμ(t)`. The same
-statement is `HerglotzRepresentationInput` in `CorrectionLimit` (Group D); proposed for
-`Interfaces`. Its companion, the Stieltjes inversion formula, is used to identify `μ`. -/
-def NevanlinnaRepresentationInput : Prop :=
-  ∀ F : ℂ → ℂ, DifferentiableOn ℂ F upperHalfPlane → (∀ z ∈ upperHalfPlane, 0 ≤ (F z).im) →
-    ∃ (a b : ℝ) (μ : Measure ℝ), 0 ≤ b ∧ Integrable (fun t : ℝ ↦ 1 / (1 + t ^ 2)) μ ∧
-      ∀ z ∈ upperHalfPlane,
-        F z = a + b * z + ∫ t, (1 / ((t : ℂ) - z) - (t : ℂ) / (1 + (t : ℂ) ^ 2)) ∂μ
-
 /-- Boundary correspondence for a map `F` on `ℍ` (Carathéodory-type): if `F(x + iy) → w` as
 `y → 0⁺` and `F(z_k) → w` with `z_k ∈ ℍ`, then `z_k → x`. For `F = Ψ_p` it complements
-Theorem 3.7 and the boundary curves (Groups B–C); for `F = Υ_p` it is the periodic analogue. -/
+Theorem 3.6 and the boundary curves (Groups B–C); for `F = Υ_p` it is the periodic analogue. -/
 def HasBoundaryCorrespondence (F : ℂ → ℂ) : Prop :=
   ∀ (x : ℝ) (w : ℂ), Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 w) →
     ∀ z : ℕ → ℂ, (∀ k, z k ∈ upperHalfPlane) →
@@ -122,7 +114,7 @@ def IntegerCaseHerglotzStatement (p : ℝ) : Prop :=
     IsNormalizedPrimitive p φ W → ConformalImage p W →
     IsPeriodicPrimitive p Υ → PeriodicImage p Υ → periodicDomain p ⊆ imageDomain p →
     HasBoundaryCorrespondence (shiftedMap p W) → HasBoundaryCorrespondence Υ →
-    NevanlinnaRepresentationInput →
+    HerglotzRepresentationInput →
     ∃ m : ℝ → ℝ, HerglotzZeroData p τ m
 
 /-- Convergence of the zero series on the boundary circle `|w| = 2p/(2-p)` is equivalent to
@@ -156,17 +148,6 @@ def HerglotzRadiusStatement : Prop :=
       IntegrableOn (fun x ↦ m x / (c - x)) (Ioo (-c) c))
 
 /-! ### The non-integer case -/
-
-/-- `ϱ_p(τ_n) = n` for all large `n` (abstract of the paper, §6). The boundary values of
-`ϱ_p = Υ_p⁻¹ ∘ Ψ_p` on `(a_p, ∞)` are given by the analytic continuation, which the Laplace
-representation provides; `IsPhaseMap` only covers points of `ℍ`. Supplied by
-`PhaseContinuationStatement` (`PhaseMap`, Group D). -/
-def PhaseInterpolation (ρ : ℂ → ℂ) (τ : ℕ → ℝ) : Prop :=
-  ∀ᶠ n : ℕ in atTop, ρ (τ n : ℂ) = n
-
-/-- `ϱ_p` is real on the ray `(a, ∞)` (§6: "`ϱ_p` is real on the real line"). -/
-def PhaseRealOnRay (ρ : ℂ → ℂ) (a : ℝ) : Prop :=
-  ∀ x : ℝ, a < x → (ρ (x : ℂ)).im = 0
 
 /-- `ϱ_p(z) - z - 1/2 + 1/p` is not, on any ray `(R, ∞)`, the restriction of a function
 holomorphic at `∞` given by a convergent series `∑ ℓ_k z^{-k-1}`. -/

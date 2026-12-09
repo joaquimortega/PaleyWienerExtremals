@@ -1,6 +1,7 @@
 # Module `DifferentialEquation` (group B)
 
-File: `PWExtremals/DifferentialEquation.lean`. Imports `CauchyTransform`.
+File: `PWExtremals/DifferentialEquation.lean`. Imports `CauchyTransform` and `SimpleZeros`
+(group A, for the bridge `LinearZeroCountOfDensityStatement`).
 
 ## 1. Source
 
@@ -36,6 +37,10 @@ theorem deriv_div_eq_of_differentialEquation {p : ℝ} {φ : ℂ → ℂ}
 def LinearZeroCountStatement (φ : ℂ → ℂ) : Prop :=
   ∃ C : ℕ, ∀ R : ℕ, {t : ℝ | φ t = 0 ∧ |t| ≤ R}.encard ≤ ((C * (R + 1) : ℕ) : ℕ∞)
 
+def LinearZeroCountOfDensityStatement (p : ℝ) : Prop :=
+  ZeroDensityStatement p → ∀ φ : ℂ → ℂ, IsExtremal p φ →
+    (∀ R : ℝ, {t : ℝ | φ t = 0 ∧ |t| ≤ R}.Finite) → LinearZeroCountStatement φ
+
 def HadamardPartialFractionInput : Prop :=
   ∀ f : ℂ → ℂ, HasExpTypeLE f Real.pi → f 0 = 1 → RealSimpleZeros f →
     ∀ z : ℂ, f z ≠ 0 →
@@ -46,7 +51,9 @@ def HadamardPartialFractionInput : Prop :=
 `HadamardPartialFractionInput` is a classical theorem about all functions of exponential type
 (Hadamard: `f = e^{az} ∏ (1 - z/t) e^{z/t}` with `∑ 1/t² < ∞`, `a = f'(0)`), stated uniformly so
 that it is visibly true; it is not in Mathlib. `LinearZeroCountStatement` is a cross-group result
-(consequence of (2.7) `eq:LC`, Lemma 2.3).
+(consequence of (2.7) `eq:LC`, Lemma 2.3): the bridge `LinearZeroCountOfDensityStatement` derives
+it from `SimpleZeros`' `ZeroDensityStatement p` and the finiteness of the real zeros on bounded
+intervals (plan below).
 
 **Intermediate statements.**
 
@@ -96,7 +103,8 @@ Sanity check `p = 2`: `G_2' = e^{2πiz}`, and `G_2(2φ'/φ + 2/z) - 1 = G_2 · 2
 | `OrthogonalityIntegrableStatement` | same group | `CauchyTransform` |
 | `LocalBound p φ` (2.5) | interface | `LocalMaximal` |
 | `RealSimpleZeros φ` | interface | `SimpleZeros` |
-| `LinearZeroCountStatement φ` | cross-group, local statement | `SimpleZeros` (2.7), or Jensen's formula (`MeromorphicOn.circleAverage_log_norm`) |
+| `LinearZeroCountStatement φ` | local statement | from `SimpleZeros`' `ZeroDensityStatement p` (2.7) by `LinearZeroCountOfDensityStatement` (this module), or Jensen's formula (`MeromorphicOn.circleAverage_log_norm`) |
+| `ZeroDensityStatement p` | cross-group (imported) | `SimpleZeros` (`zeroDensity_of`, from `CartwrightLevinsonInput`) |
 | `HadamardPartialFractionInput` | external input [Levin, Ch. I] | — |
 | `deriv φ 0 = 0`, `(φ x).im = 0` | cross-group facts | `Competitors` (`IsExtremal.deriv_zero`, `IsExtremal.im_eq_zero`) |
 
@@ -186,6 +194,20 @@ because `φ(0) = 1`.
 | `partialFractionSummability` | formalizable now | moderate–hard (dyadic summation) |
 | `integrationByParts` | formalizable now (given the input) | moderate–hard |
 | `differentialEquation` | assembly | moderate |
+| `linearZeroCountOfDensity : LinearZeroCountOfDensityStatement p` | formalizable now | easy |
+
+**Plan for the bridge `LinearZeroCountOfDensityStatement`.** Let `Z_R = {t : φ t = 0, |t| ≤ R}`.
+1. `φ 0 = 1`, so `Z_R = {0 < t ≤ R} ∪ {-R ≤ t < 0}` (zeros), and by the finiteness hypothesis
+   `Z_R.encard = zeroCountPos φ R + zeroCountNeg φ R` (`Set.encard_union_eq` for disjoint
+   sets, `Set.Finite.cast_ncard_eq`).
+2. From `ZeroDensityStatement p φ hφ`, `n_±(R)/R → 1`, so there is `R₀ ≥ 1` with
+   `n_±(R) ≤ 2R` for `R ≥ R₀` (`Filter.Tendsto.eventually_le_const`, `eventually_atTop`).
+3. For `R < R₀`, `n_±(R) ≤ n_±(R₀)` by monotonicity of `ncard` on finite sets
+   (`Set.ncard_le_ncard`). Take `C = 4 + 2 (n_+(R₀) + n_-(R₀))`, a natural number: then
+   `Z_R.encard ≤ C (R + 1)` for every natural `R`.
+4. The finiteness hypothesis holds for an extremal function by the identity theorem: the zeros
+   of the entire `φ ≢ 0` are isolated (`AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero`
+   contrapositive, `IsCompact.finite` of a discrete closed subset of `[-R, R]`).
 
 The result stays conditional on `HadamardPartialFractionInput` and `OrthogonalityInput`, and on
 the cross-group `LocalBound`, `RealSimpleZeros`, `LinearZeroCountStatement` and `Competitors` facts.

@@ -1,6 +1,6 @@
 # Module `Uniqueness` (group C)
 
-File: `PWExtremals/Uniqueness.lean`. Imports `ConformalImage`.
+File: `PWExtremals/Uniqueness.lean`. Imports `ConformalImage` and `Competitors` (group A).
 **Theorem 1.1 is proved from named inputs; the symmetries (4.2), (4.4) and the first-quadrant
 statement are proved.** Open: (4.1) needs the Hadamard input (plumbing proved), (4.2, first
 identity) needs Lemma 3.3-type analytic continuation.
@@ -82,11 +82,11 @@ theorem uniqueExtremal_of_inputs {p : ℝ} (hp : 0 < p) (hM : 0 < extremalValue 
     (hex : ExtremalExistenceInput p) (hge : 1 ≤ p → UniquenessOneLeInput p)
     (hlt : p < 1 → ConformalDataStatement p) (hE : ConformalEquivalenceInput) :
     UniqueExtremal p
-theorem IsExtremal.comp_neg {p : ℝ} {φ : ℂ → ℂ} (h : IsExtremal p φ) :
-    IsExtremal p (fun z ↦ φ (-z))
-theorem even_of_uniqueExtremal {p : ℝ} (hU : UniqueExtremal p) {φ : ℂ → ℂ}
-    (hφ : IsExtremal p φ) (z : ℂ) : φ (-z) = φ z
 ```
+
+Evenness from uniqueness is `UniqueExtremal.even` (with the reflection `IsExtremal.reflect`) in
+`Competitors`; the identical local copies `IsExtremal.comp_neg` and `even_of_uniqueExtremal`
+were removed at the consolidation.
 
 ### Symmetries (4.2), (4.4) and the first quadrant (proved)
 
@@ -143,11 +143,12 @@ Sanity check `p = 2`: `φ = sinc(πz)`, `τ_n = n`, `∏(1 - z²/n²) = sinc(πz
 | `ExtremalExistenceInput` | external input | [Levin–Lubinsky], [BCOS, §2] |
 | `UniquenessOneLeInput` | external input | [Levin–Lubinsky] (strict convexity for `p > 1`, Hörmander–Bernhardsson for `p = 1`) |
 | `HadamardEvenInput` | external input | Levin, *Lectures on entire functions*, Lecture 4; Boas, *Entire functions*, 2.10 |
-| `0 < extremalValue p` | cross-group | `Competitors` |
+| `0 < extremalValue p`, `UniqueExtremal.even`, `IsExtremal.reflect` | cross-group (imported) | `Competitors` |
 | `ConformalDataStatement p` (`p < 1`) | cross-group | `PowerIdentity` (`NormalizedPrimitiveExistsStatement`, `powerIdentity_of_logFormula`), `Univalence`, `ConformalImage.conformalImage_of_boundary`, and a **boundary extension at the zeros** (Lemma 3.2 (3.6)) |
 | `ConformalImage`, `PowerIdentity`, `UniqueExtremal` | interfaces | `ConformalImage`, `PowerIdentity`, this module |
 | `mem_imageDomain_of_re_pos` | same group | `ImageDomain` |
-| `IsNormalizedPrimitive.differentiableOn_shiftedMap`, `tendsto_ofReal_mul_I_nhdsWithin` | same group | `ConformalImage` |
+| `IsNormalizedPrimitive.differentiableOn_shiftedMap`, `shiftedMap_im` | shared | `Objects` |
+| `isOpen_upperHalfPlane`, `isPreconnected_upperHalfPlane`, `ofReal_mul_I_mem_upperHalfPlane`, `nhdsWithin_upperHalfPlane_zero_neBot`, `tendsto_ofReal_mul_I_nhdsWithin` | shared (moved from this module and `ConformalImage` at the consolidation) | `Basic` |
 
 ## 4. Detailed proof
 
@@ -168,7 +169,7 @@ with the same image `Δ_p`, so `Φ = Ψ ∘ T` on `ℍ`, `T = mobius a b c d`, `
    `Real.tendsto_log_nhdsGT_zero`). `not_tendsto_nhds_of_tendsto_atBot`.
 3. *`α = 1`.* `V(z) = W(αz)`; subtracting the normalizations, the constant
    `log(αz) - log z = log α` (`Complex.log_ofReal_mul`) tends to `0` along `𝓝[ℍ] 0`
-   (`neBot_nhdsWithin_upperHalfPlane_zero`), so `α = 1` (`Real.log_eq_zero`).
+   (`nhdsWithin_upperHalfPlane_zero_neBot`), so `α = 1` (`Real.log_eq_zero`).
 
 **`eq_of_eqOn_normalizedPrimitive`** (proved). Equal primitives have equal derivatives on the
 open set `ℍ` (`Filter.EventuallyEq.deriv_eq`), so `𝓜/G_φ = 𝓜/G_ψ`, and `G_φ = G_ψ`
@@ -181,8 +182,8 @@ theorem (`AnalyticOnNhd.eq_of_eventuallyEq`, `Differentiable.analyticAt`).
 **`uniqueExtremal_of_inputs`** (proved): existence from the input; `p ≥ 1` from the input;
 `p < 1`: the two previous theorems applied to the data of `ConformalDataStatement`.
 
-**`IsExtremal.comp_neg`, `even_of_uniqueExtremal`** (proved): `integral_neg_eq_self`,
-`Integrable.comp_neg`, `differentiable_neg`; uniqueness applied to `φ` and `φ(-·)`.
+**Evenness** (proved in `Competitors` as `IsExtremal.reflect`, `UniqueExtremal.even`):
+`integral_neg_eq_self`, `Integrable.comp_neg`; uniqueness applied to `φ` and `φ(-·)`.
 
 **`cauchyG_neg_conj`** (proved, for every `z`, no integrability needed): substitute `x ↦ -x`
 (`integral_neg_eq_self`) and conjugate (`integral_conj`); the integrands agree pointwise

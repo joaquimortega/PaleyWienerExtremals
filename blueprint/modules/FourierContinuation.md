@@ -108,10 +108,10 @@ theorem analyticity {p a : ℝ} (hp : 0 < p) {φ ρ B : ℂ → ℂ} (hφ : IsEx
 | --- | --- |
 | `AmplitudeRepresentationStatement p φ ρ` (7.4) | `Amplitudes.amplitudeRepresentation` (from `amplitudeIdentity`, cross-group data) |
 | `AmplitudeLaplaceStatement`, `AmpTRegularStatement`, `AmpTEntireStatement`, `ampT_neg`, `ampT_conj`, `ampT_zero`, `ampT_imaginaryAxis_im` | `Amplitudes` |
-| `IsLaplaceKernel a B` + `ρ = laplacePhase p B` on `Re z > a` | `PhaseMap.LaplaceRepresentationReal` (group D) |
+| `IsLaplaceKernel a B` + `ρ = laplacePhase p B` on `Re z > a` | the interface `LaplaceRepresentation` (with real kernel), supplied by `PhaseMap.LaplaceRepresentationStatement` (group D) |
 | `hint` (entire `B` when `2/p ∈ ℕ`) | `PhaseMap.LaplaceEntire` (group D); its kernel coincides with the `B` above on the strip by `laplace_eq_zero` and the identity theorem |
-| `heven` | `Uniqueness.even_of_uniqueExtremal` with `UniqueExtremal p` (interface) |
-| `0 < extremalValue p`, `0 < ellP p` | `CauchyTransform.extremalValue_pos_of_isExtremal`, `PeriodicMap.ellP_pos` |
+| `heven` | `Competitors.UniqueExtremal.even` with `UniqueExtremal p` (interface) |
+| `0 < extremalValue p`, `0 < ellP p` | `Competitors.IsExtremal.extremalValue_pos`, `PeriodicMap.ellP_pos` |
 | exponential type of `φ` | `hφ.1.1.1 : HasExpTypeLE φ π` (definition of `PW`) |
 
 No `...Input`: Laplace injectivity is obtained from Mathlib's Fourier inversion.

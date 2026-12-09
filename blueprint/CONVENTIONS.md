@@ -9,9 +9,16 @@ These rules bind every contributor (human or agent) to the formalization.
   with the TikZ coordinate lines truncated is useful: lines longer than 1500 characters are
   figure data only.
 - Shared files owned by the lead (do not edit, propose changes in your report instead):
-  `PWExtremals/Basic.lean`, `PWExtremals/Objects.lean`, `PWExtremals/Interfaces.lean`,
-  `PWExtremals.lean`, `blueprint/README.md`, `blueprint/NOTEBOOK.md`, `blueprint/STATUS.md`,
+  `PWExtremals/Basic.lean`, `PWExtremals/Objects.lean`, `PWExtremals/Inputs.lean`,
+  `PWExtremals/Interfaces.lean`, `PWExtremals.lean`, `blueprint/README.md`,
+  `blueprint/CONVENTIONS.md`, `blueprint/NOTEBOOK.md` (planned), `blueprint/STATUS.md`,
   `lakefile.toml`.
+- Canonical homes. Generic facts about `ℍ = upperHalfPlane` (open, convex, preconnected,
+  `𝓝[ℍ] x ≠ ⊥`, `iε → 0` inside `ℍ`) are in `Basic`; boundary values (`boundaryValue`,
+  `boundaryArg`) and generic `shiftedMap` lemmas in `Objects`; facts about extremal functions
+  (`IsExtremal.lpMass_eq`, `IsExtremal.extremalValue_pos`, `IsExtremal.norm_le_one`,
+  `IsExtremal.im_eq_zero`, reflections, `UniqueExtremal.even`, ...) in `Competitors`; external
+  inputs used by several groups in `Inputs`. Import these instead of restating them.
 
 ## Lean file format
 
@@ -26,7 +33,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PWExtremals.Interfaces
--- further `public import PWExtremals.<Module>` lines for same-group predecessors only
+-- further `public import PWExtremals.<Module>` lines for the modules whose results are used
 
 /-!
 # Title
@@ -59,7 +66,8 @@ end PWExtremals
 
 - A result of the paper is a `Prop`-valued definition whose name ends in `Statement`,
   e.g. `def TailEstimateStatement (p : ℝ) : Prop := ...`. The docstring names the paper
-  result (Lemma 2.1, equation (2.4), ...).
+  result (Lemma 2.1, equation (2.1), ...), with the numbering of the compiled source (read it
+  off the `.aux` file of a `pdflatex` build; the tex label may be added).
 - External inputs (results the paper cites from the literature, or classical theorems that
   Mathlib does not have) are `Prop`-valued definitions whose name ends in `Input`, with a
   docstring giving the source, e.g. `/-- External input: [BCOS, Lemma 3.1] ... -/`.
@@ -68,16 +76,19 @@ end PWExtremals
 - Results proved in a module are `theorem`s. A theorem whose proof needs external inputs or
   results of other groups takes them as hypotheses, so its dependencies are visible in its type.
 - Cross-group results are referenced through `PWExtremals/Interfaces.lean`
-  (`TailBound`, `LocalBound`, `RealSimpleZeros`, `PowerIdentity`, `ConformalImage`,
-  `UniqueExtremal`, `PeriodicImage`, `CorrectionLimit`, `IsPhaseMap`,
-  `LaplaceRepresentation`). If you need another cross-group result, state it as a local
-  `...Statement` in your module and report it.
+  (`TailBound`, `LocalBound`, `RealSimpleZeros`, `IsLogBranch`, `PowerIdentity`,
+  `ConformalImage`, `UniqueExtremal`, `PeriodicImage`, `CorrectionLimit`, `IsPhaseMap`,
+  `LaplaceRepresentation`, `LogAxisGrowth`, `EnvelopeBound`) or by importing the module that
+  states them. Cross-group imports are allowed provided the import graph stays acyclic (the
+  graph is in `blueprint/README.md`). Do not restate a statement that another module already
+  has; if you need a result that nobody states, state it as a local `...Statement` in your
+  module and report it.
 - Prefer statements that are *true as written*. Where the paper's statement is wrong,
   ambiguous or needs an extra hypothesis, formalize the corrected statement and record a
   notebook entry (see below).
 - Avoid vacuous statements: hypotheses must be satisfiable. The case `p = 2`
-  (`φ = sinc(π z)`, `𝓜_2 = 1`, `τ_n = n`, `G_2 = H_2`, `Δ_2 = Σ_2`, `ϱ_2 = id`) is the
-  standard sanity check.
+  (`φ = sinc(π z)`, `𝓜_2 = 1`, `τ_n = n`, `G_2 = H_2/π²` (since `x |sinc(πx)|² = sin²(πx)/(π² x)`),
+  `Δ_2 = Σ_2`, `ϱ_2 = id`) is the standard sanity check.
 
 ## Scaffold phase
 

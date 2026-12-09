@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PWExtremals.Interfaces
+public import PWExtremals.Competitors
 
 /-!
 # The Cauchy transform `G_p` of an extremal function
@@ -14,7 +15,9 @@ Section 3 of the paper (tex lines 377–504): basic properties of
 `G_p(z) = z ∫ x |φ(x)|^p / (x - z) dx` (`cauchyG`, eq. (3.1) `eq:Hdef`) for an extremal function
 `φ`.
 
-* `lpMass_eq_extremalValue_of_isExtremal`, `extremalValue_pos_of_isExtremal`: `‖φ‖_p^p = 𝓜_p > 0`.
+* `continuous_comp_ofReal_of_mem_PW`, `continuous_norm_rpow_of_mem_PW`: continuity on `ℝ`
+  (the facts `‖φ‖_p^p = 𝓜_p > 0` are `IsExtremal.lpMass_eq` and `IsExtremal.extremalValue_pos` in
+  `Competitors`).
 * `integrable_cauchyG_integrand`, `integrable_massCauchy_integrand`: absolute convergence on `ℍ`.
 * `cauchyG_eq_mass_add`: the representation (3.11) `eq:Hrep`, `G_p = 𝓜_p z + z² ∫ |φ|^p/(x - z)`.
 * `im_cauchyG`, `im_cauchyG_pos`: `Im G_p(x + iy) = ∫ t² y |φ(t)|^p / |t - z|² dt > 0`.
@@ -27,7 +30,9 @@ Section 3 of the paper (tex lines 377–504): basic properties of
   with analytic density across the real axis, and `Im G_p(x + i0) = π x² |φ(x)|^p` (used in the
   proof of Lemma 3.4).
 * `OrthogonalityInput`: the orthogonality relation (1.2) `eq:ortho1` of [BCOS, Lemma 3.1].
-* `boundaryValue`, `boundaryArg`: `F(x + i0)` and `θ_p(x) = arg G_p(x + i0)`.
+
+The boundary values `boundaryValue`, `boundaryArg` (`F(x + i0)`, `θ_p(x) = arg G_p(x + i0)`)
+are in `Objects`, the topology of `ℍ` in `Basic`.
 -/
 
 @[expose] public noncomputable section
@@ -36,14 +41,7 @@ namespace PWExtremals
 
 open MeasureTheory Complex Set Filter Topology Asymptotics
 
-/-! ### Elementary facts about extremal functions -/
-
-/-- An extremal function realizes the infimum: `‖φ‖_p^p = 𝓜_p`. -/
-theorem lpMass_eq_extremalValue_of_isExtremal {p : ℝ} {φ : ℂ → ℂ} (hφ : IsExtremal p φ) :
-    lpMass p φ = extremalValue p := by
-  have h : IsLeast (lpMass p '' Admissible p) (lpMass p φ) :=
-    ⟨⟨φ, hφ.1, rfl⟩, by rintro _ ⟨f, hf, rfl⟩; exact hφ.2 f hf⟩
-  exact h.csInf_eq.symm
+/-! ### Continuity on the real line -/
 
 /-- The restriction to `ℝ` of a function of `PW^p` is continuous. -/
 theorem continuous_comp_ofReal_of_mem_PW {p : ℝ} {φ : ℂ → ℂ} (hφ : φ ∈ PW p) :
@@ -54,43 +52,6 @@ theorem continuous_comp_ofReal_of_mem_PW {p : ℝ} {φ : ℂ → ℂ} (hφ : φ 
 theorem continuous_norm_rpow_of_mem_PW {p : ℝ} {φ : ℂ → ℂ} (hp : 0 ≤ p) (hφ : φ ∈ PW p) :
     Continuous fun x : ℝ ↦ ‖φ x‖ ^ p :=
   (continuous_norm.comp (continuous_comp_ofReal_of_mem_PW hφ)).rpow_const fun _ ↦ Or.inr hp
-
-/-- `𝓜_p > 0` (an extremal function is continuous with `φ(0) = 1`). -/
-theorem extremalValue_pos_of_isExtremal {p : ℝ} {φ : ℂ → ℂ} (hp : 0 < p)
-    (hφ : IsExtremal p φ) : 0 < extremalValue p := by
-  rw [← lpMass_eq_extremalValue_of_isExtremal hφ]
-  have hc := continuous_norm_rpow_of_mem_PW hp.le hφ.1.1
-  refine (integral_pos_iff_support_of_nonneg (fun x ↦ by positivity) hφ.1.1.2).2 ?_
-  refine hc.isOpen_support.measure_pos _ ⟨0, ?_⟩
-  simp [Function.mem_support, hφ.1.2]
-
-/-! ### The upper half-plane and boundary values -/
-
-/-- The upper half-plane is open. -/
-theorem isOpen_upperHalfPlane : IsOpen upperHalfPlane :=
-  isOpen_lt continuous_const continuous_im
-
-/-- Every real point is a limit of points of the upper half-plane. -/
-theorem nhdsWithin_upperHalfPlane_neBot (x : ℝ) : (𝓝[upperHalfPlane] (x : ℂ)).NeBot := by
-  refine mem_closure_iff_nhdsWithin_neBot.mp ?_
-  have h : closure upperHalfPlane = {z : ℂ | 0 ≤ z.im} := Complex.closure_setOfPred_lt_im 0
-  rw [h]
-  simp
-
-/-- The boundary value `F(x + i0) = lim F(z)` as `z → x` in `ℍ` (junk if the limit does not
-exist; every statement using it also asserts the existence of the limit). -/
-def boundaryValue (F : ℂ → ℂ) (x : ℝ) : ℂ :=
-  limUnder (𝓝[upperHalfPlane] (x : ℂ)) F
-
-/-- `θ_p(x) = arg G_p(x + i0)`, the boundary argument of `G_p`. -/
-def boundaryArg (p : ℝ) (φ : ℂ → ℂ) (x : ℝ) : ℝ :=
-  Complex.arg (boundaryValue (cauchyG p φ) x)
-
-/-- If `F(z) → c` as `z → x` in `ℍ`, then `F(x + i0) = c`. -/
-theorem boundaryValue_eq_of_tendsto {F : ℂ → ℂ} {x : ℝ} {c : ℂ}
-    (h : Tendsto F (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 c)) : boundaryValue F x = c :=
-  haveI := nhdsWithin_upperHalfPlane_neBot x
-  h.limUnder_eq
 
 /-! ### Absolute convergence -/
 
@@ -167,7 +128,7 @@ theorem cauchyG_eq_mass_add {p : ℝ} {φ : ℂ → ℂ} (hφ : IsExtremal p φ)
   unfold cauchyG massCauchy
   simp_rw [hpt]
   rw [integral_add hw (h1.const_mul z), integral_const_mul, integral_complex_ofReal,
-    ← lpMass_eq_extremalValue_of_isExtremal hφ]
+    ← hφ.lpMass_eq]
   unfold lpMass
   ring
 

@@ -16,7 +16,9 @@ These definitions are shared by every module of the formalization.
 * `periodicH p z = z ∫ |sin πx|^p / (x (x - z)) dx`, the absolutely convergent form of `H_p`.
 * `ellP p = π² ∫₀¹ sin^p(πt) dt`, the constant `ℓ_p` of Lemma 6.1.
 * `IsNormalizedPrimitive p φ W`: `W' = 𝓜_p / G_p` on `ℍ` and `W z - log z → 0` as `z → 0`.
-* `shiftedMap p W = W - log (𝓜_p / π)`, the conformal map `Ψ_p`.
+* `shiftedMap p W = W - log (𝓜_p / π)`, the conformal map `Ψ_p`, with the elementary facts
+  `shiftedMap_im`, `injOn_shiftedMap` and `IsNormalizedPrimitive.differentiableOn_shiftedMap`.
+* `boundaryValue F x = F(x + i0)` (limit from `ℍ`) and `boundaryArg p φ x = arg G_p(x + i0)`.
 * `IsPeriodicPrimitive p Υ`: `Υ' = p ℓ_p / H_p` on `ℍ`, normalized on the line `re z = 1/2`.
 * `pocketPlus p n`, `pocketMinus p n`: the sets `S_n^+`, `S_n^-` (with the corrected profile,
   see the notebook), `imageDomain p = Δ_p` and `periodicDomain p = Σ_p`.
@@ -50,6 +52,36 @@ structure IsNormalizedPrimitive (p : ℝ) (φ : ℂ → ℂ) (W : ℂ → ℂ) :
 /-- The shifted map `Ψ_p = W_p - log (𝓜_p / π)`. -/
 def shiftedMap (p : ℝ) (W : ℂ → ℂ) (z : ℂ) : ℂ :=
   W z - (Real.log (extremalValue p / Real.pi) : ℂ)
+
+/-- The imaginary part of `Ψ_p` is that of `W_p`. -/
+@[simp] theorem shiftedMap_im (p : ℝ) (W : ℂ → ℂ) (z : ℂ) :
+    (shiftedMap p W z).im = (W z).im := by
+  simp [shiftedMap]
+
+/-- `Ψ_p` is injective on `ℍ` when `W_p` is. -/
+theorem injOn_shiftedMap {p : ℝ} {W : ℂ → ℂ} (hinj : InjOn W upperHalfPlane) :
+    InjOn (shiftedMap p W) upperHalfPlane :=
+  fun _ hz₁ _ hz₂ h ↦ hinj hz₁ hz₂ (sub_left_inj.1 h)
+
+/-- `Ψ_p` is holomorphic on `ℍ`. -/
+theorem IsNormalizedPrimitive.differentiableOn_shiftedMap {p : ℝ} {φ W : ℂ → ℂ}
+    (hW : IsNormalizedPrimitive p φ W) : DifferentiableOn ℂ (shiftedMap p W) upperHalfPlane :=
+  fun z hz ↦ ((hW.hasDerivAt z hz).differentiableAt.sub_const _).differentiableWithinAt
+
+/-- The boundary value `F(x + i0) = lim F(z)` as `z → x` in `ℍ` (junk if the limit does not
+exist; every statement using it also asserts the existence of the limit). -/
+def boundaryValue (F : ℂ → ℂ) (x : ℝ) : ℂ :=
+  limUnder (𝓝[upperHalfPlane] (x : ℂ)) F
+
+/-- `θ_p(x) = arg G_p(x + i0)`, the boundary argument of `G_p`. -/
+def boundaryArg (p : ℝ) (φ : ℂ → ℂ) (x : ℝ) : ℝ :=
+  Complex.arg (boundaryValue (cauchyG p φ) x)
+
+/-- If `F(z) → c` as `z → x` in `ℍ`, then `F(x + i0) = c`. -/
+theorem boundaryValue_eq_of_tendsto {F : ℂ → ℂ} {x : ℝ} {c : ℂ}
+    (h : Tendsto F (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 c)) : boundaryValue F x = c :=
+  haveI := nhdsWithin_upperHalfPlane_neBot x
+  h.limUnder_eq
 
 /-- `Υ` is the primitive of `p ℓ_p / H_p` on the upper half-plane normalized by
 `Υ(1/2 + i) = log π + p log cosh π - log H_p(1/2 + i)`, the value of

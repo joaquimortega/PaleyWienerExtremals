@@ -6,8 +6,8 @@ is proved; the only open item is `FrontierImageDomainStatement` (elementary).**
 ## 1. Source
 
 - §3.3, definitions of `S_n^±` and `Δ_p` (tex lines 562–572), Figure 1 (tex 574–650).
-- The boundary curves (3.17) `eq:boundary1`, (3.18) `eq:boundary2` (tex 545–549; the README and
-  Group B call them (3.10)–(3.11)) and Lemma 3.5 `lem:thetaV` (tex 555–563).
+- The boundary curves (3.17) `eq:boundary1`, (3.18) `eq:boundary2` (tex 545–549) and Lemma 3.5
+  `lem:thetaV` (tex 555–563).
 - §6.1, definition of `Σ_p` and the claim "`Σ_p ⊆ Δ_p` iff `2/p` is a positive integer"
   (tex 976–978); used in §§6–9 (tex 1012, 1160, 1186–1190, 1321–1323).
 - (4.2) `eq:origin-symmetry` (reflection `w ↦ conj w + iπ`), §5.3 (reflection `R_n` in
@@ -15,8 +15,8 @@ is proved; the only open item is `FrontierImageDomainStatement` (elementary).**
 
 Numbering note: in the compiled source (checked with `pdflatex`, `.aux`), `e:cf:onto` is
 **Theorem 3.6**, `lem:boundary-surjectivity` is **Lemma 3.7**, the power identity is (3.14),
-`eq:aroundzero` is (3.16) and the boundary curves are (3.17)–(3.18). The blueprint README and
-`Interfaces.lean` use "Theorem 3.7", "Lemma 3.6", "(3.8)".
+`eq:aroundzero` is (3.16) and the boundary curves are (3.17)–(3.18). (The blueprint README and
+`Interfaces.lean` used "Theorem 3.7", "Lemma 3.6", "(3.8)" before the consolidation; corrected.)
 
 ## 2. Statements
 
