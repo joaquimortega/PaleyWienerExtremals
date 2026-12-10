@@ -568,6 +568,21 @@ is bounded on $\mathbb R$) and `cartwrightLevinson_of_bounded`.
 **Verified.** Staging A8, CONFIRMED by reviewer A. If this entry is not adopted, the citation at
 tex 334 must still be fixed as in NB-002.
 
+## NB-013a. The multiplicity bound without the first-variation lemma
+
+**Location.** Lemma 2.3, tex 334–336 (refines NB-013).
+**Kind.** simplification
+**Issue.** The reduction to $mp\le1$ is cited from [BCOS, Lemmas 3.1–3.2] (a first-variation
+argument).
+**Correction.** $mp\le1$ follows from the direct competitor
+$\psi_s=(1-s^2z^2/(z-t)^2)\varphi_p$: on $|x-t|\le2s|t|$ the loss is $O(s^{mp+1})$, elsewhere
+$|\psi_s|\le|\varphi_p|$, and on a fixed interval near $0$ (where $|\varphi_p|\ge\frac12$) the gain is
+$\asymp s^2$. This needs neither [BCOS, Lemma 3.1] nor $|\varphi_p|^pr\in L^1$, and is uniform in $p>0$.
+Optional.
+**Lean.** `MultiplicityBoundInput` is proved as `multiplicityBoundInput_holds`
+(`PWExtremals/Literature/MultiplicityBound.lean`), for every $p>0$.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
+
 ## NB-014. Lemma 2.3: the constant $c$, the remainders and the conclusion
 **Location.** Proof of Lemma 2.3, (2.10)–(2.11) and the case $mp<1$, tex 348–375.
 
@@ -3298,6 +3313,7 @@ counter-reviewed.
 | NB-012 | gap | Lemma 2.3, tex 334 | Cartwright–Levinson needs realness and exact type π | yes |
 | NB-012a | simplification | Lemma 2.3, tex 334 | self-contained proof of the zero density (2.7) | optional |
 | NB-013 | simplification | Lemma 2.3, tex 334–336, 368 | Lemma 2.3: one first-variation argument for all p | no: optional (if not adopted, fix the citation at tex 334 as in NB-002) |
+| NB-013a | simplification | Lemma 2.3, tex 334–336 | multiplicity bound by a direct competitor | optional |
 | NB-014 | clarification | Lemma 2.3, tex 348–375 | Lemma 2.3: constant c, remainders, conclusion | yes |
 | NB-014a | simplification | Lemma 2.3, tex 344–374 | Lemma 2.3: an upper bound suffices (I2) | no: optional |
 | NB-015 | clarification | Lemma 2.3, tex 362–367 | Convergence of I(m,p) and the comparison | yes |
