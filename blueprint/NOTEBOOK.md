@@ -176,6 +176,22 @@ properties name four authors.
 three typeset authors.
 **Verified.** By the lead from the tex source.
 
+## NB-000a. A self-contained proof of uniqueness for $p\ge1$
+
+**Location.** Introduction, tex 107 ("it is unique when $p\ge1$ \cite{LevinLubinsky}").
+**Kind.** simplification
+**Issue.** Uniqueness for $p\ge1$ is cited; for $p=1$ the $L^1$ norm is not strictly convex.
+**Correction.** One elementary argument covers every $p\ge1$, including $p=1$: if $\varphi,\psi$ are
+extremal, every convex combination $\chi_t=(1-t)\varphi+t\psi$ is extremal, with
+$|\chi_t|^p=(1-t)|\varphi|^p+t|\psi|^p$ at every real point (convexity of $|\cdot|^p$, equality of the
+integrals). Since the zeros of an extremal are real, every zero of $\chi_t$ is a common zero of
+$\varphi$ and $\psi$; hence $\psi/\varphi$ omits $(-\infty,0]$ off the common zeros, so
+$(\log(\psi/\varphi)+2\pi i)^{-1}$ is bounded and, after removing the isolated singularities,
+constant by Liouville's theorem; $\varphi(0)=\psi(0)=1$ gives $\varphi=\psi$. Optional.
+**Lean.** `UniquenessOneLeInput` is proved as `uniquenessOneLeInput_holds`
+(`PWExtremals/Literature/UniquenessOneLe.lean`), with no further hypotheses.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
+
 ## NB-001. Citation of the orthogonality relation (1.2)
 **Location.** Introduction, sentence after (1.2) `eq:ortho1`, tex 113. The same relation is used
 throughout §3.
@@ -3266,6 +3282,7 @@ counter-reviewed.
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
 | NB-000 | clarification | front matter, tex 44–51 | pdfauthor lists Bondarenko, whose \author block is commented out | yes (authors' decision) |
+| NB-000a | simplification | §1, tex 107 | self-contained uniqueness proof for p ≥ 1 | optional |
 | NB-001 | clarification | §1, (1.2), tex 113 | (1.2) is [BCOS, Lemma 3.3], not Lemma 3.1 | partial: check the published [BCOS] numbering first |
 | NB-001a | simplification | §1, tex 113 | one first-variation proof of (1.2) for all p > 0 | optional |
 | NB-002 | clarification | §1 and §2, tex 113, 192, 326, 334, 336 | [BCOS] citations for real vs simple zeros | partial: check the published [BCOS] numbering first |
