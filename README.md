@@ -131,14 +131,14 @@ dot-notation lint. It exits with status 0 when there are no findings.
 configuration [`comparator.json`](comparator.json). The challenge module `PWExtremalsChallenge` is
 the modular development (`import PWExtremals`); the solution module `PWExtremalsStandalone` is a
 single file importing only Mathlib (and a Lean core module for a cache reset), generated from it
-by `verification/assemble.py`. For 44 listed
+by `verification/assemble.py`. For 51 listed
 theorems (the main theorems from the literature inputs, among them `theorem12_of_literature_only`
 and the non-integer case of Theorem 1.4 (`theorem14_nonInteger_of_literature`), the reductions
 `theorem11_of_inputs` and `theorem12_of_statements`, and results across the modules), Comparator
 checks that the standalone file proves the same statements, that only `propext`,
 `Classical.choice` and `Quot.sound` are used, and that the Lean kernel accepts the proofs.
-Result (10 December 2026): all 44 theorems accepted ("Your solution is okay!"); the checked
-standalone file has SHA-256 `818c820bc72a658ab4872f163e00fac4e891e92495c42365978ab846919e9a24`.
+Result (10 December 2026): all 51 theorems accepted ("Your solution is okay!"); the checked
+standalone file has SHA-256 `5bbd2c57887239c799dda9f50cb840945c3176acd686df4c12d23f6f4a94b14e`.
 Details in [`verification/README.md`](verification/README.md).
 
 ## Third-party code
