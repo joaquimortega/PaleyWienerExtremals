@@ -122,3 +122,4 @@ public import PWExtremals.Literature.Orthogonality
 public import PWExtremals.Literature.BoundedImaginaryPart
 public import PWExtremals.Literature.ExtendedMinimumPrinciple
 public import PWExtremals.Proofs.Unconditional
+public import PWExtremals.Literature.HardyPoisson

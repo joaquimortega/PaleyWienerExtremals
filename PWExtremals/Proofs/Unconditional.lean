@@ -12,6 +12,7 @@ public import PWExtremals.Literature.MultiplicityBound
 public import PWExtremals.Literature.Orthogonality
 public import PWExtremals.Literature.BoundedImaginaryPart
 public import PWExtremals.Literature.ExtendedMinimumPrinciple
+public import PWExtremals.Literature.HardyPoisson
 
 /-!
 # The main theorems without hypotheses
@@ -20,9 +21,11 @@ The four results specific to the problem that `theorem11_final`, `theorem13_fina
 `theorem14_final` and `positiveIntegral_final` still assumed are now proved:
 existence of extremals (`extremalExistenceInput_holds`), uniqueness for `p ≥ 1`
 (`uniquenessOneLeInput_holds`), the multiplicity bound (`multiplicityBoundInput_holds`) and the
-orthogonality relation (1.2) (`orthogonalityInput_holds`). The theorems below have no hypotheses.
-Theorem 1.2 is stated with the one remaining hypothesis of its chain, the Poisson formula for `H²`
-of the half-plane.
+orthogonality relation (1.2) (`orthogonalityInput_holds`). The three further inputs of the
+Theorem 1.2 chain are proved too: the Poisson formula for `H²` of the half-plane
+(`hardyPoissonInput_holds`), the bounded-imaginary-part corollary
+(`boundedImaginaryPartInput_holds`) and the extended minimum principle
+(`extendedMinimumPrincipleInput_holds`). The theorems below have no hypotheses.
 -/
 
 @[expose] public noncomputable section
@@ -51,10 +54,10 @@ theorem formula17 :
   positiveIntegral_final uniquenessOneLeInput_holds multiplicityBoundInput_holds
     orthogonalityInput_holds
 
-/-- **Theorem 1.2**, conditional only on the Poisson formula for `H²` of the half-plane. -/
-theorem theorem12_of_hardyPoisson (hHP : HardyPoissonInput) : Theorem12 :=
+/-- **Theorem 1.2**: the conformal-map description of `Ψ_p` and `Υ_p`. -/
+theorem theorem12 : Theorem12 :=
   theorem12_final extremalExistenceInput_holds uniquenessOneLeInput_holds
-    multiplicityBoundInput_holds orthogonalityInput_holds hHP boundedImaginaryPartInput_holds
-    extendedMinimumPrincipleInput_holds
+    multiplicityBoundInput_holds orthogonalityInput_holds hardyPoissonInput_holds
+    boundedImaginaryPartInput_holds extendedMinimumPrincipleInput_holds
 
 end PWExtremals
