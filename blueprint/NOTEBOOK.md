@@ -58,12 +58,13 @@ The main theorems:
   inversion, and two open targets, needed only when $2/p\in\mathbb N$:
   - `IntegerCaseHerglotzStatement` (NB-088);
   - `EndpointIntegrabilityStatement` (NB-090).
-- **Theorem 1.2** is `theorem12_of_literature'`. It assumes the inputs of Theorem 1.3; Montel,
+- **Theorem 1.2** is conditional only on literature inputs: the inputs of Theorem 1.3; Montel,
   Hardy–Poisson, and bounded imaginary part; Hopf–Harnack and the extended minimum principle.
-  It also assumes one open target, `CorrectionInHardyStatement` (NB-046). The other two former
-  open targets are now proved: `RegularizedIdentityStatement` (NB-047) as `regularizedIdentity`
-  (`PWExtremals/Proofs/RegularizedIdentity.lean`) and `KeyInequalityStatement` (Lemma 5.3,
-  NB-053–NB-056) as `keyInequality` (`PWExtremals/Proofs/KeyInequality.lean`).
+  Its three former open targets are now proved: `RegularizedIdentityStatement` (NB-047) as
+  `regularizedIdentity`, `CorrectionInHardyStatement` (NB-046) as `correctionInHardy`, and
+  `KeyInequalityStatement` (Lemma 5.3, NB-053–NB-056) as `keyInequality`. So Theorem 1.2 is
+  `theorem12_of_literature_only` (`PWExtremals/Proofs/Theorem12.lean`), conditional only on
+  literature inputs.
 - **Formula (1.7)** (`PositiveIntegralStatement`) is not part of `Theorem13`. It is conditional on
   the open `ContourKernelStatement` (NB-085). The planned proof of that statement needs the
   open `PhaseQuadrantAsymptoticStatement`.
@@ -71,9 +72,9 @@ The main theorems:
 These seven statements are the open formalization targets.
 
 **Caveats.**
-- The docstrings of `CorrectionInHardyStatement` and `IntegerCaseHerglotzStatement` say that their
-  hypothesis lists may be incomplete. If either is false as stated, the conditional theorem that
-  assumes it is vacuous: Theorem 1.2, or the integer case of Theorem 1.4.
+- The docstring of `IntegerCaseHerglotzStatement` says that its hypothesis list may be incomplete.
+  If it is false as stated, the integer case of Theorem 1.4 is vacuous. (`CorrectionInHardyStatement`,
+  which carried the same warning, is now proved.)
 - `RegularizedIdentityStatement` is now proved (`regularizedIdentity`); the earlier concern about
   a missing hypothesis was unfounded.
 - `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem, but it is not stated in this
@@ -1504,17 +1505,40 @@ E; the two reviewers reached it independently.
 H^2$" does not control the logarithmic singularities of $\log\varphi_p$ near the real zeros
 uniformly in $n$.
 
-**Correction.** (sketch; incomplete) The `Monotonicity` guide proposes to prove (5.4) for
-$F(\cdot+i\varepsilon)$, which is $O(\log|z|/|z|)$ in $\mathbb H$, and to let $\varepsilon\to0$
-using $0<\operatorname{Im}G_p\le\pi\sup_xx^2|\varphi_p|^p$ and the M. Riesz theorem. The
-uniformity near the zeros still needs an argument. The authors should supply the justification.
+**Correction.** Replace the BMO sketch by the following argument (complete; proved in Lean).
+$|F|$ is even in $x$. For $\operatorname{Re}z>K$, inside $\Omega_p$, Lemma 6.5 and the logarithm of
+the amplitude identity of §7.1 give $G_p$ bounded and
+$|\log\varphi_p|\le C(1+|z|)+|\log|1-e^{2\pi i\varrho_p}||$; the last term is square-integrable on
+horizontal unit intervals uniformly in the height (substitute $u=\operatorname{Re}\varrho_p(x+iy)$,
+$u'\ge\frac12$). For $0\le\operatorname{Re}z\le K$, (3.5) gives
+$\operatorname{Im}(\varphi_p'/\varphi_p)\le0$ on $\mathbb H$, so $\operatorname{Im}\log\varphi_p$ is
+monotone in $x$, $\log|\varphi_p(x)|\le\log|\varphi_p(x+iy)|\le\pi y$, and $\log^2|\varphi_p|$ is
+locally integrable. This needs a forward reference to §6 and evenness (Theorem 1.1); there is no
+circularity, since §§6–7 use only Lemma 5.2. (The earlier proposal via $F(\cdot+i\varepsilon)$ and
+the M. Riesz theorem is superseded.)
 
-**Lean.** `Monotonicity.CorrectionInHardyStatement` is an open formalization target, assumed by
-`theorem12_of_literature'`. Its docstring warns that its hypothesis list may be incomplete.
-`HardyPoissonInput` and `BoundedImaginaryPartInput` are literature inputs.
+**Lean.** `Monotonicity.CorrectionInHardyStatement` is proved, from the literature inputs of
+§§2–6 and Schwarz reflection, as `correctionInHardy` (`PWExtremals/Proofs/CorrectionInHardy.lean`,
+with `CorrectionInHardyStrip`, `CorrectionInHardyLogSin`). Its statement is true; several of its
+hypotheses (the boundary function $g$, `EnvelopeBound`, `BoundedImaginaryPartInput`) are not used.
+With it, Theorem 1.2 is `theorem12_of_literature_only` (`PWExtremals/Proofs/Theorem12.lean`),
+conditional only on literature inputs.
 
-**Verified.** Staging F6 (second half), CONFIRMED by reviewer F (with the nuance above). No
-complete fix has been checked.
+**Verified.** Staging F6 (second half), CONFIRMED by reviewer F (with the nuance above). The
+correction above is proved in Lean by the implementer; not counter-reviewed as prose.
+
+## NB-046a. $G_p$ is bounded for large $|\operatorname{Re}z|$
+
+**Location.** §5.2, tex 774.
+**Kind.** simplification
+**Issue.** The text derives control of $G_p(x+i0)$ from "BMO" and the envelope bound attributed to
+Theorem 1.4.
+**Correction.** On $\Omega_p$, $G_p=(\mathscr M_p/(p\ell_p))\,H_p(\varrho_p)/\varrho_p'$, with $H_p$
+bounded on $\mathbb H$ and $\varrho_p'\to1$. Hence $G_p$ is bounded on
+$\{|\operatorname{Re}z|>K,\ \operatorname{Im}z>0\}$, and the envelope bound is not needed for this
+step. Optional.
+**Lean.** `CorrectionInHardyAux.phase_identities`, `exists_quadrant_bounds`.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
 
 ## NB-047. (5.5) is misprinted
 **Location.** §5.2, (5.5) `e:eq:regularized`, tex 790–791.
@@ -3047,7 +3071,7 @@ counter-reviewed.
 
 ## Summary table
 
-103 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a): 15 errors, 28 gaps, 37 clarifications, 13 simplifications, 10 typos.
+104 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-046a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a): 15 errors, 28 gaps, 37 clarifications, 14 simplifications, 10 typos.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
@@ -3100,7 +3124,8 @@ counter-reviewed.
 | NB-043 | clarification | Lemma 5.1, tex 759–761 | Lemma 5.1: Phragmén–Lindelöf bound; use of Theorem 1.1 (+I12) | yes |
 | NB-044 | gap | Lemma 5.1, tex 731, 754–761 | Lemma 5.1: C¹ and the majorant for (5.3) (+I11) | yes: argument formalized along route I11 |
 | NB-045 | clarification | §5.2, tex 774 | Envelope bound comes from §7.1, not Theorem 1.4 | yes |
-| NB-046 | gap | §5.2, tex 774–777 | F ∈ H² is not justified | partial: sketch, and uniformity near the zeros is still open |
+| NB-046 | gap | §5.2, tex 774–777 | F ∈ H² is not justified | yes (complete argument, proved in Lean) |
+| NB-046a | simplification | §5.2, tex 774 | G_p bounded for large Re z via the phase map | optional |
 | NB-047 | error | §5.2, (5.5), tex 790–791 | (5.5) is misprinted | yes |
 | NB-047a | clarification | §5.2, (5.4)–(5.5), tex 776–792 | why the integrals in (5.5) converge | yes |
 | NB-047b | simplification | §5.2, tex 793 | Re G_p(iR)=0 simplifies R Im F(iR) | optional |

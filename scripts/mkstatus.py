@@ -39,7 +39,7 @@ PROOFS = sorted((ROOT / 'PWExtremals' / 'Proofs').glob('*.lean'))
 GUIDES = sorted((ROOT / 'blueprint' / 'modules').glob('*.md'))
 MAIN_THEOREMS = ['theorem11_of_literature', "theorem13_of_literature'",
                  "theorem14_of_literature'", 'theorem14_nonInteger_of_literature',
-                 "theorem12_of_literature'"]
+                 "theorem12_of_literature'", 'theorem12_of_literature_only']
 
 
 def modname(path):

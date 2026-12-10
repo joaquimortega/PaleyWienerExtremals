@@ -42,14 +42,12 @@ formalized (`...Statement`) are explicit hypotheses of the Lean theorems.
 | Theorem 1.3 | `theorem13_of_literature'` | [`Proofs/PhaseRealBoundary.lean`](PWExtremals/Proofs/PhaseRealBoundary.lean) | literature inputs only |
 | Theorem 1.4 | `theorem14_of_literature'` | [`Proofs/PhaseRealBoundary.lean`](PWExtremals/Proofs/PhaseRealBoundary.lean) | literature inputs and, for `2/p ∈ ℕ` only, the open `IntegerCaseHerglotzStatement` and `EndpointIntegrabilityStatement` |
 | Theorem 1.4, non-integer `2/p` | `theorem14_nonInteger_of_literature` | [`Proofs/Theorem14NonInteger.lean`](PWExtremals/Proofs/Theorem14NonInteger.lean) | literature inputs only (the 14 inputs of Theorem 1.3) |
-| Theorem 1.2 | `theorem12_of_literature'` | [`Proofs/PhaseRealBoundary.lean`](PWExtremals/Proofs/PhaseRealBoundary.lean) | literature inputs and the open `RegularizedIdentityStatement`, `CorrectionInHardyStatement`, `KeyInequalityStatement` |
+| Theorem 1.2 | `theorem12_of_literature_only` | [`Proofs/Theorem12.lean`](PWExtremals/Proofs/Theorem12.lean) | literature inputs only (the §5.2–5.3 steps are proved: `regularizedIdentity`, `correctionInHardy`, `keyInequality`) |
 
-**Caveats.** The hypothesis lists of `CorrectionInHardyStatement` and
-`IntegerCaseHerglotzStatement` may be incomplete (their docstrings say so); if either is false as
-stated, the conditional theorem assuming it is vacuous. A paper-level argument (not machine-checked)
-suggests both are true; the non-integer case of Theorem 1.4 does not depend on them
-(`theorem14_nonInteger_of_literature`). `RegularizedIdentityStatement` lacks the
-hypothesis `Im g(x) = π x² |φ(x)|^p`. Formula (1.7) (`PositiveIntegralStatement`) is proved only
+**Caveats.** The hypothesis list of `IntegerCaseHerglotzStatement` may be incomplete (its
+docstring says so); if it is false as stated, the integer case of Theorem 1.4 is vacuous. A
+paper-level argument (not machine-checked) suggests it is true; the non-integer case of Theorem 1.4
+does not depend on it (`theorem14_nonInteger_of_literature`). Formula (1.7) (`PositiveIntegralStatement`) is proved only
 conditionally on the open `ContourKernelStatement`, a gap of §8 of the source.
 
 Of the 159 statements of the project, 144 are proved (from literature inputs), 5 are conditional
@@ -133,10 +131,10 @@ dot-notation lint. It exits with status 0 when there are no findings.
 configuration [`comparator.json`](comparator.json). The challenge module `PWExtremalsChallenge` is
 the modular development (`import PWExtremals`); the solution module `PWExtremalsStandalone` is a
 single file importing only Mathlib (and a Lean core module for a cache reset), generated from it
-by `verification/assemble.py`. For 40 listed
-theorems (the four main theorems from the literature inputs, the non-integer case of Theorem 1.4
-(`theorem14_nonInteger_of_literature`, literature inputs only), the reductions
-`theorem11_of_inputs` and `theorem12_of_statements`, and 33 results across the modules), Comparator
+by `verification/assemble.py`. For 44 listed
+theorems (the main theorems from the literature inputs, among them `theorem12_of_literature_only`
+and the non-integer case of Theorem 1.4 (`theorem14_nonInteger_of_literature`), the reductions
+`theorem11_of_inputs` and `theorem12_of_statements`, and results across the modules), Comparator
 checks that the standalone file proves the same statements, that only `propext`,
 `Classical.choice` and `Quot.sound` are used, and that the Lean kernel accepts the proofs.
 Result (10 December 2026): all 40 theorems accepted ("Your solution is okay!"); the checked

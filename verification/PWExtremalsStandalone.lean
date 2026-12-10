@@ -34523,3 +34523,3457 @@ theorem theorem14_nonInteger_of_literature
 end PWExtremals
 end
 end Part67
+
+/- PWExtremals.Proofs.CorrectionInHardyLogSin
+   SHA256 2e4bace6f3f3be11125074f7596be254627982c1f6da28baad1e108ca2f2d082 -/
+section Part68
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# The logarithmic singularity of `log sin (π w)` along horizontal lines
+
+Helper results for `PWExtremals.Proofs.CorrectionInHardy` (§5.2 of the paper, the claim
+`F = G_p log φ_p / z² ∈ H²`, tex lines 774–775). Near the real axis the branch `L = log φ_p`
+has logarithmic singularities at the zeros of `φ_p`. In the quadrant where the amplitude
+identity `φ_p = α_p z^{-2/p} ϱ_p'^{-1/p} sin(π ϱ_p)` holds, the singular part of `L` is
+`log (1 - e^{2π i ϱ_p})`, and its square is integrable on horizontal unit intervals
+**uniformly in the height**. This file contains the estimates that do not involve `φ_p`:
+
+* `sinWeight t = |sin (π t)|^{-1/2}` with values in `[0, ∞]`, its integral over a unit interval
+  (`lintegral_sinWeight_unit_lt_top`) and over a short interval (`lintegral_sinWeight_Icc_le`);
+* the change of variables `u = Re ϱ_p(x + iy)` with `1/2 ≤ u' ≤ 2`
+  (`lintegral_sinWeight_comp_le`);
+* `log² t ≤ 16 |s|^{-1/2}` for `|s| ≤ t ≤ 2` (`ofReal_log_sq_le`) and
+  `|sin (π Re w)| ≤ |1 - e^{2π i w}| ≤ 2` for `Im w ≥ 0`;
+* the bounds `norm_logSinPi_le` and `abs_im_logSinPi_le` for the branch `logSinPi`.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals.CorrectionInHardyAux
+
+open MeasureTheory Complex Set Filter Topology
+open scoped ENNReal
+
+/-! ### The weight `|sin (π t)|^{-1/2}` -/
+
+/-- The weight `|sin (π t)|^{-1/2}`, with values in `[0, ∞]` (it is `∞` at the integers). -/
+def sinWeight (t : ℝ) : ℝ≥0∞ := ENNReal.ofReal |Real.sin (Real.pi * t)| ^ (-(1 / 2) : ℝ)
+
+/-- The weight is `1`-periodic. -/
+theorem sinWeight_add_int (t : ℝ) (n : ℤ) : sinWeight (t + n) = sinWeight t := by
+  unfold sinWeight
+  rw [show Real.pi * (t + n) = Real.pi * t + n * Real.pi by ring, Real.sin_add_int_mul_pi,
+    abs_mul, abs_neg_one_zpow, one_mul]
+
+/-- On `(0, 1)` the weight is at most `t^{-1/2} + (1 - t)^{-1/2}` (Jordan's inequality). -/
+theorem sinWeight_le_of_mem {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
+    sinWeight t ≤ ENNReal.ofReal (t ^ (-(1 / 2) : ℝ) + (1 - t) ^ (-(1 / 2) : ℝ)) := by
+  have h1 : 0 < 1 - t := by linarith [ht.2]
+  have key : ∀ s : ℝ, 0 < s → s ≤ |Real.sin (Real.pi * t)| →
+      sinWeight t ≤ ENNReal.ofReal (s ^ (-(1 / 2) : ℝ)) := by
+    intro s hs hle
+    have hpos : 0 < |Real.sin (Real.pi * t)| := lt_of_lt_of_le hs hle
+    unfold sinWeight
+    rw [ENNReal.ofReal_rpow_of_pos hpos]
+    exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos hs hle (by norm_num))
+  rcases le_total t (1 / 2) with h | h
+  · have h2 := PeriodicBoundaryAux.two_mul_abs_le_abs_sin (s := t)
+      (by rw [abs_of_pos ht.1]; exact h)
+    rw [abs_of_pos ht.1] at h2
+    refine (key t ht.1 (by linarith [ht.1])).trans (ENNReal.ofReal_le_ofReal ?_)
+    have := Real.rpow_nonneg h1.le (-(1 / 2) : ℝ)
+    linarith
+  · have h2 := PeriodicBoundaryAux.two_mul_abs_le_abs_sin (s := t - 1)
+      (by rw [abs_of_nonpos (by linarith [ht.2])]; linarith)
+    have h3 : |Real.sin (Real.pi * (t - 1))| = |Real.sin (Real.pi * t)| := by
+      rw [show Real.pi * (t - 1) = Real.pi * t - Real.pi by ring, Real.sin_sub_pi, abs_neg]
+    rw [h3, abs_of_nonpos (by linarith [ht.2])] at h2
+    refine (key (1 - t) h1 (by linarith)).trans (ENNReal.ofReal_le_ofReal ?_)
+    have := Real.rpow_nonneg ht.1.le (-(1 / 2) : ℝ)
+    linarith
+
+/-- The weight is integrable over a period. -/
+theorem lintegral_sinWeight_unit_lt_top : ∫⁻ t in Icc (0 : ℝ) 1, sinWeight t < ⊤ := by
+  have hr : IntervalIntegrable (fun t : ℝ ↦ t ^ (-(1 / 2) : ℝ)) volume 0 1 :=
+    intervalIntegral.intervalIntegrable_rpow' (by norm_num)
+  have hI1 : IntegrableOn (fun t : ℝ ↦ t ^ (-(1 / 2) : ℝ)) (Ioc 0 1) :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1 hr
+  have hI2 : IntegrableOn (fun t : ℝ ↦ (1 - t) ^ (-(1 / 2) : ℝ)) (Ioc 0 1) := by
+    have h := (hr.comp_sub_left 1).symm
+    simp only [sub_self, sub_zero] at h
+    exact (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1 h
+  have hI := hI1.add hI2
+  calc ∫⁻ t in Icc (0 : ℝ) 1, sinWeight t = ∫⁻ t in Ioo (0 : ℝ) 1, sinWeight t :=
+        setLIntegral_congr Ioo_ae_eq_Icc.symm
+    _ ≤ ∫⁻ t in Ioo (0 : ℝ) 1,
+          ENNReal.ofReal (t ^ (-(1 / 2) : ℝ) + (1 - t) ^ (-(1 / 2) : ℝ)) :=
+        setLIntegral_mono' measurableSet_Ioo fun t ht ↦ sinWeight_le_of_mem ht
+    _ ≤ ∫⁻ t in Ioc (0 : ℝ) 1,
+          ENNReal.ofReal (t ^ (-(1 / 2) : ℝ) + (1 - t) ^ (-(1 / 2) : ℝ)) :=
+        lintegral_mono_set Ioo_subset_Ioc_self
+    _ < ⊤ := hI.lintegral_lt_top
+
+/-- The integral of the weight over `[n, n + 1]`, `n ∈ ℤ`, is the integral over `[0, 1]`. -/
+theorem lintegral_sinWeight_Icc_int (n : ℤ) :
+    ∫⁻ t in Icc (n : ℝ) (n + 1), sinWeight t = ∫⁻ t in Icc (0 : ℝ) 1, sinWeight t := by
+  have h := (measurePreserving_add_right volume (n : ℝ)).setLIntegral_comp_preimage_emb
+    (measurableEmbedding_addRight (n : ℝ)) sinWeight (Icc (n : ℝ) (n + 1))
+  rw [← h]
+  simp only [sinWeight_add_int, preimage_add_const_Icc, sub_self, add_sub_cancel_left]
+
+/-- The integral of the weight over an interval of length at most `2` is at most three times
+the integral over a period. -/
+theorem lintegral_sinWeight_Icc_le {a b : ℝ} (hb : b ≤ a + 2) :
+    ∫⁻ t in Icc a b, sinWeight t ≤ 3 * ∫⁻ t in Icc (0 : ℝ) 1, sinWeight t := by
+  set n : ℤ := ⌊a⌋
+  have hn1 : (n : ℝ) ≤ a := Int.floor_le a
+  have hn2 : a < n + 1 := Int.lt_floor_add_one a
+  have hsub : Icc a b ⊆ (Icc (n : ℝ) (n + 1) ∪ Icc ((n + 1 : ℤ) : ℝ) ((n + 1 : ℤ) + 1)) ∪
+      Icc ((n + 2 : ℤ) : ℝ) ((n + 2 : ℤ) + 1) := by
+    intro t ht
+    simp only [mem_union, mem_Icc]
+    push_cast
+    rcases le_total t (n + 1) with h | h
+    · exact Or.inl (Or.inl ⟨hn1.trans ht.1, h⟩)
+    · rcases le_total t (n + 2) with h' | h'
+      · exact Or.inl (Or.inr ⟨h, by linarith⟩)
+      · exact Or.inr ⟨h', by linarith [ht.2]⟩
+  calc ∫⁻ t in Icc a b, sinWeight t
+      ≤ ∫⁻ t in (Icc (n : ℝ) (n + 1) ∪ Icc ((n + 1 : ℤ) : ℝ) ((n + 1 : ℤ) + 1)) ∪
+          Icc ((n + 2 : ℤ) : ℝ) ((n + 2 : ℤ) + 1), sinWeight t := lintegral_mono_set hsub
+    _ ≤ ((∫⁻ t in Icc (n : ℝ) (n + 1), sinWeight t) +
+          ∫⁻ t in Icc ((n + 1 : ℤ) : ℝ) ((n + 1 : ℤ) + 1), sinWeight t) +
+          ∫⁻ t in Icc ((n + 2 : ℤ) : ℝ) ((n + 2 : ℤ) + 1), sinWeight t :=
+        (lintegral_union_le sinWeight _ _).trans
+          (add_le_add_left (lintegral_union_le sinWeight _ _) _)
+    _ = 3 * ∫⁻ t in Icc (0 : ℝ) 1, sinWeight t := by
+        rw [lintegral_sinWeight_Icc_int n, lintegral_sinWeight_Icc_int (n + 1),
+          lintegral_sinWeight_Icc_int (n + 2)]
+        ring
+
+/-- **Change of variables.** If `1/2 ≤ u' ≤ 2` on `[k, k + 1]`, the integral of
+`|sin (π u(x))|^{-1/2}` over `[k, k + 1]` is at most six times the integral of the weight over
+a period, whatever `u` is. -/
+theorem lintegral_sinWeight_comp_le {u u' : ℝ → ℝ} {k : ℝ}
+    (hu : ∀ x ∈ Icc k (k + 1), HasDerivAt u (u' x) x)
+    (h1 : ∀ x ∈ Icc k (k + 1), 1 / 2 ≤ u' x) (h2 : ∀ x ∈ Icc k (k + 1), u' x ≤ 2) :
+    ∫⁻ x in Icc k (k + 1), sinWeight (u x) ≤ 6 * ∫⁻ t in Icc (0 : ℝ) 1, sinWeight t := by
+  have hcont : ContinuousOn u (Icc k (k + 1)) := fun x hx ↦
+    (hu x hx).continuousAt.continuousWithinAt
+  have hmono : StrictMonoOn u (Icc k (k + 1)) := by
+    refine strictMonoOn_of_deriv_pos (convex_Icc _ _) hcont fun x hx ↦ ?_
+    rw [interior_Icc] at hx
+    have hx' := Ioo_subset_Icc_self hx
+    rw [(hu x hx').deriv]
+    linarith [h1 x hx']
+  have hcv := lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Icc
+    (fun x hx ↦ (hu x hx).hasDerivWithinAt) hmono.injOn sinWeight
+  have hk : k ≤ k + 1 := by linarith
+  have himg : u '' Icc k (k + 1) ⊆ Icc (u k) (u (k + 1)) := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact ⟨hmono.monotoneOn (left_mem_Icc.2 hk) hx hx.1,
+      hmono.monotoneOn hx (right_mem_Icc.2 hk) hx.2⟩
+  have hlen : u (k + 1) ≤ u k + 2 := by
+    have h := (convex_Icc k (k + 1)).image_sub_le_mul_sub_of_deriv_le hcont
+      (fun x hx ↦ by
+        rw [interior_Icc] at hx
+        exact (hu x (Ioo_subset_Icc_self hx)).differentiableAt.differentiableWithinAt)
+      (C := 2) (fun x hx ↦ by
+        rw [interior_Icc] at hx
+        rw [(hu x (Ioo_subset_Icc_self hx)).deriv]
+        exact h2 x (Ioo_subset_Icc_self hx))
+      k (left_mem_Icc.2 hk) (k + 1) (right_mem_Icc.2 hk) hk
+    linarith
+  calc ∫⁻ x in Icc k (k + 1), sinWeight (u x)
+      ≤ ∫⁻ x in Icc k (k + 1), 2 * (ENNReal.ofReal |u' x| * sinWeight (u x)) := by
+        refine setLIntegral_mono' measurableSet_Icc fun x hx ↦ ?_
+        have h := h1 x hx
+        have hreal : (1 : ℝ) ≤ 2 * |u' x| := by
+          rw [abs_of_nonneg (by linarith)]
+          linarith
+        have hE : (1 : ℝ≥0∞) ≤ 2 * ENNReal.ofReal |u' x| := by
+          calc (1 : ℝ≥0∞) = ENNReal.ofReal 1 := ENNReal.ofReal_one.symm
+            _ ≤ ENNReal.ofReal (2 * |u' x|) := ENNReal.ofReal_le_ofReal hreal
+            _ = 2 * ENNReal.ofReal |u' x| := by
+                rw [ENNReal.ofReal_mul (by norm_num)]
+                norm_num
+        calc sinWeight (u x) = 1 * sinWeight (u x) := (one_mul _).symm
+          _ ≤ (2 * ENNReal.ofReal |u' x|) * sinWeight (u x) := by gcongr
+          _ = 2 * (ENNReal.ofReal |u' x| * sinWeight (u x)) := by ring
+    _ = 2 * ∫⁻ x in Icc k (k + 1), ENNReal.ofReal |u' x| * sinWeight (u x) :=
+        lintegral_const_mul' _ _ (by norm_num)
+    _ = 2 * ∫⁻ t in u '' Icc k (k + 1), sinWeight t := by rw [hcv]
+    _ ≤ 2 * ∫⁻ t in Icc (u k) (u (k + 1)), sinWeight t :=
+        mul_le_mul_right (lintegral_mono_set himg) 2
+    _ ≤ 2 * (3 * ∫⁻ t in Icc (0 : ℝ) 1, sinWeight t) := by
+        gcongr
+        exact lintegral_sinWeight_Icc_le hlen
+    _ = 6 * ∫⁻ t in Icc (0 : ℝ) 1, sinWeight t := by
+        rw [← mul_assoc]
+        norm_num
+
+/-! ### Logarithms and negative powers -/
+
+/-- `|log t| ≤ 4 t^{-1/4}` for `0 < t ≤ 2`. -/
+theorem abs_log_le_rpow {t : ℝ} (ht : 0 < t) (ht2 : t ≤ 2) :
+    |Real.log t| ≤ 4 * t ^ (-(1 / 4) : ℝ) := by
+  rcases le_total t 1 with h | h
+  · rw [abs_of_nonpos (Real.log_nonpos ht.le h)]
+    have h1 := Real.log_le_rpow_div (x := t⁻¹) (inv_nonneg.2 ht.le) (ε := 1 / 4) (by norm_num)
+    rw [Real.log_inv, Real.inv_rpow ht.le, ← Real.rpow_neg ht.le] at h1
+    have h4 : t ^ (-(1 / 4) : ℝ) / (1 / 4) = 4 * t ^ (-(1 / 4) : ℝ) := by ring
+    rw [h4] at h1
+    exact h1
+  · rw [abs_of_nonneg (Real.log_nonneg h)]
+    have h1 : Real.log t ≤ 1 := by
+      have := Real.log_le_sub_one_of_pos ht
+      linarith
+    have h2 : (1 / 2 : ℝ) ≤ t ^ (-(1 / 4) : ℝ) := by
+      calc (1 / 2 : ℝ) = 2 ^ (-1 : ℝ) := by
+            rw [Real.rpow_neg_one]
+            norm_num
+        _ ≤ 2 ^ (-(1 / 4) : ℝ) :=
+            Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
+        _ ≤ t ^ (-(1 / 4) : ℝ) := Real.rpow_le_rpow_of_nonpos ht ht2 (by norm_num)
+    linarith
+
+/-- `log² t ≤ 16 t^{-1/2}` for `0 < t ≤ 2`. -/
+theorem log_sq_le_rpow {t : ℝ} (ht : 0 < t) (ht2 : t ≤ 2) :
+    Real.log t ^ 2 ≤ 16 * t ^ (-(1 / 2) : ℝ) := by
+  have h3 : (t ^ (-(1 / 4) : ℝ)) ^ 2 = t ^ (-(1 / 2) : ℝ) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul ht.le]
+    norm_num
+  calc Real.log t ^ 2 = |Real.log t| ^ 2 := (sq_abs _).symm
+    _ ≤ (4 * t ^ (-(1 / 4) : ℝ)) ^ 2 :=
+        pow_le_pow_left₀ (abs_nonneg _) (abs_log_le_rpow ht ht2) 2
+    _ = 16 * t ^ (-(1 / 2) : ℝ) := by
+        rw [mul_pow, h3]
+        norm_num
+
+/-- `log² t ≤ 16 |s|^{-1/2}` in `[0, ∞]`, for `|s| ≤ t ≤ 2` (the right side is `∞` if
+`s = 0`). -/
+theorem ofReal_log_sq_le {t s : ℝ} (ht : 0 < t) (ht2 : t ≤ 2) (hs : |s| ≤ t) :
+    ENNReal.ofReal (Real.log t ^ 2) ≤ 16 * ENNReal.ofReal |s| ^ (-(1 / 2) : ℝ) := by
+  rcases eq_or_ne s 0 with rfl | hs0
+  · rw [abs_zero, ENNReal.ofReal_zero, ENNReal.zero_rpow_of_neg (by norm_num),
+      ENNReal.mul_top (by norm_num)]
+    exact le_top
+  · have hpos : 0 < |s| := abs_pos.2 hs0
+    rw [ENNReal.ofReal_rpow_of_pos hpos]
+    have h4 : t ^ (-(1 / 2) : ℝ) ≤ |s| ^ (-(1 / 2) : ℝ) :=
+      Real.rpow_le_rpow_of_nonpos hpos hs (by norm_num)
+    calc ENNReal.ofReal (Real.log t ^ 2)
+        ≤ ENNReal.ofReal (16 * |s| ^ (-(1 / 2) : ℝ)) :=
+          ENNReal.ofReal_le_ofReal ((log_sq_le_rpow ht ht2).trans (by linarith))
+      _ = 16 * ENNReal.ofReal (|s| ^ (-(1 / 2) : ℝ)) := by
+          rw [ENNReal.ofReal_mul (by norm_num)]
+          norm_num
+
+/-! ### The function `1 - e^{2π i w}` on the closed upper half-plane -/
+
+/-- `‖1 - e^{2π i w}‖ ≤ 2` for `Im w ≥ 0`. -/
+theorem norm_one_sub_exp_le_two {w : ℂ} (hw : 0 ≤ w.im) :
+    ‖1 - Complex.exp (2 * Real.pi * I * w)‖ ≤ 2 := by
+  have h1 : ‖Complex.exp (2 * Real.pi * I * w)‖ ≤ 1 := by
+    rw [PeriodicMapAux.norm_exp_two_pi_I_mul, Real.exp_le_one_iff]
+    nlinarith [Real.pi_pos]
+  calc ‖1 - Complex.exp (2 * Real.pi * I * w)‖
+      ≤ ‖(1 : ℂ)‖ + ‖Complex.exp (2 * Real.pi * I * w)‖ := norm_sub_le _ _
+    _ ≤ 2 := by
+        rw [norm_one]
+        linarith
+
+/-- `|sin (π Re w)| ≤ ‖1 - e^{2π i w}‖` for every `w`. -/
+theorem abs_sin_le_norm_one_sub_exp (w : ℂ) :
+    |Real.sin (Real.pi * w.re)| ≤ ‖1 - Complex.exp (2 * Real.pi * I * w)‖ := by
+  set r := Real.exp (-(2 * Real.pi * w.im))
+  have hr0 : 0 < r := Real.exp_pos _
+  set c := Real.cos (2 * Real.pi * w.re) with hc
+  set s := Real.sin (2 * Real.pi * w.re)
+  have harg_re : (2 * Real.pi * I * w).re = -(2 * Real.pi * w.im) := by
+    simp [Complex.mul_re, Complex.mul_im]
+  have harg_im : (2 * Real.pi * I * w).im = 2 * Real.pi * w.re := by
+    simp [Complex.mul_re, Complex.mul_im]
+  have hre : (Complex.exp (2 * Real.pi * I * w)).re = r * c := by
+    rw [Complex.exp_re, harg_re, harg_im]
+  have him : (Complex.exp (2 * Real.pi * I * w)).im = r * s := by
+    rw [Complex.exp_im, harg_re, harg_im]
+  have hcs : c ^ 2 + s ^ 2 = 1 := Real.cos_sq_add_sin_sq _
+  have hc1 : c ≤ 1 := Real.cos_le_one _
+  have hc2 : -1 ≤ c := Real.neg_one_le_cos _
+  have hsin : Real.sin (Real.pi * w.re) ^ 2 = (1 - c) / 2 := by
+    have h1 := Real.cos_sq' (Real.pi * w.re)
+    have h2 := Real.cos_two_mul (Real.pi * w.re)
+    rw [show 2 * (Real.pi * w.re) = 2 * Real.pi * w.re by ring] at h2
+    rw [hc, h2]
+    linarith
+  have key : Real.sin (Real.pi * w.re) ^ 2 ≤ ‖1 - Complex.exp (2 * Real.pi * I * w)‖ ^ 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im, Complex.one_re,
+      Complex.one_im, hre, him, hsin]
+    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 1 + c) (sq_nonneg (1 - r)),
+      mul_nonneg (by linarith : (0 : ℝ) ≤ 1 - c) (by nlinarith : (0 : ℝ) ≤ r ^ 2 + 2 * r)]
+  exact abs_le_of_sq_le_sq key (norm_nonneg _)
+
+/-! ### Bounds for the branch `logSinPi` -/
+
+/-- `‖log ζ‖ ≤ |log ‖ζ‖| + π` for the principal logarithm. -/
+theorem norm_log_le_abs_log_add_pi (ζ : ℂ) :
+    ‖Complex.log ζ‖ ≤ |Real.log ‖ζ‖| + Real.pi := by
+  have h : Complex.log ζ = (Real.log ‖ζ‖ : ℂ) + (Complex.arg ζ : ℂ) * I := by
+    apply Complex.ext <;> simp [Complex.log_re, Complex.log_im]
+  rw [h]
+  refine (norm_add_le _ _).trans ?_
+  rw [Complex.norm_real, norm_mul, Complex.norm_real, Complex.norm_I, mul_one,
+    Real.norm_eq_abs, Real.norm_eq_abs]
+  gcongr
+  exact Complex.abs_arg_le_pi ζ
+
+/-- `‖logSinPi w‖ ≤ 7 + π ‖w‖ + |log ‖1 - e^{2π i w}‖|`. -/
+theorem norm_logSinPi_le (w : ℂ) :
+    ‖logSinPi w‖ ≤ 7 + Real.pi * ‖w‖ +
+      |Real.log ‖1 - Complex.exp (2 * Real.pi * I * w)‖| := by
+  have hπ := Real.pi_pos
+  have hπ4 := Real.pi_lt_four
+  have h1 : ‖I * (Real.pi : ℂ) / 2‖ = Real.pi / 2 := by
+    simp [abs_of_pos hπ]
+  have h2 : ‖((Real.log 2 : ℝ) : ℂ)‖ ≤ 1 := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg (by norm_num))]
+    have := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
+    linarith
+  have h3 : ‖I * (Real.pi : ℂ) * w‖ = Real.pi * ‖w‖ := by
+    simp [abs_of_pos hπ]
+  have h4 := norm_log_le_abs_log_add_pi (1 - Complex.exp (2 * Real.pi * I * w))
+  unfold logSinPi
+  calc ‖I * (Real.pi : ℂ) / 2 - (Real.log 2 : ℝ) - I * Real.pi * w +
+        Complex.log (1 - Complex.exp (2 * Real.pi * I * w))‖
+      ≤ ‖I * (Real.pi : ℂ) / 2‖ + ‖((Real.log 2 : ℝ) : ℂ)‖ + ‖I * (Real.pi : ℂ) * w‖ +
+          ‖Complex.log (1 - Complex.exp (2 * Real.pi * I * w))‖ :=
+        (norm_add_le _ _).trans (add_le_add_left
+          ((norm_sub_le _ _).trans (add_le_add_left (norm_sub_le _ _) _)) _)
+    _ ≤ 7 + Real.pi * ‖w‖ + |Real.log ‖1 - Complex.exp (2 * Real.pi * I * w)‖| := by
+        rw [h1, h3]
+        linarith
+
+/-- `|Im logSinPi w| ≤ 7 + π |Re w|`. -/
+theorem abs_im_logSinPi_le (w : ℂ) : |(logSinPi w).im| ≤ 7 + Real.pi * |w.re| := by
+  have hπ := Real.pi_pos
+  have hπ4 := Real.pi_lt_four
+  have him : (logSinPi w).im = Real.pi / 2 - Real.pi * w.re +
+      Complex.arg (1 - Complex.exp (2 * Real.pi * I * w)) := by
+    simp [logSinPi, Complex.log_im, Complex.mul_im, Complex.mul_re]
+  have harg := Complex.abs_arg_le_pi (1 - Complex.exp (2 * Real.pi * I * w))
+  rw [him]
+  calc |Real.pi / 2 - Real.pi * w.re + Complex.arg (1 - Complex.exp (2 * Real.pi * I * w))|
+      ≤ |Real.pi / 2 - Real.pi * w.re| +
+          |Complex.arg (1 - Complex.exp (2 * Real.pi * I * w))| := abs_add_le _ _
+    _ ≤ (|Real.pi / 2| + |Real.pi * w.re|) + Real.pi := add_le_add (abs_sub _ _) harg
+    _ = Real.pi / 2 + Real.pi * |w.re| + Real.pi := by
+        rw [abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 2), abs_mul, abs_of_pos hπ]
+    _ ≤ 7 + Real.pi * |w.re| := by linarith
+
+end PWExtremals.CorrectionInHardyAux
+end
+end Part68
+
+/- PWExtremals.Proofs.CorrectionInHardyStrip
+   SHA256 e5576a9b4be779d72f3c80b4b48e8b9af493951ba39da8ec778301ddf28e7fd8 -/
+section Part69
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# The function `F = G_p log φ_p / z²` on a vertical strip
+
+Helper results for `PWExtremals.Proofs.CorrectionInHardy` (§5.2 of the paper, the claim
+`F ∈ H²`, tex lines 774–775). Here `φ` is an even extremal function, real on `ℝ`, and `L` is the
+branch of `log φ` on `ℍ` with `L(z) → 0` as `z → 0`.
+
+* Symmetry: `L(-conj z) = conj L(z)` (`logBranch_neg_conj`), hence `Im L(iy) = 0` and
+  `‖F(-conj z)‖ = ‖F(z)‖` (`norm_correctionF_neg_conj`).
+* Monotonicity: the partial fractions of `φ'/φ` (`HadamardPartialFractionInput`) give
+  `Im (φ'/φ) ≤ 0` on `ℍ` (`im_logDeriv_nonpos`), so `x ↦ Im L(x + iy)` is antitone and
+  `y ↦ Re L(x + iy) = log |φ(x + iy)|` is monotone. Consequently, on the strip `0 ≤ Re z ≤ K`,
+  `|Im L|` is bounded by its values on the line `Re z = K` and
+  `log |φ(x)| ≤ Re L(x + iy) ≤ π y`.
+* `log² |φ|` is locally integrable on `ℝ` (simple zeros; `lintegral_log_norm_sq_lt_top`).
+* `F` is bounded near `0`, `G_p` is bounded on boxes `|Re z| ≤ R`, `0 < Im z ≤ 1`.
+* `exists_strip_bound`: the integrals of `|F(x + iy)|²` over `0 ≤ x ≤ K` are bounded uniformly in
+  `y > 0`, given a bound for `Im L` on the line `Re z = K`.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals.CorrectionInHardyAux
+
+open MeasureTheory Complex Set Filter Topology
+open scoped ENNReal
+
+variable {p : ℝ} {φ L : ℂ → ℂ}
+
+/-! ### Symmetry of the logarithm branch -/
+
+/-- `Re L = log |φ|` on `ℍ`. -/
+theorem re_logBranch (hL : IsLogBranch φ L) {z : ℂ} (hz : z ∈ upperHalfPlane) :
+    (L z).re = Real.log ‖φ z‖ := by
+  rw [← hL.exp_eq z hz, Complex.norm_exp, Real.log_exp]
+
+/-- `φ` does not vanish on `ℍ` when it has a logarithm there. -/
+theorem ne_zero_of_logBranch (hL : IsLogBranch φ L) {z : ℂ} (hz : z ∈ upperHalfPlane) :
+    φ z ≠ 0 := by
+  rw [← hL.exp_eq z hz]
+  exact Complex.exp_ne_zero _
+
+/-- The reflection `z ↦ -conj z` preserves `ℍ`. -/
+theorem neg_conj_mem {z : ℂ} (hz : z ∈ upperHalfPlane) :
+    -(starRingEnd ℂ) z ∈ upperHalfPlane := by
+  change 0 < (-(starRingEnd ℂ) z).im
+  simpa using (show 0 < z.im from hz)
+
+/-- The point `x + iy`, `y > 0`, lies in `ℍ`. -/
+theorem add_mul_I_mem (x : ℝ) {y : ℝ} (hy : 0 < y) : (x : ℂ) + y * I ∈ upperHalfPlane := by
+  change 0 < ((x : ℂ) + y * I).im
+  simpa using hy
+
+/-- For an even `φ`, real on `ℝ`, the branch `L` of `log φ` with `L → 0` at `0` satisfies
+`L(-conj z) = conj L(z)` on `ℍ`. -/
+theorem logBranch_neg_conj (hL : IsLogBranch φ L) (hev : ∀ z, φ (-z) = φ z)
+    (hconj : ∀ z, (starRingEnd ℂ) (φ ((starRingEnd ℂ) z)) = φ z) {z : ℂ}
+    (hz : z ∈ upperHalfPlane) : L (-(starRingEnd ℂ) z) = (starRingEnd ℂ) (L z) := by
+  set D : ℂ → ℂ := fun w ↦ (starRingEnd ℂ) (L (-(starRingEnd ℂ) w)) - L w with hD
+  have hLd : ∀ w ∈ upperHalfPlane, DifferentiableAt ℂ L w := fun w hw ↦
+    hL.differentiableOn.differentiableAt (isOpen_upperHalfPlane.mem_nhds hw)
+  have hdiff : ∀ w ∈ upperHalfPlane, DifferentiableAt ℂ D w := by
+    intro w hw
+    have hn : DifferentiableAt ℂ (fun v : ℂ ↦ -v) ((starRingEnd ℂ) w) := differentiableAt_id.neg
+    have h1 : DifferentiableAt ℂ (fun v ↦ L (-v)) ((starRingEnd ℂ) w) :=
+      (hLd _ (neg_conj_mem hw)).comp _ hn
+    have h2 := h1.conj_conj
+    rw [Complex.conj_conj] at h2
+    have h3 : DifferentiableAt ℂ (fun w ↦ (starRingEnd ℂ) (L (-(starRingEnd ℂ) w))) w := by
+      simpa [Function.comp_def] using h2
+    exact h3.sub (hLd w hw)
+  have hexp : ∀ w ∈ upperHalfPlane, Complex.exp (D w) = 1 := by
+    intro w hw
+    have hφw : φ w ≠ 0 := ne_zero_of_logBranch hL hw
+    simp only [hD]
+    rw [Complex.exp_sub, Complex.exp_conj, hL.exp_eq _ (neg_conj_mem hw), hL.exp_eq w hw, hev,
+      hconj, div_self hφw]
+  have hderiv : ∀ w ∈ upperHalfPlane, deriv D w = 0 := by
+    intro w hw
+    have h1 : HasDerivAt (fun v ↦ Complex.exp (D v)) (Complex.exp (D w) * deriv D w) w :=
+      (hdiff w hw).hasDerivAt.cexp
+    have h2 : HasDerivAt (fun v ↦ Complex.exp (D v)) 0 w := by
+      refine (hasDerivAt_const w (1 : ℂ)).congr_of_eventuallyEq ?_
+      filter_upwards [isOpen_upperHalfPlane.mem_nhds hw] with v hv using hexp v hv
+    have h3 := h1.unique h2
+    rwa [hexp w hw, one_mul] at h3
+  have hI : I ∈ upperHalfPlane := by simp [upperHalfPlane]
+  have hconst : ∀ w ∈ upperHalfPlane, D w = D I := fun w hw ↦
+    isOpen_upperHalfPlane.is_const_of_deriv_eq_zero isPreconnected_upperHalfPlane
+      (fun v hv ↦ (hdiff v hv).differentiableWithinAt) (fun v hv ↦ hderiv v hv) hw hI
+  have hlim : Tendsto (fun ε : ℝ ↦ D ((ε : ℂ) * I)) (𝓝[>] 0) (𝓝 0) := by
+    have h1 := hL.tendsto_zero.comp tendsto_ofReal_mul_I_nhdsWithin
+    have h2 := ((Complex.continuous_conj.tendsto 0).comp h1).sub h1
+    simp only [map_zero, sub_zero] at h2
+    refine h2.congr fun ε ↦ ?_
+    simp [hD]
+  have hD0 : D I = 0 := by
+    refine tendsto_nhds_unique (Tendsto.congr' ?_ tendsto_const_nhds) hlim
+    filter_upwards [self_mem_nhdsWithin] with ε hε
+    exact (hconst _ (ofReal_mul_I_mem_upperHalfPlane hε)).symm
+  have h := hconst z hz
+  rw [hD0] at h
+  have h' := sub_eq_zero.1 h
+  rw [← h', Complex.conj_conj]
+
+/-- `L` is real on the positive imaginary axis. -/
+theorem im_logBranch_mul_I (hL : IsLogBranch φ L) (hev : ∀ z, φ (-z) = φ z)
+    (hconj : ∀ z, (starRingEnd ℂ) (φ ((starRingEnd ℂ) z)) = φ z) {y : ℝ} (hy : 0 < y) :
+    (L ((y : ℂ) * I)).im = 0 := by
+  have h := logBranch_neg_conj hL hev hconj (ofReal_mul_I_mem_upperHalfPlane hy)
+  have e : -(starRingEnd ℂ) ((y : ℂ) * I) = (y : ℂ) * I := by simp
+  rw [e] at h
+  exact Complex.conj_eq_iff_im.1 h.symm
+
+/-- `‖F(-conj z)‖ = ‖F(z)‖` on `ℍ`, for `F = G_p L / z²`. -/
+theorem norm_correctionF_neg_conj (hL : IsLogBranch φ L) (hev : ∀ z, φ (-z) = φ z)
+    (hconj : ∀ z, (starRingEnd ℂ) (φ ((starRingEnd ℂ) z)) = φ z) {z : ℂ}
+    (hz : z ∈ upperHalfPlane) :
+    ‖correctionF p φ L (-(starRingEnd ℂ) z)‖ = ‖correctionF p φ L z‖ := by
+  have hG := cauchyG_neg_conj (p := p) (φ := φ) (fun x ↦ by rw [hev]) z
+  unfold correctionF
+  rw [hG, logBranch_neg_conj hL hev hconj hz]
+  simp [norm_neg]
+
+/-- `‖F(-x + iy)‖ = ‖F(x + iy)‖` for `y > 0`. -/
+theorem norm_correctionF_neg (hL : IsLogBranch φ L) (hev : ∀ z, φ (-z) = φ z)
+    (hconj : ∀ z, (starRingEnd ℂ) (φ ((starRingEnd ℂ) z)) = φ z) (x : ℝ) {y : ℝ} (hy : 0 < y) :
+    ‖correctionF p φ L (((-x : ℝ) : ℂ) + y * I)‖ = ‖correctionF p φ L ((x : ℂ) + y * I)‖ := by
+  have e : (((-x : ℝ) : ℂ) + y * I) = -(starRingEnd ℂ) ((x : ℂ) + y * I) := by
+    simp
+    ring
+  rw [e]
+  exact norm_correctionF_neg_conj hL hev hconj (add_mul_I_mem x hy)
+
+/-! ### Monotonicity from the partial fractions of `φ'/φ` -/
+
+/-- `Im (φ'/φ) ≤ 0` on `ℍ`, from the partial-fraction expansion
+`φ'/φ - φ'(0) = ∑_t (1/(z - t) + 1/t)` over the real zeros. -/
+theorem im_logDeriv_nonpos (hH : HadamardPartialFractionInput) (hφ : HasExpTypeLE φ Real.pi)
+    (h0 : φ 0 = 1) (hZ : RealSimpleZeros φ) (hd0 : deriv φ 0 = 0) {z : ℂ}
+    (hz : z ∈ upperHalfPlane) : (deriv φ z / φ z).im ≤ 0 := by
+  have hzim : 0 < z.im := hz
+  have hφz : φ z ≠ 0 := fun h ↦ hzim.ne' (hZ.1 z h)
+  have hs := ((Complex.hasSum_iff _ _).1 (hH φ hφ h0 hZ z hφz)).2
+  have hle := hs.nonpos fun t ↦ by
+    have h1 : (1 / (z - ((t : ℝ) : ℂ))).im = -z.im / Complex.normSq (z - ((t : ℝ) : ℂ)) := by
+      rw [one_div, Complex.inv_im]
+      simp
+    have h2 : (1 / (((t : ℝ) : ℂ))).im = 0 := by
+      rw [one_div, Complex.inv_im]
+      simp
+    rw [Complex.add_im, h1, h2, add_zero]
+    exact div_nonpos_of_nonpos_of_nonneg (by linarith) (Complex.normSq_nonneg _)
+  simpa [hd0] using hle
+
+/-- `x ↦ Im L(x + iy)` is antitone for every `y > 0`. -/
+theorem antitone_im_logBranch (hL : IsLogBranch φ L) (hdφ : Differentiable ℂ φ)
+    (hneg : ∀ z ∈ upperHalfPlane, (deriv φ z / φ z).im ≤ 0) {y : ℝ} (hy : 0 < y) :
+    Antitone fun x : ℝ ↦ (L ((x : ℂ) + y * I)).im := by
+  have hder : ∀ x : ℝ, HasDerivAt (fun x : ℝ ↦ (L ((x : ℂ) + y * I)).im)
+      (deriv φ ((x : ℂ) + y * I) / φ ((x : ℂ) + y * I)).im x := by
+    intro x
+    have h1 := PowerIdentityAux.hasDerivAt_logBranch hL hdφ (add_mul_I_mem x hy)
+    have h2 : HasDerivAt (fun w : ℂ ↦ L (w + y * I))
+        (deriv φ ((x : ℂ) + y * I) / φ ((x : ℂ) + y * I)) (x : ℂ) :=
+      HasDerivAt.comp_add_const (x : ℂ) ((y : ℂ) * I) h1
+    exact PowerIdentityAux.hasDerivAt_im_comp_ofReal h2
+  refine antitone_of_deriv_nonpos (fun x ↦ (hder x).differentiableAt) fun x ↦ ?_
+  rw [(hder x).deriv]
+  exact hneg _ (add_mul_I_mem x hy)
+
+/-- `y ↦ Re L(x + iy) = log |φ(x + iy)|` is monotone on `(0, ∞)` for every real `x`. -/
+theorem monotoneOn_re_logBranch (hL : IsLogBranch φ L) (hdφ : Differentiable ℂ φ)
+    (hneg : ∀ z ∈ upperHalfPlane, (deriv φ z / φ z).im ≤ 0) (x : ℝ) :
+    MonotoneOn (fun y : ℝ ↦ (L ((x : ℂ) + y * I)).re) (Ioi 0) := by
+  have hder : ∀ y ∈ Ioi (0 : ℝ), HasDerivAt (fun y : ℝ ↦ (L ((x : ℂ) + y * I)).re)
+      (-(deriv φ ((x : ℂ) + y * I) / φ ((x : ℂ) + y * I)).im) y := by
+    intro y hy
+    have h1 := PowerIdentityAux.hasDerivAt_logBranch hL hdφ (add_mul_I_mem x hy)
+    have h2 : HasDerivAt (fun y : ℝ ↦ (x : ℂ) + (y : ℂ) * I) I y := by
+      have h := ((hasDerivAt_id y).ofReal_comp.mul_const I).const_add (x : ℂ)
+      simpa using h
+    have h3 := HasDerivAt.scomp y h1 h2
+    have h4 := Complex.reCLM.hasFDerivAt.comp_hasDerivAt y h3
+    simpa [Function.comp_def] using h4
+  refine monotoneOn_of_deriv_nonneg (convex_Ioi 0)
+    (fun y hy ↦ (hder y hy).continuousAt.continuousWithinAt)
+    (fun y hy ↦ ?_) (fun y hy ↦ ?_)
+  · rw [interior_Ioi] at hy
+    exact (hder y hy).differentiableAt.differentiableWithinAt
+  · rw [interior_Ioi] at hy
+    rw [(hder y hy).deriv]
+    linarith [hneg _ (add_mul_I_mem x hy)]
+
+/-- `log |φ(x)| ≤ Re L(x + iy)` for `y > 0`, at the real non-zeros of `φ`. -/
+theorem log_norm_le_re_logBranch (hL : IsLogBranch φ L) (hdφ : Differentiable ℂ φ)
+    (hneg : ∀ z ∈ upperHalfPlane, (deriv φ z / φ z).im ≤ 0) {x y : ℝ} (hy : 0 < y)
+    (hx : φ x ≠ 0) : Real.log ‖φ x‖ ≤ (L ((x : ℂ) + y * I)).re := by
+  have hmono := monotoneOn_re_logBranch hL hdφ hneg x
+  have hlim : Tendsto (fun s : ℝ ↦ (L ((x : ℂ) + s * I)).re) (𝓝[>] 0)
+      (𝓝 (Real.log ‖φ x‖)) := by
+    have hc : ContinuousAt (fun s : ℝ ↦ Real.log ‖φ ((x : ℂ) + s * I)‖) 0 := by
+      have h1 : ContinuousAt (fun s : ℝ ↦ ‖φ ((x : ℂ) + s * I)‖) 0 :=
+        (hdφ.continuous.comp (by fun_prop)).norm.continuousAt
+      exact h1.log (by simpa using hx)
+    have h2 := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
+    simp only [ofReal_zero, zero_mul, add_zero] at h2
+    refine h2.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with s hs
+    exact (re_logBranch hL (add_mul_I_mem x hs)).symm
+  refine le_of_tendsto hlim ?_
+  filter_upwards [Ioo_mem_nhdsGT hy] with s hs
+  exact hmono hs.1 hy hs.2.le
+
+/-- `Re L(z) ≤ π Im z` on `ℍ` (Phragmén–Lindelöf: `|φ(z)| ≤ e^{π Im z}`). -/
+theorem re_logBranch_le (hL : IsLogBranch φ L) (hφ : HasExpTypeLE φ Real.pi)
+    (h1 : ∀ x : ℝ, ‖φ (x : ℂ)‖ ≤ 1) {z : ℂ} (hz : z ∈ upperHalfPlane) :
+    (L z).re ≤ Real.pi * z.im := by
+  have h := CorrectionLimitAux.norm_le_exp_mul_im hφ h1 (z := z) (le_of_lt hz)
+  rwa [← hL.exp_eq z hz, Complex.norm_exp, Real.exp_le_exp] at h
+
+/-- On the strip `0 ≤ Re z ≤ K`, `|Im L|` is bounded by its values on the line `Re z = K`. -/
+theorem abs_im_logBranch_le (hL : IsLogBranch φ L) (hdφ : Differentiable ℂ φ)
+    (hneg : ∀ z ∈ upperHalfPlane, (deriv φ z / φ z).im ≤ 0) (hev : ∀ z, φ (-z) = φ z)
+    (hconj : ∀ z, (starRingEnd ℂ) (φ ((starRingEnd ℂ) z)) = φ z) {K A x y : ℝ} (hy : 0 < y)
+    (hA : |(L ((K : ℂ) + y * I)).im| ≤ A) (hx : x ∈ Icc (0 : ℝ) K) :
+    |(L ((x : ℂ) + y * I)).im| ≤ A := by
+  have hanti := antitone_im_logBranch hL hdφ hneg hy
+  have h0 : (L (((0 : ℝ) : ℂ) + y * I)).im = 0 := by
+    simpa using im_logBranch_mul_I hL hev hconj hy
+  have h1 : (L ((x : ℂ) + y * I)).im ≤ 0 := h0 ▸ hanti hx.1
+  have h2 : (L ((K : ℂ) + y * I)).im ≤ (L ((x : ℂ) + y * I)).im := hanti hx.2
+  rw [abs_of_nonpos h1]
+  linarith [neg_abs_le (L ((K : ℂ) + y * I)).im]
+
+/-! ### Local integrability of `log² |φ|` -/
+
+/-- The real zeros of an entire function with `φ(0) ≠ 0` form a null set. -/
+theorem ae_ne_zero (hdφ : Differentiable ℂ φ) (h0 : φ 0 ≠ 0) : ∀ᵐ x : ℝ, φ (x : ℂ) ≠ 0 := by
+  have hc : {x : ℝ | φ (x : ℂ) = 0}.Countable := by
+    have he : {x : ℝ | φ (x : ℂ) = 0} =
+        ⋃ n : ℕ, {x : ℝ | x ∈ Icc (-(n : ℝ)) n ∧ φ (x : ℂ) = 0} := by
+      ext x
+      simp only [mem_ofPred_eq, mem_iUnion, mem_Icc]
+      refine ⟨fun h ↦ ⟨⌈|x|⌉₊, ?_, h⟩, fun ⟨_, h⟩ ↦ h.2⟩
+      have := Nat.le_ceil |x|
+      exact abs_le.1 this
+    rw [he]
+    exact countable_iUnion fun n ↦ (finite_real_zeros_of_isCompact hdφ h0 isCompact_Icc).countable
+  exact measure_eq_zero_iff_ae_notMem.1 (hc.measure_zero volume)
+
+/-- `log² |φ(x)| ≤ 16 |φ(x)|^{-1/2}` on `ℝ` (both sides vanish at the zeros of `φ`, by the
+conventions `log 0 = 0` and `0^{-1/2} = 0`). -/
+theorem log_norm_sq_le (hle : ∀ x : ℝ, ‖φ (x : ℂ)‖ ≤ 1) (x : ℝ) :
+    Real.log ‖φ (x : ℂ)‖ ^ 2 ≤ 16 * ‖φ (x : ℂ)‖ ^ (-(1 / 2) : ℝ) := by
+  rcases eq_or_ne (φ (x : ℂ)) 0 with h | h
+  · simp [h, Real.zero_rpow]
+  · exact log_sq_le_rpow (norm_pos_iff.2 h) ((hle x).trans one_le_two)
+
+/-- `log² |φ|` is integrable on compact intervals: `φ` is entire, `|φ| ≤ 1` on `ℝ`, and its real
+zeros are simple. -/
+theorem lintegral_log_norm_sq_lt_top (hdφ : Differentiable ℂ φ) (hle : ∀ x : ℝ, ‖φ (x : ℂ)‖ ≤ 1)
+    (hZ : RealSimpleZeros φ) (a b : ℝ) :
+    ∫⁻ x in Icc a b, ENNReal.ofReal (Real.log ‖φ (x : ℂ)‖ ^ 2) < ⊤ := by
+  refine isCompact_Icc.induction_on
+    (p := fun s : Set ℝ ↦ ∫⁻ x in s, ENNReal.ofReal (Real.log ‖φ (x : ℂ)‖ ^ 2) < ⊤)
+    (by simp) (fun s t hst ht ↦ (lintegral_mono_set hst).trans_lt ht)
+    (fun s t hs ht ↦ (lintegral_union_le _ s t).trans_lt (ENNReal.add_lt_top.2 ⟨hs, ht⟩))
+    fun x₀ _ ↦ ?_
+  -- a local lower bound `c |x - x₀|^m ≤ |φ(x)|`, `m ∈ {0, 1}`
+  by_cases hx₀ : φ (x₀ : ℂ) = 0
+  · -- simple zero: `φ(z) = (z - x₀) ψ(z)` with `ψ(x₀) ≠ 0`
+    set ψ := dslope φ (x₀ : ℂ)
+    have hψd : Differentiable ℂ ψ := fun z ↦
+      ((differentiableOn_dslope univ_mem).2 hdφ.differentiableOn).differentiableAt
+        (Filter.univ_mem' fun _ ↦ trivial)
+    have hψc : Continuous ψ := hψd.continuous
+    have hψ0 : ψ x₀ ≠ 0 := by simpa [ψ, dslope_same] using hZ.2 _ hx₀
+    have hφψ : ∀ z, φ z = (z - x₀) * ψ z := fun z ↦ by
+      have := sub_smul_dslope φ (x₀ : ℂ) z
+      rw [smul_eq_mul, hx₀, sub_zero] at this
+      exact this.symm
+    have hc : 0 < ‖ψ x₀‖ / 2 := by positivity
+    obtain ⟨δ, hδ, hδψ⟩ := Metric.continuousAt_iff.1 (hψc.comp continuous_ofReal).continuousAt
+      (‖ψ x₀‖ / 2) hc
+    have hlow : ∀ x ∈ Icc (x₀ - δ / 2) (x₀ + δ / 2), ‖ψ x₀‖ / 2 * |x - x₀| ≤ ‖φ (x : ℂ)‖ := by
+      intro x hx
+      have hd : dist x x₀ < δ := by
+        rw [Real.dist_eq, abs_lt]
+        constructor <;> linarith [hx.1, hx.2]
+      have h1 := hδψ hd
+      simp only [Function.comp_apply, dist_eq_norm] at h1
+      have h2 : ‖ψ x₀‖ / 2 ≤ ‖ψ x‖ := by
+        have := norm_sub_norm_le (ψ x₀) (ψ x)
+        rw [norm_sub_rev] at this
+        linarith
+      rw [hφψ, norm_mul, ← ofReal_sub, Complex.norm_real, Real.norm_eq_abs, mul_comm |x - x₀|]
+      exact mul_le_mul_of_nonneg_right h2 (abs_nonneg _)
+    have hint : IntegrableOn (fun x : ℝ ↦ 16 * (‖ψ x₀‖ / 2) ^ (-(1 / 2) : ℝ) *
+        |x - x₀| ^ (-(1 / 2) : ℝ)) (Icc (x₀ - δ / 2) (x₀ + δ / 2)) := by
+      have h := (intervalIntegrable_abs_rpow_of_neg_one_lt (q := -(1 / 2)) (by norm_num)
+        (-(δ / 2)) (δ / 2)).comp_sub_right x₀
+      rw [intervalIntegrable_iff_integrableOn_Icc_of_le (by linarith)] at h
+      have e1 : -(δ / 2) + x₀ = x₀ - δ / 2 := by ring
+      have e2 : δ / 2 + x₀ = x₀ + δ / 2 := by ring
+      rw [e1, e2] at h
+      exact h.const_mul _
+    refine ⟨Icc (x₀ - δ / 2) (x₀ + δ / 2),
+      mem_nhdsWithin_of_mem_nhds (Icc_mem_nhds (by linarith) (by linarith)), ?_⟩
+    refine (setLIntegral_mono' measurableSet_Icc fun x hx ↦ ENNReal.ofReal_le_ofReal ?_).trans_lt
+      hint.lintegral_lt_top
+    rcases eq_or_ne x x₀ with rfl | hne
+    · simp [hx₀, Real.zero_rpow]
+    · have hpos : 0 < ‖ψ x₀‖ / 2 * |x - x₀| := mul_pos hc (abs_pos.2 (sub_ne_zero.2 hne))
+      calc Real.log ‖φ (x : ℂ)‖ ^ 2 ≤ 16 * ‖φ (x : ℂ)‖ ^ (-(1 / 2) : ℝ) := log_norm_sq_le hle x
+        _ ≤ 16 * (‖ψ x₀‖ / 2 * |x - x₀|) ^ (-(1 / 2) : ℝ) :=
+            mul_le_mul_of_nonneg_left
+              (Real.rpow_le_rpow_of_nonpos hpos (hlow x hx) (by norm_num)) (by norm_num)
+        _ = 16 * (‖ψ x₀‖ / 2) ^ (-(1 / 2) : ℝ) * |x - x₀| ^ (-(1 / 2) : ℝ) := by
+            rw [Real.mul_rpow hc.le (abs_nonneg _), mul_assoc]
+  · have hc : 0 < ‖φ (x₀ : ℂ)‖ / 2 := by positivity
+    obtain ⟨δ, hδ, hδφ⟩ := Metric.continuousAt_iff.1
+      (hdφ.continuous.comp continuous_ofReal).continuousAt (‖φ (x₀ : ℂ)‖ / 2) hc
+    have hlow : ∀ x ∈ Icc (x₀ - δ / 2) (x₀ + δ / 2), ‖φ (x₀ : ℂ)‖ / 2 ≤ ‖φ (x : ℂ)‖ := by
+      intro x hx
+      have hd : dist x x₀ < δ := by
+        rw [Real.dist_eq, abs_lt]
+        constructor <;> linarith [hx.1, hx.2]
+      have h1 := hδφ hd
+      simp only [Function.comp_apply, dist_eq_norm] at h1
+      have := norm_sub_norm_le (φ (x₀ : ℂ)) (φ (x : ℂ))
+      rw [norm_sub_rev] at this
+      linarith
+    refine ⟨Icc (x₀ - δ / 2) (x₀ + δ / 2),
+      mem_nhdsWithin_of_mem_nhds (Icc_mem_nhds (by linarith) (by linarith)), ?_⟩
+    have hconst : IntegrableOn (fun _ : ℝ ↦ 16 * (‖φ (x₀ : ℂ)‖ / 2) ^ (-(1 / 2) : ℝ))
+        (Icc (x₀ - δ / 2) (x₀ + δ / 2)) := integrableOn_const (by simp)
+    refine (setLIntegral_mono' measurableSet_Icc fun x hx ↦ ENNReal.ofReal_le_ofReal ?_).trans_lt
+      hconst.lintegral_lt_top
+    calc Real.log ‖φ (x : ℂ)‖ ^ 2 ≤ 16 * ‖φ (x : ℂ)‖ ^ (-(1 / 2) : ℝ) := log_norm_sq_le hle x
+      _ ≤ 16 * (‖φ (x₀ : ℂ)‖ / 2) ^ (-(1 / 2) : ℝ) :=
+          mul_le_mul_of_nonneg_left
+            (Real.rpow_le_rpow_of_nonpos hc (hlow x hx) (by norm_num)) (by norm_num)
+
+/-! ### Bounds for `G_p` and `F` near the real axis -/
+
+/-- `F = G_p L / z²` is bounded near `0` in `ℍ`: `G_p(z) = O(z)` and `L(z) = O(z)`. -/
+theorem exists_norm_correctionF_le_near_zero (hφ : IsExtremal p φ) (hL : IsLogBranch φ L)
+    (h0 : CauchyNearZeroStatement p φ) :
+    ∃ r > 0, ∃ C : ℝ, ∀ z ∈ upperHalfPlane, ‖z‖ < r → ‖correctionF p φ L z‖ ≤ C := by
+  have hdφ : Differentiable ℂ φ := hφ.1.1.1.1
+  obtain ⟨r₁, hr₁, g, -, hgG, hgO⟩ := h0
+  obtain ⟨K₁, hK₁⟩ := hgO.bound
+  obtain ⟨r₂, hr₂, L₁, -, hL₁, hL₁L⟩ :=
+    PowerIdentityAux.exists_local_logBranch hL hdφ (x₀ := 0) (by simp [hφ.1.2])
+  simp only [ofReal_zero] at hL₁ hL₁L
+  have hL₁0 : L₁ 0 = 0 := by
+    have hc : Tendsto L₁ (𝓝[upperHalfPlane] 0) (𝓝 (L₁ 0)) :=
+      (hL₁ 0 (Metric.mem_ball_self hr₂)).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+    have hc' : Tendsto L₁ (𝓝[upperHalfPlane] 0) (𝓝 0) := by
+      refine hL.tendsto_zero.congr' ?_
+      filter_upwards [PowerIdentityAux.inter_ball_mem_nhdsWithin 0 hr₂] with z hz
+      exact (hL₁L ⟨hz.2, hz.1⟩).symm
+    have := nhdsWithin_upperHalfPlane_zero_neBot
+    exact tendsto_nhds_unique hc hc'
+  obtain ⟨K₂, hK₂⟩ := (hL₁ 0 (Metric.mem_ball_self hr₂)).isBigO_sub.bound
+  have hb₁ : ∀ᶠ z in 𝓝 (0 : ℂ), z ∈ Metric.ball (0 : ℂ) r₁ := Metric.ball_mem_nhds 0 hr₁
+  have hb₂ : ∀ᶠ z in 𝓝 (0 : ℂ), z ∈ Metric.ball (0 : ℂ) r₂ := Metric.ball_mem_nhds 0 hr₂
+  have hev : ∀ᶠ z in 𝓝 (0 : ℂ), (‖g z - extremalValue p * z‖ ≤ K₁ * ‖z ^ 2‖ ∧
+      ‖L₁ z - L₁ 0‖ ≤ K₂ * ‖z - 0‖) ∧ z ∈ Metric.ball (0 : ℂ) r₁ ∧ z ∈ Metric.ball (0 : ℂ) r₂ :=
+    (hK₁.and hK₂).and (hb₁.and hb₂)
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
+  refine ⟨r, hr, (|extremalValue p| + |K₁| * r) * |K₂|, fun z hz hzr ↦ ?_⟩
+  obtain ⟨⟨hg1, hl1⟩, hz1, hz2⟩ := hball z (by simpa using hzr)
+  have hz0 : 0 < ‖z‖ := norm_pos_iff.2 (PowerIdentityAux.ne_zero_of_mem hz)
+  have hGz : ‖cauchyG p φ z‖ ≤ (|extremalValue p| + |K₁| * r) * ‖z‖ := by
+    rw [← hgG ⟨hz1, hz⟩]
+    have h1 : ‖g z‖ ≤ ‖(extremalValue p : ℂ) * z‖ + K₁ * ‖z ^ 2‖ := by
+      have := norm_sub_norm_le (g z) ((extremalValue p : ℂ) * z)
+      linarith
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, norm_pow] at h1
+    have h2 : K₁ * ‖z‖ ^ 2 ≤ |K₁| * r * ‖z‖ := by
+      have := mul_le_mul (le_abs_self K₁) hzr.le (norm_nonneg z) (abs_nonneg K₁)
+      nlinarith [norm_nonneg z, mul_nonneg (abs_nonneg K₁) (norm_nonneg z)]
+    linarith
+  have hLz : ‖L z‖ ≤ |K₂| * ‖z‖ := by
+    rw [← hL₁L ⟨hz2, hz⟩]
+    rw [hL₁0, sub_zero, sub_zero] at hl1
+    exact hl1.trans (mul_le_mul_of_nonneg_right (le_abs_self K₂) (norm_nonneg z))
+  unfold correctionF
+  rw [norm_div, norm_mul, norm_pow, div_le_iff₀ (by positivity)]
+  calc ‖cauchyG p φ z‖ * ‖L z‖
+      ≤ ((|extremalValue p| + |K₁| * r) * ‖z‖) * (|K₂| * ‖z‖) :=
+        mul_le_mul hGz hLz (norm_nonneg _) (by positivity)
+    _ = (|extremalValue p| + |K₁| * r) * |K₂| * ‖z‖ ^ 2 := by ring
+
+/-- `G_p` is bounded on the boxes `|Re z| ≤ R`, `0 < Im z ≤ 1` (it extends continuously to the
+real axis). -/
+theorem exists_norm_cauchyG_le_box (hφ : IsExtremal p φ)
+    (hc : CauchyBoundaryContinuityStatement p φ) (R : ℝ) :
+    ∃ C : ℝ, ∀ z ∈ upperHalfPlane, |z.re| ≤ R → z.im ≤ 1 → ‖cauchyG p φ z‖ ≤ C := by
+  have hGd := hasDerivAt_cauchyG hφ
+  have hcl : closure upperHalfPlane = {z : ℂ | 0 ≤ z.im} := Complex.closure_setOfPred_lt_im 0
+  have hGt : ∀ z ∈ upperHalfPlane,
+      Tendsto (cauchyG p φ) (𝓝[upperHalfPlane] z) (𝓝 (cauchyG p φ z)) := fun z hz ↦
+    (hGd z hz).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  have hlim : ∀ z ∈ {z : ℂ | 0 ≤ z.im},
+      ∃ c, Tendsto (cauchyG p φ) (𝓝[upperHalfPlane] z) (𝓝 c) := by
+    intro z hz
+    rcases (show (0 : ℝ) ≤ z.im from hz).eq_or_lt with h | h
+    · have hzr : z = (z.re : ℂ) := Complex.ext rfl (by simp [← h])
+      rw [hzr]
+      exact hc z.re
+    · exact ⟨_, hGt z h⟩
+  have hcont : ContinuousOn (extendFrom upperHalfPlane (cauchyG p φ)) {z : ℂ | 0 ≤ z.im} :=
+    continuousOn_extendFrom (by rw [hcl]) hlim
+  have hK : IsCompact (Icc (-R) R ×ℂ Icc (0 : ℝ) 1) := isCompact_Icc.reProdIm isCompact_Icc
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hcont.mono fun z hz ↦ hz.2.1)
+  refine ⟨C, fun z hz hre him ↦ ?_⟩
+  have hE : extendFrom upperHalfPlane (cauchyG p φ) z = cauchyG p φ z :=
+    extendFrom_eq (by rw [hcl]; exact (show (0 : ℝ) < z.im from hz).le) (hGt z hz)
+  rw [← hE]
+  exact hC z ⟨abs_le.1 hre, (show (0 : ℝ) < z.im from hz).le, him⟩
+
+/-! ### The strip `0 ≤ Re z ≤ K` -/
+
+/-- Pointwise bound for `|F|²` on the strip at heights `y ≤ 1`, off the real zeros of `φ`:
+either `z` is near `0`, or `|F|² ≤ |G_p|² |L|² / r⁴` with `|Re L| ≤ π + |log |φ(x)||`. -/
+theorem norm_correctionF_sq_le_low (hL : IsLogBranch φ L) (hdφ : Differentiable ℂ φ)
+    (hφt : HasExpTypeLE φ Real.pi) (hle : ∀ x : ℝ, ‖φ (x : ℂ)‖ ≤ 1)
+    (hneg : ∀ z ∈ upperHalfPlane, (deriv φ z / φ z).im ≤ 0) {r C₀ CG A x y : ℝ} (hr : 0 < r)
+    (hnear : ∀ z ∈ upperHalfPlane, ‖z‖ < r → ‖correctionF p φ L z‖ ≤ C₀)
+    (hG : ‖cauchyG p φ ((x : ℂ) + y * I)‖ ≤ CG) (hy : 0 < y) (hy1 : y ≤ 1) (hx : φ x ≠ 0)
+    (hA : |(L ((x : ℂ) + y * I)).im| ≤ A) :
+    ‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2 ≤
+      C₀ ^ 2 + CG ^ 2 / r ^ 4 * (2 * Real.pi ^ 2 + A ^ 2) +
+        2 * CG ^ 2 / r ^ 4 * Real.log ‖φ (x : ℂ)‖ ^ 2 := by
+  set z : ℂ := (x : ℂ) + y * I with hz
+  have hzH : z ∈ upperHalfPlane := add_mul_I_mem x hy
+  have hπ := Real.pi_pos
+  have hterm1 : 0 ≤ CG ^ 2 / r ^ 4 * (2 * Real.pi ^ 2 + A ^ 2) := by positivity
+  have hterm2 : 0 ≤ 2 * CG ^ 2 / r ^ 4 * Real.log ‖φ (x : ℂ)‖ ^ 2 := by positivity
+  rcases lt_or_ge ‖z‖ r with hzr | hzr
+  · have h : ‖correctionF p φ L z‖ ^ 2 ≤ C₀ ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) (hnear z hzH hzr) 2
+    linarith
+  · have hzim : z.im = y := by simp [hz]
+    have hre1 : (L z).re ≤ Real.pi := by
+      have h := re_logBranch_le hL hφt hle hzH
+      rw [hzim] at h
+      nlinarith
+    have hre2 : Real.log ‖φ (x : ℂ)‖ ≤ (L z).re := log_norm_le_re_logBranch hL hdφ hneg hy hx
+    have hresq : (L z).re ^ 2 ≤ 2 * Real.pi ^ 2 + 2 * Real.log ‖φ (x : ℂ)‖ ^ 2 := by
+      rcases le_total 0 (L z).re with h | h
+      · have h1 : (L z).re ^ 2 ≤ Real.pi ^ 2 := pow_le_pow_left₀ h hre1 2
+        nlinarith [sq_nonneg (Real.log ‖φ (x : ℂ)‖), sq_nonneg Real.pi]
+      · have h1 : (-(L z).re) ^ 2 ≤ (-Real.log ‖φ (x : ℂ)‖) ^ 2 :=
+          pow_le_pow_left₀ (by linarith) (by linarith) 2
+        rw [neg_sq, neg_sq] at h1
+        nlinarith [sq_nonneg (Real.log ‖φ (x : ℂ)‖), sq_nonneg Real.pi]
+    have himsq : (L z).im ^ 2 ≤ A ^ 2 := sq_le_sq' (neg_le_of_abs_le hA) (le_of_abs_le hA)
+    have hLsq : ‖L z‖ ^ 2 ≤ 2 * Real.pi ^ 2 + 2 * Real.log ‖φ (x : ℂ)‖ ^ 2 + A ^ 2 := by
+      rw [Complex.sq_norm, Complex.normSq_apply]
+      nlinarith
+    have hGsq : ‖cauchyG p φ z‖ ^ 2 ≤ CG ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hG 2
+    have hz4 : r ^ 4 ≤ ‖z‖ ^ 4 := pow_le_pow_left₀ hr.le hzr 4
+    have hr4 : 0 < r ^ 4 := by positivity
+    have hF : ‖correctionF p φ L z‖ ^ 2 = ‖cauchyG p φ z‖ ^ 2 * ‖L z‖ ^ 2 / ‖z‖ ^ 4 := by
+      unfold correctionF
+      rw [norm_div, norm_mul, norm_pow, div_pow, mul_pow, ← pow_mul]
+    rw [hF]
+    calc ‖cauchyG p φ z‖ ^ 2 * ‖L z‖ ^ 2 / ‖z‖ ^ 4
+        ≤ CG ^ 2 * (2 * Real.pi ^ 2 + 2 * Real.log ‖φ (x : ℂ)‖ ^ 2 + A ^ 2) / r ^ 4 :=
+          div_le_div₀ (by positivity) (mul_le_mul hGsq hLsq (by positivity) (by positivity))
+            hr4 hz4
+      _ = CG ^ 2 / r ^ 4 * (2 * Real.pi ^ 2 + A ^ 2) +
+            2 * CG ^ 2 / r ^ 4 * Real.log ‖φ (x : ℂ)‖ ^ 2 := by ring
+      _ ≤ C₀ ^ 2 + CG ^ 2 / r ^ 4 * (2 * Real.pi ^ 2 + A ^ 2) +
+            2 * CG ^ 2 / r ^ 4 * Real.log ‖φ (x : ℂ)‖ ^ 2 := by nlinarith [sq_nonneg C₀]
+
+/-- Pointwise bound for `|F|` on the strip at heights `y ≥ 1`: `|G_p(z)| ≤ C |z|` and
+`|L(z)| ≤ (π + B₁ + A) |z|`. -/
+theorem norm_correctionF_le_high (hL : IsLogBranch φ L) (hdφ : Differentiable ℂ φ)
+    (hφt : HasExpTypeLE φ Real.pi) (hle : ∀ x : ℝ, ‖φ (x : ℂ)‖ ≤ 1)
+    (hneg : ∀ z ∈ upperHalfPlane, (deriv φ z / φ z).im ≤ 0) {Cg B₁ A x y : ℝ}
+    (hG : ‖cauchyG p φ ((x : ℂ) + y * I)‖ ≤ Cg * ‖(x : ℂ) + y * I‖) (hCg : 0 ≤ Cg)
+    (hB : ‖L ((x : ℂ) + I)‖ ≤ B₁) (hy : 1 ≤ y) (hA : |(L ((x : ℂ) + y * I)).im| ≤ A) :
+    ‖correctionF p φ L ((x : ℂ) + y * I)‖ ≤ Cg * (Real.pi + B₁ + A) := by
+  have hy0 : 0 < y := by linarith
+  have hπ := Real.pi_pos
+  have hmono := monotoneOn_re_logBranch hL hdφ hneg x
+  have h1 : (L ((x : ℂ) + ((1 : ℝ) : ℂ) * I)).re ≤ (L ((x : ℂ) + y * I)).re :=
+    hmono (by simp : (1 : ℝ) ∈ Ioi (0 : ℝ)) hy0 hy
+  simp only [ofReal_one, one_mul] at h1
+  set z : ℂ := (x : ℂ) + y * I with hz
+  have hzH : z ∈ upperHalfPlane := add_mul_I_mem x hy0
+  have hzim : z.im = y := by simp [hz]
+  have hzn : y ≤ ‖z‖ := by
+    rw [← hzim]
+    exact (le_abs_self _).trans (Complex.abs_im_le_norm z)
+  have hz1 : 1 ≤ ‖z‖ := hy.trans hzn
+  have hre1 : (L z).re ≤ Real.pi * y := by
+    have h := re_logBranch_le hL hφt hle hzH
+    rwa [hzim] at h
+  have h2 : |(L ((x : ℂ) + I)).re| ≤ B₁ := (Complex.abs_re_le_norm _).trans hB
+  have hre2 : -B₁ ≤ (L z).re := by linarith [neg_abs_le (L ((x : ℂ) + I)).re]
+  have hB0 : 0 ≤ B₁ := (norm_nonneg _).trans hB
+  have hA0 : 0 ≤ A := (abs_nonneg _).trans hA
+  have hLn : ‖L z‖ ≤ (Real.pi + B₁ + A) * ‖z‖ := by
+    have e1 : ‖L z‖ ≤ |(L z).re| + |(L z).im| := Complex.norm_le_abs_re_add_abs_im _
+    have e2 : |(L z).re| ≤ Real.pi * y + B₁ :=
+      abs_le.2 ⟨by nlinarith, by linarith⟩
+    have e3 : Real.pi * y ≤ Real.pi * ‖z‖ := mul_le_mul_of_nonneg_left hzn hπ.le
+    have e4 : B₁ ≤ B₁ * ‖z‖ := le_mul_of_one_le_right hB0 hz1
+    have e5 : A ≤ A * ‖z‖ := le_mul_of_one_le_right hA0 hz1
+    nlinarith
+  unfold correctionF
+  rw [norm_div, norm_mul, norm_pow, div_le_iff₀ (by positivity)]
+  calc ‖cauchyG p φ z‖ * ‖L z‖
+      ≤ (Cg * ‖z‖) * ((Real.pi + B₁ + A) * ‖z‖) :=
+        mul_le_mul hG hLn (norm_nonneg _) (by positivity)
+    _ = Cg * (Real.pi + B₁ + A) * ‖z‖ ^ 2 := by ring
+
+/-- **The strip.** If `|Im L| ≤ A` on the line `Re z = K`, the integrals of `|F(x + iy)|²` over
+`0 ≤ x ≤ K` are bounded uniformly in `y > 0`. -/
+theorem exists_strip_bound (hp : 0 < p) (hφ : IsExtremal p φ) (hL : IsLogBranch φ L)
+    (hZ : RealSimpleZeros φ) (hH : HadamardPartialFractionInput) (hT : TailBound p φ)
+    (h0 : CauchyNearZeroStatement p φ) (hc : CauchyBoundaryContinuityStatement p φ)
+    (hev : ∀ z, φ (-z) = φ z) (hconj : ∀ z, (starRingEnd ℂ) (φ ((starRingEnd ℂ) z)) = φ z)
+    {K A : ℝ} (hK : 0 ≤ K) (hA : ∀ y : ℝ, 0 < y → |(L ((K : ℂ) + y * I)).im| ≤ A) :
+    ∃ C : ℝ, ∀ y : ℝ, 0 < y →
+      ∫⁻ x in Icc (0 : ℝ) K, ENNReal.ofReal (‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2) ≤
+        ENNReal.ofReal C := by
+  have hdφ : Differentiable ℂ φ := hφ.1.1.1.1
+  have hφt : HasExpTypeLE φ Real.pi := hφ.1.1.1
+  have hle : ∀ x : ℝ, ‖φ (x : ℂ)‖ ≤ 1 := hφ.norm_le_one hp
+  have hneg : ∀ z ∈ upperHalfPlane, (deriv φ z / φ z).im ≤ 0 := fun z hz ↦
+    im_logDeriv_nonpos hH hφt hφ.1.2 hZ (hφ.deriv_zero hp) hz
+  have hAs : ∀ y : ℝ, 0 < y → ∀ x ∈ Icc (0 : ℝ) K, |(L ((x : ℂ) + y * I)).im| ≤ A :=
+    fun y hy x hx ↦ abs_im_logBranch_le hL hdφ hneg hev hconj hy (hA y hy) hx
+  obtain ⟨r, hr, C₀, hnear⟩ := exists_norm_correctionF_le_near_zero hφ hL h0
+  obtain ⟨CG, hCG⟩ := exists_norm_cauchyG_le_box hφ hc K
+  obtain ⟨Cg, hCg⟩ := cauchyGrowth hφ hT 1 one_pos
+  have hCg0 : 0 ≤ Cg := by
+    have h := hCg I (by simp)
+    rw [Complex.norm_I, mul_one] at h
+    exact (norm_nonneg _).trans h
+  have hLc : ContinuousOn (fun x : ℝ ↦ L ((x : ℂ) + I)) (Icc 0 K) := by
+    refine hL.differentiableOn.continuousOn.comp (by fun_prop) fun x _ ↦ ?_
+    simpa using add_mul_I_mem x one_pos
+  obtain ⟨B₁, hB₁⟩ := isCompact_Icc.exists_bound_of_continuousOn hLc
+  have hI₂ := lintegral_log_norm_sq_lt_top hdφ hle hZ 0 K
+  have hae := ae_ne_zero hdφ (by rw [hφ.1.2]; exact one_ne_zero)
+  have hvol : volume (Icc (0 : ℝ) K) = ENNReal.ofReal K := by simp
+  have hC₁ : 0 ≤ C₀ ^ 2 + CG ^ 2 / r ^ 4 * (2 * Real.pi ^ 2 + A ^ 2) := by positivity
+  have hC₂ : 0 ≤ 2 * CG ^ 2 / r ^ 4 := by positivity
+  refine ⟨max ((C₀ ^ 2 + CG ^ 2 / r ^ 4 * (2 * Real.pi ^ 2 + A ^ 2)) * K +
+      2 * CG ^ 2 / r ^ 4 *
+        (∫⁻ x in Icc (0 : ℝ) K, ENNReal.ofReal (Real.log ‖φ (x : ℂ)‖ ^ 2)).toReal)
+    ((Cg * (Real.pi + B₁ + A)) ^ 2 * K), fun y hy ↦ ?_⟩
+  rcases le_total y 1 with hy1 | hy1
+  · refine le_trans ?_ (ENNReal.ofReal_le_ofReal (le_max_left _ _))
+    calc ∫⁻ x in Icc (0 : ℝ) K, ENNReal.ofReal (‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2)
+        ≤ ∫⁻ x in Icc (0 : ℝ) K,
+            (ENNReal.ofReal (C₀ ^ 2 + CG ^ 2 / r ^ 4 * (2 * Real.pi ^ 2 + A ^ 2)) +
+              ENNReal.ofReal (2 * CG ^ 2 / r ^ 4) *
+                ENNReal.ofReal (Real.log ‖φ (x : ℂ)‖ ^ 2)) := by
+          refine setLIntegral_mono_ae' measurableSet_Icc ?_
+          filter_upwards [hae] with x hx hxK
+          have hGx := hCG _ (add_mul_I_mem x hy)
+            (by simpa [abs_of_nonneg hxK.1] using hxK.2) (by simpa using hy1)
+          have h := norm_correctionF_sq_le_low hL hdφ hφt hle hneg hr hnear hGx hy hy1 hx
+            (hAs y hy x hxK)
+          refine (ENNReal.ofReal_le_ofReal h).trans (ENNReal.ofReal_add_le.trans ?_)
+          rw [ENNReal.ofReal_mul hC₂]
+      _ = ENNReal.ofReal (C₀ ^ 2 + CG ^ 2 / r ^ 4 * (2 * Real.pi ^ 2 + A ^ 2)) *
+            ENNReal.ofReal K + ENNReal.ofReal (2 * CG ^ 2 / r ^ 4) *
+              ∫⁻ x in Icc (0 : ℝ) K, ENNReal.ofReal (Real.log ‖φ (x : ℂ)‖ ^ 2) := by
+          rw [lintegral_add_left measurable_const, setLIntegral_const, hvol,
+            lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+      _ = ENNReal.ofReal ((C₀ ^ 2 + CG ^ 2 / r ^ 4 * (2 * Real.pi ^ 2 + A ^ 2)) * K +
+            2 * CG ^ 2 / r ^ 4 *
+              (∫⁻ x in Icc (0 : ℝ) K, ENNReal.ofReal (Real.log ‖φ (x : ℂ)‖ ^ 2)).toReal) := by
+          rw [ENNReal.ofReal_add (mul_nonneg hC₁ hK) (mul_nonneg hC₂ ENNReal.toReal_nonneg),
+            ENNReal.ofReal_mul hC₁, ENNReal.ofReal_mul hC₂, ENNReal.ofReal_toReal hI₂.ne]
+  · refine le_trans ?_ (ENNReal.ofReal_le_ofReal (le_max_right _ _))
+    calc ∫⁻ x in Icc (0 : ℝ) K, ENNReal.ofReal (‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2)
+        ≤ ∫⁻ _ in Icc (0 : ℝ) K, ENNReal.ofReal ((Cg * (Real.pi + B₁ + A)) ^ 2) := by
+          refine setLIntegral_mono' measurableSet_Icc fun x hxK ↦ ENNReal.ofReal_le_ofReal ?_
+          have h := norm_correctionF_le_high hL hdφ hφt hle hneg
+            (hCg _ (by simpa using hy1)) hCg0 (hB₁ x hxK) hy1 (hAs y hy x hxK)
+          exact pow_le_pow_left₀ (norm_nonneg _) h 2
+      _ = ENNReal.ofReal ((Cg * (Real.pi + B₁ + A)) ^ 2 * K) := by
+          rw [setLIntegral_const, hvol, ENNReal.ofReal_mul (by positivity)]
+
+end PWExtremals.CorrectionInHardyAux
+end
+end Part69
+
+/- PWExtremals.Proofs.CorrectionInHardy
+   SHA256 98f66b57831dab22fac528e51f53a0190e40586217d151ddb334ec93ebfd1dad -/
+section Part70
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# `F = G_p log φ_p / z²` belongs to `H²` (§5.2, tex lines 774–775)
+
+Proof of `CorrectionInHardyStatement` (module `Monotonicity`): for the extremal function `φ_p`,
+`F(z) = G_p(z) log φ_p(z) / z²` satisfies `sup_{y > 0} ∫ |F(x + iy)|² dx < ∞`.
+
+The source's argument (`Im G_p(x + i0)` bounded, hence `G_p(· + i0) ∈ BMO`, and
+`|log φ_p(z)| ≤ C|z|` away from the zeros) does not control the logarithmic singularities of
+`log φ_p` at the zeros uniformly (notebook NB-046). The proof here uses the phase map of §6
+instead of the BMO step; the hypotheses `EnvelopeBound` and `BoundedImaginaryPartInput` of the
+statement are not used.
+
+* **Symmetry.** `φ_p` is even and real, so `‖F(-x + iy)‖ = ‖F(x + iy)‖`; only `x ≥ 0` matters.
+* **The quadrant `Re z > K`** (inside the domain `Ω_p` of the phase map `ϱ_p`). There
+  `ϱ_p' = (𝓜_p/(p ℓ_p)) H_p(ϱ_p)/G_p` and
+  `log φ_p = log sin(π ϱ_p) - p⁻¹ log ϱ_p' + p⁻¹ log (𝓜_p/(p ℓ_p)) - 2 p⁻¹ log z`
+  (`phase_identities`; these are the two identities behind the amplitude formula of §7.1).
+  Since `H_p` is bounded on `ℍ` and `ϱ_p' = 1 + O(1/(Re z)²)`, `G_p` is **bounded** in the
+  quadrant, and `|log φ_p(z)| ≤ C (1 + |z|) + |log |1 - e^{2π i ϱ_p(z)}||`. The last term is
+  square integrable on horizontal unit intervals, uniformly in the height, by the change of
+  variables `u = Re ϱ_p(x + iy)` (`Proofs.CorrectionInHardyLogSin`).
+* **The strip `0 ≤ Re z ≤ K`** (`Proofs.CorrectionInHardyStrip`): monotonicity of `Im log φ_p`
+  along horizontal lines and of `log |φ_p|` along vertical lines (from the partial fractions of
+  `φ_p'/φ_p`), the boundary continuity of `G_p`, and the local integrability of `log² |φ_p|`.
+
+The literature inputs are those of §§2–6 (`MainAssemblyAux.LiteratureInputs`) and
+`SchwarzReflectionInput` (for the Laplace representation of `ϱ_p`).
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology
+open scoped ENNReal
+
+namespace CorrectionInHardyAux
+
+open MainAssemblyAux
+
+/-! ### `H_p` is bounded on `ℍ` -/
+
+/-- The centred form `K_p` of `H_p` is `1`-periodic on `ℂ`. -/
+theorem boundaryForm_add_intCast (p : ℝ) (z : ℂ) (n : ℤ) :
+    PeriodicBoundaryAux.boundaryForm p (z + n) = PeriodicBoundaryAux.boundaryForm p z := by
+  have hre : (z + n).re = z.re + n := by simp
+  have him : (z + n).im = z.im := by simp
+  have h1 : ∀ s : ℝ, PeriodicMapAux.periodicDensity p (z.re + n + s) =
+      PeriodicMapAux.periodicDensity p (z.re + s) := fun s ↦ by
+    rw [add_right_comm]
+    exact PeriodicMapAux.periodicDensity_add_int p _ n
+  unfold PeriodicBoundaryAux.boundaryForm PeriodicBoundaryAux.centredIntegrand
+  simp only [hre, him, h1, PeriodicMapAux.periodicDensity_add_int]
+
+/-- `H_p` is bounded on `ℍ`: it is `1`-periodic, extends continuously to the real axis and
+tends to `i ℓ_p/π` at `i∞`. -/
+theorem exists_norm_periodicH_le {p : ℝ} (hp : 0 < p) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ w ∈ upperHalfPlane, ‖periodicH p w‖ ≤ C := by
+  have hK : IsCompact (Icc (0 : ℝ) 1 ×ℂ Icc (0 : ℝ) 1) := isCompact_Icc.reProdIm isCompact_Icc
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
+    (PeriodicBoundaryAux.continuous_boundaryForm hp).continuousOn
+  have hℓ := ellP_pos hp
+  have hπ := Real.pi_pos
+  refine ⟨max M (ellP p / Real.pi + 4 * Real.pi), le_max_of_le_right (by positivity),
+    fun w hw ↦ ?_⟩
+  have hwim : 0 < w.im := hw
+  rcases le_total w.im 1 with h | h
+  · refine le_trans ?_ (le_max_left _ _)
+    have hre : (w + ((-⌊w.re⌋ : ℤ) : ℂ)).re = w.re - ⌊w.re⌋ := by simp [sub_eq_add_neg]
+    have him : (w + ((-⌊w.re⌋ : ℤ) : ℂ)).im = w.im := by simp
+    rw [PeriodicBoundaryAux.periodicH_eq_boundaryForm hp hw,
+      ← boundaryForm_add_intCast p w (-⌊w.re⌋)]
+    refine hM _ ⟨?_, ?_⟩
+    · change (w + ((-⌊w.re⌋ : ℤ) : ℂ)).re ∈ Icc (0 : ℝ) 1
+      rw [hre]
+      exact ⟨by linarith [Int.floor_le w.re], by linarith [Int.lt_floor_add_one w.re]⟩
+    · change (w + ((-⌊w.re⌋ : ℤ) : ℂ)).im ∈ Icc (0 : ℝ) 1
+      rw [him]
+      exact ⟨hwim.le, h⟩
+  · refine le_trans ?_ (le_max_right _ _)
+    have h1 := PeriodicMapAux.norm_periodicH_sub_le hp h
+    have h2 : ‖I * ((ellP p / Real.pi : ℝ) : ℂ)‖ = ellP p / Real.pi := by
+      rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
+        Real.norm_of_nonneg (by positivity)]
+    have h3 : Real.exp (-2 * Real.pi * w.im) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith)
+    have h4 : ‖periodicH p w‖ ≤ ‖periodicH p w - I * ((ellP p / Real.pi : ℝ) : ℂ)‖ +
+        ‖I * ((ellP p / Real.pi : ℝ) : ℂ)‖ := by
+      have := norm_add_le (periodicH p w - I * ((ellP p / Real.pi : ℝ) : ℂ))
+        (I * ((ellP p / Real.pi : ℝ) : ℂ))
+      rwa [sub_add_cancel] at this
+    rw [h2] at h4
+    nlinarith
+
+/-! ### The Laplace part of the phase is bounded -/
+
+/-- `‖∫₀^∞ e^{-zξ} B(ξ) dξ‖` is bounded on the half-plane `Re z ≥ a + 2`. -/
+theorem exists_norm_laplace_le {a : ℝ} {B : ℂ → ℂ} (hB : IsLaplaceKernel a B) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ z : ℂ, a + 2 ≤ z.re →
+      ‖∫ ξ in Ioi (0 : ℝ), Complex.exp (-z * ξ) * B ξ‖ ≤ C := by
+  obtain ⟨C, hC⟩ := AmplitudesLaplace.kernel_bound hB one_pos
+  refine ⟨max C 0, le_max_right _ _, fun z hz ↦ ?_⟩
+  have hint : IntegrableOn (fun t : ℝ ↦ max C 0 * Real.exp (-t)) (Ioi 0) :=
+    (integrableOn_exp_neg_Ioi 0).const_mul (max C 0)
+  have hval : ∫ t in Ioi (0 : ℝ), max C 0 * Real.exp (-t) = max C 0 := by
+    rw [integral_const_mul, integral_exp_neg_Ioi_zero, mul_one]
+  rw [← hval]
+  refine norm_integral_le_of_norm_le hint ?_
+  rw [ae_restrict_iff' measurableSet_Ioi]
+  filter_upwards with t ht
+  have ht0 : 0 < t := ht
+  have hBt := hC t
+  rw [abs_of_pos ht0] at hBt
+  rw [norm_mul, neg_mul, AmplitudesLaplace.norm_cexp_neg_mul_ofReal]
+  calc Real.exp (-(z.re * t)) * ‖B t‖
+      ≤ Real.exp (-(z.re * t)) * (C * Real.exp ((a + 1) * t)) :=
+        mul_le_mul_of_nonneg_left hBt (Real.exp_pos _).le
+    _ = C * Real.exp (-((z.re - a - 1) * t)) := by
+        rw [mul_left_comm, ← Real.exp_add]
+        ring_nf
+    _ ≤ max C 0 * Real.exp (-t) := by
+        refine mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le
+          (le_max_right _ _)
+        nlinarith
+
+/-! ### The phase data of §§6–7 -/
+
+/-- The data of §§6–7 for an extremal function (the body of `MainAssemblyAux.amplitudeData`,
+keeping the phase map): a normalized primitive `W`, a phase map `ρ` on `Ω_p` with a Laplace
+kernel `B`, and a quadrant `{Re z > R, Im z > 0}` inside `Ω_p`. -/
+theorem exists_phaseData {p : ℝ} (hp : 0 < p) (hI : LiteratureInputs p)
+    (hS : SchwarzReflectionInput) (hU : UniqueExtremal p) {φ : ℂ → ℂ} (hφ : IsExtremal p φ) :
+    ∃ (W ρ B : ℂ → ℂ) (a R : ℝ), IsNormalizedPrimitive p φ W ∧
+      IsPhaseMap p W (periodicUpsilon p) ρ (phaseDomain p W) ∧ IsLaplaceKernel a B ∧
+      (∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z) ∧
+      {z : ℂ | R < z.re ∧ 0 < z.im} ⊆ phaseDomain p W := by
+  obtain ⟨W, hW⟩ := exists_normalizedPrimitive hp hφ
+  have hRB := phaseRealBoundary_of_inputs hp hI
+  have hev : ∀ z, φ (-z) = φ z := hU.even hφ
+  have hax : ImagAxisPhaseStatement p W := imagAxisPhase_of_even hW fun x ↦ by rw [hev]
+  have hCI := conformalImage_of_inputs hp hI hφ hW
+  have hcorr := correctionLimit_of_inputs hp hI hφ
+  have hΥ := upsilonExists p hp
+  have hImg := periodicImage_upsilon hp hI
+  have hT := tipPreimage_of_inputs hp hI
+  have hQ : PhaseDomainQuadrantStatement p := phaseDomainQuadrant p
+  have hSplit := phaseSplitting_of_inputs hp hI hS hRB
+  obtain ⟨a₀, ha₀, htip⟩ := hT hp φ W hφ hev hW hCI
+  have hR : {z : ℂ | a₀ < z.re ∧ 0 < z.im} ⊆ phaseDomain p W :=
+    fun z hz ↦ hQ hp φ W a₀ hφ hev hW hCI hax ha₀ htip
+      ⟨by linarith [hz.1], hz.2, by linarith [hz.1, Complex.re_le_norm z]⟩
+  by_cases hN : ∃ N : ℕ, 2 / p = N
+  · obtain ⟨a, ha, ρ, hρ, B, hBd, hev', hconj, hb, hρB⟩ :=
+      laplaceRepresentationResonant_of_splitting hSplit hT hQ (phaseAxisResonant p) hp hN φ W _
+        hφ hev hW hcorr hCI hax hΥ hImg
+    have hB : IsLaplaceKernel a B := isLaplaceKernel_of_entire ha.le hBd hev' hconj hb
+    exact ⟨W, ρ, B, a, a₀, hW, hρ, hB, hρB, hR⟩
+  · obtain ⟨a, -, ρ, hρ, hL⟩ :=
+      laplaceRepresentation_of_splitting hSplit hT hp φ W _ hφ hev hW hcorr hCI hax hΥ hImg
+    obtain ⟨B, hB, hρB⟩ := hL.exists_isLaplaceKernel
+    exact ⟨W, ρ, B, a, a₀, hW, hρ, hB, hρB, hR⟩
+
+/-- The two exact identities behind the amplitude formula of §7.1, on the domain `Ω` of the
+phase map: `G_p = (𝓜_p/(p ℓ_p)) H_p(ϱ_p)/ϱ_p'` (chain rule for `Υ_p ∘ ϱ_p = Ψ_p`) and
+`L = log sin(π ϱ_p) - p⁻¹ log ϱ_p' + p⁻¹ log (𝓜_p/(p ℓ_p)) - 2 p⁻¹ log z` (from (4.3) and (6.2);
+this is the logarithm of the amplitude identity, derived inside the proof of
+`AmplitudesIdentity.amplitudeIdentity'`). -/
+theorem phase_identities {p : ℝ} (hp : 0 < p) {φ W ρ L : ℂ → ℂ} {Ω : Set ℂ}
+    (hM : 0 < extremalValue p) (hW : IsNormalizedPrimitive p φ W)
+    (hF : LogFormulaStatement p φ W L) (hρ : IsPhaseMap p W (periodicUpsilon p) ρ Ω)
+    (hΩ : IsOpen Ω) (hρd : DifferentiableOn ℂ ρ Ω)
+    (hG : ∀ z ∈ upperHalfPlane, 0 < (cauchyG p φ z).im) {z : ℂ} (hz : z ∈ Ω) :
+    deriv ρ z ≠ 0 ∧
+      cauchyG p φ z =
+        ((extremalValue p / (p * ellP p) : ℝ) : ℂ) * periodicH p (ρ z) / deriv ρ z ∧
+      L z = logSinPi (ρ z) + Complex.log (deriv ρ z) * (-(1 / p : ℂ)) +
+        (Real.log (extremalValue p / (p * ellP p)) : ℂ) * (1 / p : ℂ) +
+        Complex.log z * (-(2 / p : ℂ)) := by
+  have hℓ : 0 < ellP p := ellP_pos hp
+  have hΥ : IsPeriodicPrimitive p (periodicUpsilon p) := upsilonExists p hp
+  have hzH : z ∈ upperHalfPlane := hρ.subset hz
+  have hwH : ρ z ∈ upperHalfPlane := hρ.mapsTo hz
+  have hGz := hG z hzH
+  have hHw := periodicHImPos p hp (ρ z) hwH
+  have hG0 : cauchyG p φ z ≠ 0 := fun h ↦ by simp [h] at hGz
+  have hH0 : periodicH p (ρ z) ≠ 0 := fun h ↦ by simp [h] at hHw
+  have hp0 : (p : ℂ) ≠ 0 := by exact_mod_cast hp.ne'
+  have hℓ0 : (ellP p : ℂ) ≠ 0 := by exact_mod_cast hℓ.ne'
+  have hρ' : HasDerivAt ρ (deriv ρ z) z :=
+    ((hρd z hz).differentiableAt (hΩ.mem_nhds hz)).hasDerivAt
+  have hcomp : HasDerivAt (periodicUpsilon p ∘ ρ)
+      (p * ellP p / periodicH p (ρ z) * deriv ρ z) z :=
+    (hΥ.hasDerivAt (ρ z) hwH).comp z hρ'
+  have hshift : HasDerivAt (shiftedMap p W) (extremalValue p / cauchyG p φ z) z :=
+    (hW.hasDerivAt z hzH).sub_const _
+  have heq : periodicUpsilon p ∘ ρ =ᶠ[𝓝 z] shiftedMap p W := by
+    filter_upwards [hΩ.mem_nhds hz] with ζ hζ using hρ.comp_eq ζ hζ
+  have hder := (hcomp.congr_of_eventuallyEq heq.symm).unique hshift
+  have hρ'eq : deriv ρ z =
+      ((extremalValue p / (p * ellP p) : ℝ) : ℂ) * periodicH p (ρ z) / cauchyG p φ z := by
+    push_cast
+    field_simp at hder ⊢
+    linear_combination hder
+  have hc : 0 < extremalValue p / (p * ellP p) := by positivity
+  have hc0 : ((extremalValue p / (p * ellP p) : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hc.ne'
+  have hρ'0 : deriv ρ z ≠ 0 := by
+    rw [hρ'eq]
+    exact div_ne_zero (mul_ne_zero hc0 hH0) hG0
+  have hlog : Complex.log (deriv ρ z) = (Real.log (extremalValue p / (p * ellP p)) : ℂ) +
+      Complex.log (periodicH p (ρ z)) - Complex.log (cauchyG p φ z) := by
+    rw [hρ'eq, AmplitudesIdentity.log_ofReal_mul_div hc hHw hGz]
+  have h4 := hF z hzH
+  have hc6 := hρ.comp_eq z hz
+  simp only [periodicUpsilon, shiftedMap] at hc6
+  rw [h4, Real.log_div hM.ne' Real.pi_ne_zero] at hc6
+  have hpL : (p : ℂ) * L z = p * logSinPi (ρ z) - Complex.log (deriv ρ z) +
+      (Real.log (extremalValue p / (p * ellP p)) : ℂ) - 2 * Complex.log z := by
+    rw [hlog]
+    push_cast at hc6 ⊢
+    linear_combination -hc6
+  refine ⟨hρ'0, ?_, ?_⟩
+  · rw [hρ'eq]
+    field_simp
+  · field_simp
+    linear_combination hpL
+
+/-! ### Bounds in the quadrant -/
+
+/-- `|log t| ≤ 1` for `1/2 ≤ t ≤ 2`. -/
+theorem abs_log_le_one {t : ℝ} (h1 : 1 / 2 ≤ t) (h2 : t ≤ 2) : |Real.log t| ≤ 1 := by
+  have ht : 0 < t := by linarith
+  have ha := Real.log_le_sub_one_of_pos ht
+  have hb := Real.log_le_sub_one_of_pos (inv_pos.2 ht)
+  rw [Real.log_inv] at hb
+  have hinv : t⁻¹ ≤ 2 := by
+    rw [inv_le_comm₀ ht two_pos]
+    linarith
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- Elementary inequality used to absorb constants: `S + T n ≤ (X + S + T + Y)(1 + n)`. -/
+theorem add_mul_le_absorb {X S T Y n : ℝ} (hX : 0 ≤ X) (hS : 0 ≤ S) (hT : 0 ≤ T) (hY : 0 ≤ Y)
+    (hn : 0 ≤ n) : S + T * n ≤ (X + S + T + Y) * (1 + n) := by
+  nlinarith [mul_nonneg hX hn, mul_nonneg hS hn, mul_nonneg hY hn]
+
+/-- The norm of `ℓ = logSinPi w - p⁻¹ log d + p⁻¹ log c - 2 p⁻¹ log z` when `|d|` is close to
+`1`, `|z| ≥ 1` and `|w| ≤ |z| + κ`. -/
+theorem norm_le_of_phase_identity {p κ c : ℝ} (hp : 0 < p) (hκ : 0 ≤ κ) {ℓ w d z : ℂ}
+    (h : ℓ = logSinPi w + Complex.log d * ((-(1 / p) : ℝ) : ℂ) +
+      ((Real.log c : ℝ) : ℂ) * ((1 / p : ℝ) : ℂ) + Complex.log z * ((-(2 / p) : ℝ) : ℂ))
+    (hd1 : 1 / 2 ≤ ‖d‖) (hd2 : ‖d‖ ≤ 2) (hz : 1 ≤ ‖z‖) (hw : ‖w‖ ≤ ‖z‖ + κ) :
+    ‖ℓ‖ ≤ (7 + Real.pi * κ + (1 + Real.pi) / p + |Real.log c| / p + 2 * Real.pi / p +
+        (Real.pi + 2 / p)) * (1 + ‖z‖) +
+      |Real.log ‖1 - Complex.exp (2 * Real.pi * I * w)‖| := by
+  have hπ := Real.pi_pos
+  have hp1 : 0 < 1 / p := by positivity
+  have hlogd : ‖Complex.log d‖ ≤ 1 + Real.pi :=
+    (norm_log_le_abs_log_add_pi _).trans (add_le_add_left (abs_log_le_one hd1 hd2) _)
+  have hlogz : ‖Complex.log z‖ ≤ ‖z‖ + Real.pi := by
+    refine (norm_log_le_abs_log_add_pi _).trans (add_le_add_left ?_ _)
+    rw [abs_of_nonneg (Real.log_nonneg hz)]
+    have := Real.log_le_sub_one_of_pos (by linarith : (0 : ℝ) < ‖z‖)
+    linarith
+  have h1 := norm_logSinPi_le w
+  have h2 : ‖Complex.log d * ((-(1 / p) : ℝ) : ℂ)‖ ≤ (1 + Real.pi) / p := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_neg, abs_of_pos hp1]
+    calc ‖Complex.log d‖ * (1 / p) ≤ (1 + Real.pi) * (1 / p) :=
+          mul_le_mul_of_nonneg_right hlogd hp1.le
+      _ = (1 + Real.pi) / p := by ring
+  have h3 : ‖((Real.log c : ℝ) : ℂ) * ((1 / p : ℝ) : ℂ)‖ = |Real.log c| / p := by
+    rw [norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
+      abs_of_pos hp1]
+    ring
+  have h4 : ‖Complex.log z * ((-(2 / p) : ℝ) : ℂ)‖ ≤ 2 / p * ‖z‖ + 2 * Real.pi / p := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_neg,
+      abs_of_pos (by positivity : (0 : ℝ) < 2 / p)]
+    calc ‖Complex.log z‖ * (2 / p) ≤ (‖z‖ + Real.pi) * (2 / p) :=
+          mul_le_mul_of_nonneg_right hlogz (by positivity)
+      _ = 2 / p * ‖z‖ + 2 * Real.pi / p := by ring
+  have h5 : ‖ℓ‖ ≤ ‖logSinPi w‖ + ‖Complex.log d * ((-(1 / p) : ℝ) : ℂ)‖ +
+      ‖((Real.log c : ℝ) : ℂ) * ((1 / p : ℝ) : ℂ)‖ +
+      ‖Complex.log z * ((-(2 / p) : ℝ) : ℂ)‖ := by
+    rw [h]
+    exact (norm_add_le _ _).trans (add_le_add_left
+      ((norm_add_le _ _).trans (add_le_add_left (norm_add_le _ _) _)) _)
+  have h6 : Real.pi * ‖w‖ ≤ Real.pi * ‖z‖ + Real.pi * κ := by
+    have := mul_le_mul_of_nonneg_left hw hπ.le
+    linarith
+  have hS0 : 0 ≤ 7 + Real.pi * κ + (1 + Real.pi) / p + |Real.log c| / p + 2 * Real.pi / p := by
+    positivity
+  have hT0 : 0 ≤ Real.pi + 2 / p := by positivity
+  have hfin := add_mul_le_absorb (le_refl (0 : ℝ)) hS0 hT0 (le_refl (0 : ℝ)) (norm_nonneg z)
+  rw [h3] at h5
+  have hexp : (Real.pi + 2 / p) * ‖z‖ = Real.pi * ‖z‖ + 2 / p * ‖z‖ := by ring
+  rw [zero_add, add_zero] at hfin
+  linarith
+
+/-- The imaginary part of `ℓ = logSinPi w - p⁻¹ log d + p⁻¹ log c - 2 p⁻¹ log z` when
+`|Re w| ≤ |Re z| + κ`. -/
+theorem abs_im_le_of_phase_identity {p κ c : ℝ} (hp : 0 < p) (hκ : 0 ≤ κ) {ℓ w d z : ℂ}
+    (h : ℓ = logSinPi w + Complex.log d * ((-(1 / p) : ℝ) : ℂ) +
+      ((Real.log c : ℝ) : ℂ) * ((1 / p : ℝ) : ℂ) + Complex.log z * ((-(2 / p) : ℝ) : ℂ))
+    (hw : |w.re| ≤ |z.re| + κ) :
+    |ℓ.im| ≤ (7 + Real.pi * κ + 3 * Real.pi / p + Real.pi) * (1 + |z.re|) := by
+  have hπ := Real.pi_pos
+  have hp1 : 0 < 1 / p := by positivity
+  have him : ℓ.im = (logSinPi w).im + (Complex.log d).im * (-(1 / p)) +
+      (Complex.log z).im * (-(2 / p)) := by
+    rw [h]
+    simp only [Complex.add_im, Complex.im_mul_ofReal, ← Complex.ofReal_mul, Complex.ofReal_im,
+      add_zero]
+  have h1 := abs_im_logSinPi_le w
+  have h2 : |(Complex.log d).im| ≤ Real.pi := by
+    rw [Complex.log_im]
+    exact Complex.abs_arg_le_pi _
+  have h3 : |(Complex.log z).im| ≤ Real.pi := by
+    rw [Complex.log_im]
+    exact Complex.abs_arg_le_pi _
+  have a1 : |(Complex.log d).im * (-(1 / p))| ≤ Real.pi / p := by
+    rw [abs_mul, abs_neg, abs_of_pos hp1]
+    calc |(Complex.log d).im| * (1 / p) ≤ Real.pi * (1 / p) :=
+          mul_le_mul_of_nonneg_right h2 hp1.le
+      _ = Real.pi / p := by ring
+  have a2 : |(Complex.log z).im * (-(2 / p))| ≤ 2 * Real.pi / p := by
+    rw [abs_mul, abs_neg, abs_of_pos (by positivity : (0 : ℝ) < 2 / p)]
+    calc |(Complex.log z).im| * (2 / p) ≤ Real.pi * (2 / p) :=
+          mul_le_mul_of_nonneg_right h3 (by positivity)
+      _ = 2 * Real.pi / p := by ring
+  have a3 := abs_add_le ((logSinPi w).im + (Complex.log d).im * (-(1 / p)))
+    ((Complex.log z).im * (-(2 / p)))
+  have a4 := abs_add_le (logSinPi w).im ((Complex.log d).im * (-(1 / p)))
+  have h5 : Real.pi * |w.re| ≤ Real.pi * |z.re| + Real.pi * κ := by
+    have := mul_le_mul_of_nonneg_left hw hπ.le
+    linarith
+  have h10 : Real.pi / p + 2 * Real.pi / p = 3 * Real.pi / p := by ring
+  have hS0 : 0 ≤ 7 + Real.pi * κ + 3 * Real.pi / p := by positivity
+  have hfin := add_mul_le_absorb (le_refl (0 : ℝ)) hS0 hπ.le (le_refl (0 : ℝ)) (abs_nonneg z.re)
+  rw [zero_add, add_zero] at hfin
+  rw [him]
+  linarith
+
+/-- **The quadrant.** There are a map `ρ` (the phase map `ϱ_p`), a threshold `R₁ ≥ 1` and a
+constant `C` such that, for `Re z > R₁` and `Im z > 0`: `ρ` is differentiable at `z` with
+`1/2 ≤ Re ρ'(z) ≤ 2` and `Im ρ(z) > 0`; `|G_p(z)| ≤ C`;
+`|L(z)| ≤ C (1 + |z|) + |log |1 - e^{2π i ρ(z)}||`; and `|Im L(z)| ≤ C (1 + |Re z|)`. -/
+theorem exists_quadrant_bounds {p : ℝ} (hp : 0 < p) (hI : LiteratureInputs p)
+    (hS : SchwarzReflectionInput) (hU : UniqueExtremal p) {φ L : ℂ → ℂ} (hφ : IsExtremal p φ)
+    (hL : IsLogBranch φ L) :
+    ∃ (ρ : ℂ → ℂ) (R₁ C : ℝ), 1 ≤ R₁ ∧ 0 ≤ C ∧ ∀ z : ℂ, R₁ < z.re → 0 < z.im →
+      (HasDerivAt ρ (deriv ρ z) z ∧ 1 / 2 ≤ (deriv ρ z).re ∧ (deriv ρ z).re ≤ 2 ∧
+        0 < (ρ z).im) ∧
+      ‖cauchyG p φ z‖ ≤ C ∧
+      ‖L z‖ ≤ C * (1 + ‖z‖) + |Real.log ‖1 - Complex.exp (2 * Real.pi * I * ρ z)‖| ∧
+      |(L z).im| ≤ C * (1 + |z.re|) := by
+  obtain ⟨W, ρ, B, a, R, hW, hρ, hB, hρB, hR⟩ := exists_phaseData hp hI hS hU hφ
+  have D := sectionThree hp hI hφ hW
+  have hM := hφ.extremalValue_pos hp
+  have hℓ := ellP_pos hp
+  have hF : LogFormulaStatement p φ W L :=
+    logFormula hp hφ hW hL D.ode (cauchyNearZero hφ D.real)
+  obtain ⟨hΩ, hρd⟩ := phaseMapHolomorphic p hp φ W _ ρ hW (upsilonExists p hp)
+    (periodicImage_upsilon hp hI) hρ
+  obtain ⟨σ₁, hσ₁⟩ := AmplitudesLaplace.exists_norm_laplace_kernelOne_le hB (η := 1 / 2)
+    (by norm_num)
+  obtain ⟨Cb, hCb0, hCb⟩ := exists_norm_laplace_le hB
+  obtain ⟨CH, hCH0, hCH⟩ := exists_norm_periodicH_le hp
+  have hc0 : 0 < extremalValue p / (p * ellP p) := by positivity
+  have hp1 : 0 < 1 / p := by positivity
+  have hκ0 : 0 ≤ 1 / 2 + 1 / p + Cb := by positivity
+  set c := extremalValue p / (p * ellP p)
+  set κ := 1 / 2 + 1 / p + Cb
+  set CA := 7 + Real.pi * κ + (1 + Real.pi) / p + |Real.log c| / p + 2 * Real.pi / p +
+    (Real.pi + 2 / p)
+  set CB := 7 + Real.pi * κ + 3 * Real.pi / p + Real.pi
+  have hCA0 : 0 ≤ CA := by positivity
+  have hCB0 : 0 ≤ CB := by positivity
+  have hCG0 : 0 ≤ 2 * c * CH := by positivity
+  refine ⟨ρ, max (max R (a + 2)) (max σ₁ 1), 2 * c * CH + CA + CB,
+    le_max_of_le_right (le_max_right _ _), by positivity, fun z hzre hzim ↦ ?_⟩
+  have hzR : R < z.re := lt_of_le_of_lt (le_trans (le_max_left _ _) (le_max_left _ _)) hzre
+  have hza2 : a + 2 ≤ z.re :=
+    (le_trans (le_max_right _ _) (le_max_left _ _)).trans hzre.le
+  have hza : a < z.re := by linarith
+  have hzσ : σ₁ < z.re := lt_of_le_of_lt (le_trans (le_max_left _ _) (le_max_right _ _)) hzre
+  have hz1 : 1 < z.re := lt_of_le_of_lt (le_trans (le_max_right _ _) (le_max_right _ _)) hzre
+  have hzΩ : z ∈ phaseDomain p W := hR ⟨hzR, hzim⟩
+  have hwH : ρ z ∈ upperHalfPlane := hρ.mapsTo hzΩ
+  have hzn : 1 ≤ ‖z‖ := hz1.le.trans (Complex.re_le_norm z)
+  -- the derivative of the phase
+  have hd := AmplitudesLaplace.deriv_eq_of_laplace hB hρB hza
+  have hw := hσ₁ z hzσ
+  have hdre : 1 / 2 ≤ (deriv ρ z).re := by
+    rw [hd]
+    linarith [AmplitudesLaplace.sub_le_re_one_add hw]
+  have hdn : ‖deriv ρ z‖ ≤ 3 / 2 := by
+    rw [hd]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_one]
+    linarith
+  have hdn' : 1 / 2 ≤ ‖deriv ρ z‖ := hdre.trans (Complex.re_le_norm _)
+  have hdre2 : (deriv ρ z).re ≤ 2 := (Complex.re_le_norm _).trans (by linarith)
+  have hρ' : HasDerivAt ρ (deriv ρ z) z :=
+    ((hρd z hzΩ).differentiableAt (hΩ.mem_nhds hzΩ)).hasDerivAt
+  -- the phase is close to `z`
+  have hρz : ‖ρ z - z‖ ≤ κ := by
+    rw [hρB z hza]
+    unfold laplacePhase
+    have e : z + 1 / 2 - 1 / (p : ℂ) + (∫ ξ in Ioi (0 : ℝ), Complex.exp (-z * ξ) * B ξ) - z =
+        ((1 / 2 - 1 / p : ℝ) : ℂ) + ∫ ξ in Ioi (0 : ℝ), Complex.exp (-z * ξ) * B ξ := by
+      push_cast
+      ring
+    rw [e]
+    refine (norm_add_le _ _).trans ?_
+    rw [Complex.norm_real, Real.norm_eq_abs]
+    have h1 : |1 / 2 - 1 / p| ≤ 1 / 2 + 1 / p := by
+      rw [abs_le]
+      constructor <;> linarith
+    have hκ : κ = 1 / 2 + 1 / p + Cb := rfl
+    linarith [hCb z hza2]
+  have hρn : ‖ρ z‖ ≤ ‖z‖ + κ := by
+    have := norm_add_le (ρ z - z) z
+    rw [sub_add_cancel] at this
+    linarith
+  have hρre : |(ρ z).re| ≤ |z.re| + κ := by
+    have h1 : |(ρ z).re - z.re| ≤ κ := by
+      have := Complex.abs_re_le_norm (ρ z - z)
+      rw [Complex.sub_re] at this
+      exact this.trans hρz
+    have h2 := abs_sub_abs_le_abs_sub (ρ z).re z.re
+    linarith
+  -- the identities
+  obtain ⟨-, hGeq, hLeq⟩ := phase_identities hp hM hW hF hρ hΩ hρd
+    (fun z hz ↦ im_cauchyG_pos hp hφ hz) hzΩ
+  have e1 : (-(1 / p : ℂ)) = ((-(1 / p) : ℝ) : ℂ) := by
+    push_cast
+    ring
+  have e2 : (1 / p : ℂ) = ((1 / p : ℝ) : ℂ) := by
+    push_cast
+    ring
+  have e3 : (-(2 / p : ℂ)) = ((-(2 / p) : ℝ) : ℂ) := by
+    push_cast
+    ring
+  rw [e1, e2, e3] at hLeq
+  have hG : ‖cauchyG p φ z‖ ≤ 2 * c * CH := by
+    rw [hGeq, norm_div, norm_mul, Complex.norm_real, Real.norm_of_nonneg hc0.le,
+      div_le_iff₀ (by linarith)]
+    have h1 := mul_le_mul_of_nonneg_left (hCH (ρ z) hwH) hc0.le
+    have h2 := mul_le_mul_of_nonneg_left hdn' hCG0
+    linarith
+  have hLn := norm_le_of_phase_identity hp hκ0 hLeq hdn' (hdn.trans (by norm_num)) hzn hρn
+  have hLi := abs_im_le_of_phase_identity hp hκ0 hLeq hρre
+  have hn1 : 0 ≤ 1 + ‖z‖ := by positivity
+  have hn2 : 0 ≤ 1 + |z.re| := by positivity
+  refine ⟨⟨hρ', hdre, hdre2, hwH⟩, by linarith, ?_, ?_⟩
+  · have h1 : CA * (1 + ‖z‖) ≤ (2 * c * CH + CA + CB) * (1 + ‖z‖) :=
+      mul_le_mul_of_nonneg_right (by linarith) hn1
+    linarith
+  · have h1 : CB * (1 + |z.re|) ≤ (2 * c * CH + CA + CB) * (1 + |z.re|) :=
+      mul_le_mul_of_nonneg_right (by linarith) hn2
+    linarith
+
+/-! ### Horizontal lines in the quadrant -/
+
+/-- **A horizontal unit interval in the quadrant.** With the bounds of
+`exists_quadrant_bounds`, the integral of `|F(x + iy)|²` over `k ≤ x ≤ k + 1`, `k > R₁`, is
+`O(k⁻²)` uniformly in `y > 0`: `G_p` is bounded, and the logarithmic singularity of `L` is
+integrated by the change of variables `u = Re ρ(x + iy)`. -/
+theorem lintegral_quadrant_unit_le {p : ℝ} {φ L ρ : ℂ → ℂ} {R₁ C : ℝ} (hR₁ : 1 ≤ R₁)
+    (hC : 0 ≤ C)
+    (hQ : ∀ z : ℂ, R₁ < z.re → 0 < z.im →
+      (HasDerivAt ρ (deriv ρ z) z ∧ 1 / 2 ≤ (deriv ρ z).re ∧ (deriv ρ z).re ≤ 2 ∧
+        0 < (ρ z).im) ∧
+      ‖cauchyG p φ z‖ ≤ C ∧
+      ‖L z‖ ≤ C * (1 + ‖z‖) + |Real.log ‖1 - Complex.exp (2 * Real.pi * I * ρ z)‖| ∧
+      |(L z).im| ≤ C * (1 + |z.re|))
+    {Jr : ℝ} (hJr : 0 ≤ Jr) (hJ : ∫⁻ t in Icc (0 : ℝ) 1, sinWeight t ≤ ENNReal.ofReal Jr)
+    {k y : ℝ} (hk : R₁ < k) (hy : 0 < y) :
+    ∫⁻ x in Icc k (k + 1), ENNReal.ofReal (‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2) ≤
+      ENNReal.ofReal ((8 * C ^ 4 + 192 * C ^ 2 * Jr) / k ^ 2) := by
+  have hk1 : 1 ≤ k := hR₁.trans hk.le
+  have hk0 : 0 < k := by linarith
+  have hmem : ∀ x ∈ Icc k (k + 1),
+      R₁ < ((x : ℂ) + y * I).re ∧ 0 < ((x : ℂ) + y * I).im := fun x hx ↦
+    ⟨by simpa using lt_of_lt_of_le hk hx.1, by simpa using hy⟩
+  -- the change of variables `u = Re ρ(x + iy)`
+  have hu : ∀ x ∈ Icc k (k + 1), HasDerivAt (fun x : ℝ ↦ (ρ ((x : ℂ) + y * I)).re)
+      ((deriv ρ ((x : ℂ) + y * I)).re) x := by
+    intro x hx
+    obtain ⟨⟨hd, -, -, -⟩, -⟩ := hQ _ (hmem x hx).1 (hmem x hx).2
+    have h2 : HasDerivAt (fun w : ℂ ↦ ρ (w + y * I)) (deriv ρ ((x : ℂ) + y * I)) (x : ℂ) :=
+      HasDerivAt.comp_add_const (x : ℂ) ((y : ℂ) * I) hd
+    exact h2.real_of_complex
+  have hcv := lintegral_sinWeight_comp_le hu
+    (fun x hx ↦ (hQ _ (hmem x hx).1 (hmem x hx).2).1.2.1)
+    (fun x hx ↦ (hQ _ (hmem x hx).1 (hmem x hx).2).1.2.2.1)
+  -- the pointwise bound
+  have hpt : ∀ x ∈ Icc k (k + 1),
+      ENNReal.ofReal (‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2) ≤
+        ENNReal.ofReal (8 * C ^ 4 / k ^ 2) + ENNReal.ofReal (2 * C ^ 2 / k ^ 2) *
+          (16 * sinWeight ((ρ ((x : ℂ) + y * I)).re)) := by
+    intro x hx
+    obtain ⟨⟨-, -, -, hρim⟩, hG, hLn, -⟩ := hQ _ (hmem x hx).1 (hmem x hx).2
+    set z : ℂ := (x : ℂ) + y * I with hz
+    set lam := |Real.log ‖1 - Complex.exp (2 * Real.pi * I * ρ z)‖| with hlam
+    have hzre : z.re = x := by simp [hz]
+    have hzk : k ≤ ‖z‖ := hx.1.trans (hzre ▸ Complex.re_le_norm z)
+    have hz1 : 1 ≤ ‖z‖ := hk1.trans hzk
+    have hreal : ‖correctionF p φ L z‖ ^ 2 ≤
+        8 * C ^ 4 / k ^ 2 + 2 * C ^ 2 / k ^ 2 * lam ^ 2 := by
+      have hF : ‖correctionF p φ L z‖ ^ 2 = ‖cauchyG p φ z‖ ^ 2 * ‖L z‖ ^ 2 / ‖z‖ ^ 4 := by
+        unfold correctionF
+        rw [norm_div, norm_mul, norm_pow, div_pow, mul_pow, ← pow_mul]
+      have hGsq : ‖cauchyG p φ z‖ ^ 2 ≤ C ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hG 2
+      have hLsq : ‖L z‖ ^ 2 ≤ 8 * C ^ 2 * ‖z‖ ^ 2 + 2 * lam ^ 2 := by
+        have h1 : ‖L z‖ ≤ 2 * C * ‖z‖ + lam := by
+          have := mul_le_mul_of_nonneg_left hz1 hC
+          linarith
+        have h2 : ‖L z‖ ^ 2 ≤ (2 * C * ‖z‖ + lam) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
+        nlinarith [sq_nonneg (2 * C * ‖z‖ - lam)]
+      have hz2 : k ^ 2 ≤ ‖z‖ ^ 2 := pow_le_pow_left₀ hk0.le hzk 2
+      have hz2' : 1 ≤ ‖z‖ ^ 2 := one_le_pow₀ hz1
+      have h3 : k ^ 2 * ‖z‖ ^ 2 ≤ ‖z‖ ^ 4 := by nlinarith [sq_nonneg ‖z‖]
+      have h4 : k ^ 2 ≤ ‖z‖ ^ 4 := by nlinarith [sq_nonneg ‖z‖]
+      have hA : 0 ≤ 8 * C ^ 4 / k ^ 2 := by positivity
+      have hB : 0 ≤ 2 * C ^ 2 / k ^ 2 * lam ^ 2 := by positivity
+      rw [hF, div_le_iff₀ (by positivity)]
+      calc ‖cauchyG p φ z‖ ^ 2 * ‖L z‖ ^ 2
+          ≤ C ^ 2 * (8 * C ^ 2 * ‖z‖ ^ 2 + 2 * lam ^ 2) :=
+            mul_le_mul hGsq hLsq (by positivity) (by positivity)
+        _ = 8 * C ^ 4 / k ^ 2 * (k ^ 2 * ‖z‖ ^ 2) + 2 * C ^ 2 / k ^ 2 * lam ^ 2 * k ^ 2 := by
+            field_simp
+        _ ≤ 8 * C ^ 4 / k ^ 2 * ‖z‖ ^ 4 + 2 * C ^ 2 / k ^ 2 * lam ^ 2 * ‖z‖ ^ 4 :=
+            add_le_add (mul_le_mul_of_nonneg_left h3 hA) (mul_le_mul_of_nonneg_left h4 hB)
+        _ = (8 * C ^ 4 / k ^ 2 + 2 * C ^ 2 / k ^ 2 * lam ^ 2) * ‖z‖ ^ 4 := by ring
+    have hlamE : ENNReal.ofReal (lam ^ 2) ≤ 16 * sinWeight ((ρ z).re) := by
+      have hne : (1 - Complex.exp (2 * Real.pi * I * ρ z)) ≠ 0 :=
+        PeriodicMapAux.one_sub_exp_ne_zero (show ρ z ∈ upperHalfPlane from hρim)
+      have h := ofReal_log_sq_le (norm_pos_iff.2 hne) (norm_one_sub_exp_le_two hρim.le)
+        (abs_sin_le_norm_one_sub_exp (ρ z))
+      rwa [hlam, sq_abs]
+    calc ENNReal.ofReal (‖correctionF p φ L z‖ ^ 2)
+        ≤ ENNReal.ofReal (8 * C ^ 4 / k ^ 2 + 2 * C ^ 2 / k ^ 2 * lam ^ 2) :=
+          ENNReal.ofReal_le_ofReal hreal
+      _ ≤ ENNReal.ofReal (8 * C ^ 4 / k ^ 2) + ENNReal.ofReal (2 * C ^ 2 / k ^ 2 * lam ^ 2) :=
+          ENNReal.ofReal_add_le
+      _ = ENNReal.ofReal (8 * C ^ 4 / k ^ 2) +
+            ENNReal.ofReal (2 * C ^ 2 / k ^ 2) * ENNReal.ofReal (lam ^ 2) := by
+          rw [ENNReal.ofReal_mul (by positivity)]
+      _ ≤ ENNReal.ofReal (8 * C ^ 4 / k ^ 2) +
+            ENNReal.ofReal (2 * C ^ 2 / k ^ 2) * (16 * sinWeight ((ρ z).re)) :=
+          add_le_add le_rfl (mul_le_mul_right hlamE _)
+  have hvol : volume (Icc k (k + 1)) = 1 := by simp
+  have h96 : (16 : ℝ≥0∞) * (6 * ENNReal.ofReal Jr) = ENNReal.ofReal (96 * Jr) := by
+    rw [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 96), ← mul_assoc]
+    congr 1
+    norm_num
+  calc ∫⁻ x in Icc k (k + 1), ENNReal.ofReal (‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2)
+      ≤ ∫⁻ x in Icc k (k + 1), (ENNReal.ofReal (8 * C ^ 4 / k ^ 2) +
+          ENNReal.ofReal (2 * C ^ 2 / k ^ 2) *
+            (16 * sinWeight ((ρ ((x : ℂ) + y * I)).re))) :=
+        setLIntegral_mono' measurableSet_Icc hpt
+    _ = ENNReal.ofReal (8 * C ^ 4 / k ^ 2) + ENNReal.ofReal (2 * C ^ 2 / k ^ 2) *
+          (16 * ∫⁻ x in Icc k (k + 1), sinWeight ((ρ ((x : ℂ) + y * I)).re)) := by
+        rw [lintegral_add_left measurable_const, setLIntegral_const, hvol, mul_one,
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          lintegral_const_mul' _ _ (by norm_num)]
+    _ ≤ ENNReal.ofReal (8 * C ^ 4 / k ^ 2) + ENNReal.ofReal (2 * C ^ 2 / k ^ 2) *
+          (16 * (6 * ENNReal.ofReal Jr)) :=
+        add_le_add le_rfl (mul_le_mul_right (mul_le_mul_right
+          (hcv.trans (mul_le_mul_right hJ _)) _) _)
+    _ = ENNReal.ofReal ((8 * C ^ 4 + 192 * C ^ 2 * Jr) / k ^ 2) := by
+        rw [h96, ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1
+        ring
+
+/-- **The quadrant.** The integral of `|F(x + iy)|²` over `x > K`, `K > R₁` a natural number,
+is bounded uniformly in `y > 0`. -/
+theorem lintegral_quadrant_le {p : ℝ} {φ L ρ : ℂ → ℂ} {R₁ C : ℝ} (hR₁ : 1 ≤ R₁) (hC : 0 ≤ C)
+    (hQ : ∀ z : ℂ, R₁ < z.re → 0 < z.im →
+      (HasDerivAt ρ (deriv ρ z) z ∧ 1 / 2 ≤ (deriv ρ z).re ∧ (deriv ρ z).re ≤ 2 ∧
+        0 < (ρ z).im) ∧
+      ‖cauchyG p φ z‖ ≤ C ∧
+      ‖L z‖ ≤ C * (1 + ‖z‖) + |Real.log ‖1 - Complex.exp (2 * Real.pi * I * ρ z)‖| ∧
+      |(L z).im| ≤ C * (1 + |z.re|))
+    {Jr : ℝ} (hJr : 0 ≤ Jr) (hJ : ∫⁻ t in Icc (0 : ℝ) 1, sinWeight t ≤ ENNReal.ofReal Jr)
+    {K : ℕ} (hK : R₁ < K) {y : ℝ} (hy : 0 < y) :
+    ∫⁻ x in Ioi (K : ℝ), ENNReal.ofReal (‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2) ≤
+      ENNReal.ofReal ((8 * C ^ 4 + 192 * C ^ 2 * Jr) * ∑' j : ℕ, 1 / ((j : ℝ) + 1) ^ 2) := by
+  have hC₁ : 0 ≤ 8 * C ^ 4 + 192 * C ^ 2 * Jr := by positivity
+  have hsum : Summable (fun j : ℕ ↦ 1 / ((j : ℝ) + 1) ^ 2) := by
+    have h := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
+    simpa using h
+  have hcover : Ioi (K : ℝ) ⊆ ⋃ j : ℕ, Icc ((K : ℝ) + j) ((K : ℝ) + j + 1) := by
+    intro x hx
+    have hx' : 0 ≤ x - K := by linarith [show (K : ℝ) < x from hx]
+    refine mem_iUnion.2 ⟨⌊x - K⌋₊, ?_, ?_⟩
+    · have := Nat.floor_le hx'
+      linarith
+    · have := Nat.lt_floor_add_one (x - K)
+      linarith
+  calc ∫⁻ x in Ioi (K : ℝ), ENNReal.ofReal (‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2)
+      ≤ ∫⁻ x in ⋃ j : ℕ, Icc ((K : ℝ) + j) ((K : ℝ) + j + 1),
+          ENNReal.ofReal (‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2) :=
+        lintegral_mono_set hcover
+    _ ≤ ∑' j : ℕ, ∫⁻ x in Icc ((K : ℝ) + j) ((K : ℝ) + j + 1),
+          ENNReal.ofReal (‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2) :=
+        lintegral_iUnion_le _ _
+    _ ≤ ∑' j : ℕ, ENNReal.ofReal ((8 * C ^ 4 + 192 * C ^ 2 * Jr) * (1 / ((j : ℝ) + 1) ^ 2)) := by
+        refine tsum_le_tsum fun j ↦ ?_
+        have hj : (0 : ℝ) ≤ j := Nat.cast_nonneg j
+        have hk : R₁ < (K : ℝ) + j := by linarith [hj]
+        refine (lintegral_quadrant_unit_le hR₁ hC hQ hJr hJ hk hy).trans
+          (ENNReal.ofReal_le_ofReal ?_)
+        rw [mul_one_div]
+        exact div_le_div_of_nonneg_left hC₁ (by positivity)
+          (pow_le_pow_left₀ (by positivity) (by linarith) 2)
+    _ = ENNReal.ofReal ((8 * C ^ 4 + 192 * C ^ 2 * Jr) * ∑' j : ℕ, 1 / ((j : ℝ) + 1) ^ 2) := by
+        rw [← tsum_mul_left, ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity)
+          (hsum.mul_left _)]
+
+end CorrectionInHardyAux
+
+open CorrectionInHardyAux MainAssemblyAux
+
+/-- **`F = G_p log φ_p / z²` belongs to `H²`** (§5.2, tex lines 774–775), for an extremal
+function `φ` and the branch `L` of `log φ` on `ℍ` with `L → 0` at `0`: `F` is holomorphic on `ℍ`
+and `sup_{y > 0} ∫ |F(x + iy)|² dx < ∞`. From the literature inputs of §§2–6, the Schwarz
+reflection principle and Theorem 1.1 (`UniqueExtremal`, for the evenness of `φ`). This is the
+content of `CorrectionInHardyStatement` without its unused hypotheses. -/
+theorem inHardyTwo_correctionF {p : ℝ} (hp : 0 < p) (hI : MainAssemblyAux.LiteratureInputs p)
+    (hS : SchwarzReflectionInput) (hU : UniqueExtremal p) {φ L : ℂ → ℂ} (hφ : IsExtremal p φ)
+    (hL : IsLogBranch φ L) : InHardyTwo (correctionF p φ L) := by
+  have hZ : RealSimpleZeros φ := realSimpleZeros hp hI.multiplicity hφ
+  have hev : ∀ z, φ (-z) = φ z := hU.even hφ
+  have hconj := hU.conj_conj hφ
+  have hreal : ∀ x : ℝ, (φ x).im = 0 := hφ.im_eq_zero hp
+  have h0 : CauchyNearZeroStatement p φ := cauchyNearZero hφ hreal
+  have hc : CauchyBoundaryContinuityStatement p φ :=
+    cauchyBoundaryContinuity hp hφ hreal hZ (hI.orthogonality φ hφ)
+  have hT : TailBound p φ := tailBound hp hI.bernstein hφ
+  obtain ⟨ρ, R₁, C, hR₁, hC, hQ⟩ := exists_quadrant_bounds hp hI hS hU hφ hL
+  obtain ⟨K, hK⟩ := exists_nat_gt R₁
+  have hK0 : (0 : ℝ) ≤ K := Nat.cast_nonneg K
+  have hA : ∀ y : ℝ, 0 < y → |(L ((((K : ℝ)) : ℂ) + y * I)).im| ≤ C * (1 + K) := by
+    intro y hy
+    have h := (hQ ((((K : ℝ)) : ℂ) + y * I) (by simpa using hK) (by simpa using hy)).2.2.2
+    simpa [abs_of_nonneg hK0] using h
+  obtain ⟨Cs, hCs⟩ :=
+    exists_strip_bound hp hφ hL hZ hI.hadamard hT h0 hc hev hconj hK0 hA
+  have hJ : ∫⁻ t in Icc (0 : ℝ) 1, sinWeight t ≤
+      ENNReal.ofReal (∫⁻ t in Icc (0 : ℝ) 1, sinWeight t).toReal :=
+    (ENNReal.ofReal_toReal lintegral_sinWeight_unit_lt_top.ne).ge
+  have hF : DifferentiableOn ℂ (correctionF p φ L) upperHalfPlane := by
+    intro z hz
+    have hG := (hasDerivAt_cauchyG hφ z hz).differentiableAt
+    have hLz := hL.differentiableOn.differentiableAt (isOpen_upperHalfPlane.mem_nhds hz)
+    have hz0 : z ^ 2 ≠ 0 := pow_ne_zero 2 (PowerIdentityAux.ne_zero_of_mem hz)
+    exact ((hG.mul hLz).div (differentiableAt_id.pow 2) hz0).differentiableWithinAt
+  refine ⟨hF, 2 * (max Cs 0 + max ((8 * C ^ 4 + 192 * C ^ 2 *
+    (∫⁻ t in Icc (0 : ℝ) 1, sinWeight t).toReal) * ∑' j : ℕ, 1 / ((j : ℝ) + 1) ^ 2) 0),
+    fun y hy ↦ ?_⟩
+  set Cq := (8 * C ^ 4 + 192 * C ^ 2 * (∫⁻ t in Icc (0 : ℝ) 1, sinWeight t).toReal) *
+    ∑' j : ℕ, 1 / ((j : ℝ) + 1) ^ 2
+  set f : ℝ → ℝ := fun x ↦ ‖correctionF p φ L ((x : ℂ) + y * I)‖ ^ 2 with hf
+  have hfc : Continuous f := by
+    have h : Continuous fun x : ℝ ↦ correctionF p φ L ((x : ℂ) + y * I) :=
+      hF.continuousOn.comp_continuous (by fun_prop) fun x ↦ add_mul_I_mem x hy
+    exact h.norm.pow 2
+  have hf0 : ∀ x, 0 ≤ f x := fun x ↦ by positivity
+  have heven : ∀ x, f (-x) = f x := fun x ↦ by
+    simp only [hf]
+    rw [norm_correctionF_neg hL hev hconj x hy]
+  have hB0 : 0 ≤ max Cs 0 + max Cq 0 := add_nonneg (le_max_right _ _) (le_max_right _ _)
+  have hhalf : ∫⁻ x in Ici (0 : ℝ), ENNReal.ofReal (f x) ≤
+      ENNReal.ofReal (max Cs 0 + max Cq 0) := by
+    rw [← Icc_union_Ioi_eq_Ici hK0, ENNReal.ofReal_add (le_max_right _ _) (le_max_right _ _)]
+    exact (lintegral_union_le _ _ _).trans (add_le_add
+      ((hCs y hy).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
+      ((lintegral_quadrant_le hR₁ hC hQ ENNReal.toReal_nonneg hJ hK hy).trans
+        (ENNReal.ofReal_le_ofReal (le_max_left _ _))))
+  have hneg : ∫⁻ x in Iic (0 : ℝ), ENNReal.ofReal (f x) =
+      ∫⁻ x in Ici (0 : ℝ), ENNReal.ofReal (f x) := by
+    have h := (Measure.measurePreserving_neg (volume : Measure ℝ)).setLIntegral_comp_preimage_emb
+      (MeasurableEquiv.neg ℝ).measurableEmbedding (fun x ↦ ENNReal.ofReal (f x)) (Iic (0 : ℝ))
+    simp only [heven] at h
+    rw [← h]
+    congr 2
+    ext x
+    simp
+  have htotal : ∫⁻ x, ENNReal.ofReal (f x) ≤
+      ENNReal.ofReal (2 * (max Cs 0 + max Cq 0)) := by
+    calc ∫⁻ x, ENNReal.ofReal (f x) = ∫⁻ x in univ, ENNReal.ofReal (f x) := by
+          rw [Measure.restrict_univ]
+      _ ≤ ∫⁻ x in Iic (0 : ℝ) ∪ Ici 0, ENNReal.ofReal (f x) :=
+          lintegral_mono_set fun x _ ↦ le_total x 0
+      _ ≤ (∫⁻ x in Iic (0 : ℝ), ENNReal.ofReal (f x)) +
+            ∫⁻ x in Ici (0 : ℝ), ENNReal.ofReal (f x) := lintegral_union_le _ _ _
+      _ ≤ ENNReal.ofReal (max Cs 0 + max Cq 0) + ENNReal.ofReal (max Cs 0 + max Cq 0) := by
+          rw [hneg]
+          exact add_le_add hhalf hhalf
+      _ = ENNReal.ofReal (2 * (max Cs 0 + max Cq 0)) := by
+          rw [← ENNReal.ofReal_add hB0 hB0]
+          congr 1
+          ring
+  have hint : Integrable f :=
+    ⟨hfc.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal (ae_of_all _ hf0)).2
+      (htotal.trans_lt ENNReal.ofReal_lt_top)⟩
+  refine ⟨hint, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hf0) hfc.aestronglyMeasurable]
+  exact ENNReal.toReal_le_of_le_ofReal (by positivity) htotal
+
+/-- **`CorrectionInHardyStatement`** (§5.2, tex lines 774–775), from the literature inputs of
+§§2–6 and the Schwarz reflection principle (`inHardyTwo_correctionF`). The hypotheses
+`RealSimpleZeros` (a consequence of the inputs), `IsVerticalBoundaryValue`, `Continuous g`,
+`EnvelopeBound` and `BoundedImaginaryPartInput` of the statement are not used: the BMO step of
+the source is replaced by the phase map of §6 (see the module docstring). -/
+theorem correctionInHardy {p : ℝ} (hp : 0 < p) (hI : MainAssemblyAux.LiteratureInputs p)
+    (hS : SchwarzReflectionInput) : CorrectionInHardyStatement p :=
+  fun _ _ _ _ hφ hU _ hL _ _ _ _ ↦ inHardyTwo_correctionF hp hI hS hU hφ hL
+
+end PWExtremals
+end
+end Part70
+
+/- PWExtremals.Proofs.KeyInequalityGeometry
+   SHA256 5e843f69f55e043d14b14ca8544b69509160d55881d9ca4a04b75df63fad1a9e -/
+section Part71
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# Geometry of the reflection argument of Lemma 5.3 (§5.3)
+
+The elementary geometry behind the proof of Lemma 5.3 (`KeyInequalityStatement`, tex lines
+836–921): the centre line `v = χ_n = -π/2 - πpn` of the pocket `S_n^+`, the reflection `R_n`
+in it, the reflection domain `Ω_n = Δ_p ∩ R_n Δ_p ∩ {v < χ_n}`, and the chart
+`ζ ↦ -log ζ - iπpn` that maps the line `Im ζ = 1` onto the boundary arc of `S_n^+`.
+
+## Main results
+
+* `KeyInequalityAux.reflectChi_mem_pocketPlus_iff`: `R_n S_m^+ = S_{2n-m}^+` for `m ∈ ℤ`.
+* `KeyInequalityAux.reflectChi_notMem_pocketPlus`: if `w ∈ Δ_p` and `Im w < χ_n`, then `R_n w`
+  lies in no pocket `S_m^+`, `m ≥ 0`. For `2n - m < 0` (possible when `p(n + 1) < 1/2`) the
+  set `S_{2n-m}^+` is not a pocket of `Δ_p`, but its part below `-π/2` lies in `S_0^+`
+  (`mem_pocketPlus_zero_of_neg`).
+* `KeyInequalityAux.frontier_reflectionDomain_cases`: the three kinds of frontier points of
+  `Ω_n`, with no exceptional points.
+* `KeyInequalityAux.eventually_mem_imageDomain`: near an arc point of `S_n^+`, the complement
+  of `S_n^+` lies in `Δ_p`.
+* `KeyInequalityAux.arcChart_notMem_pocketPlus`: in the chart, the complement of `S_n^+` is
+  the half-plane `Im ζ < 1`.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology
+
+namespace KeyInequalityAux
+
+/-! ### The reflection `R_n` -/
+
+/-- The centre line `v = χ_n = -π/2 - πpn` of the pocket `S_n^+` (tex line 846). -/
+def chi (p : ℝ) (n : ℕ) : ℝ := -(Real.pi / 2) - Real.pi * p * n
+
+/-- `χ_n ≤ -π/2` for `p ≥ 0`. -/
+theorem chi_le {p : ℝ} (hp : 0 ≤ p) (n : ℕ) : chi p n ≤ -(Real.pi / 2) := by
+  have : 0 ≤ Real.pi * p * n := by positivity
+  unfold chi
+  linarith
+
+/-- `χ_n < 0` for `p ≥ 0`. -/
+theorem chi_neg {p : ℝ} (hp : 0 ≤ p) (n : ℕ) : chi p n < 0 :=
+  (chi_le hp n).trans_lt (by linarith [Real.pi_pos])
+
+/-- The reflection `R_n` in the horizontal line `v = χ_n` (tex line 846). -/
+def reflectChi (p : ℝ) (n : ℕ) (w : ℂ) : ℂ :=
+  (starRingEnd ℂ) w + ((2 * chi p n : ℝ) : ℂ) * I
+
+/-- Real part of `R_n w`. -/
+@[simp] theorem reflectChi_re (p : ℝ) (n : ℕ) (w : ℂ) : (reflectChi p n w).re = w.re := by
+  simp [reflectChi]
+
+/-- Imaginary part of `R_n w`. -/
+@[simp] theorem reflectChi_im (p : ℝ) (n : ℕ) (w : ℂ) :
+    (reflectChi p n w).im = 2 * chi p n - w.im := by
+  simp [reflectChi]
+  ring
+
+/-- `R_n` is an involution. -/
+@[simp] theorem reflectChi_reflectChi (p : ℝ) (n : ℕ) (w : ℂ) :
+    reflectChi p n (reflectChi p n w) = w := by
+  apply Complex.ext <;> simp
+
+/-- `R_n` is continuous. -/
+theorem continuous_reflectChi (p : ℝ) (n : ℕ) : Continuous (reflectChi p n) := by
+  unfold reflectChi
+  fun_prop
+
+/-- `R_n` is an isometry. -/
+theorem norm_reflectChi_sub (p : ℝ) (n : ℕ) (z w : ℂ) :
+    ‖reflectChi p n z - reflectChi p n w‖ = ‖z - w‖ := by
+  have : reflectChi p n z - reflectChi p n w = (starRingEnd ℂ) (z - w) := by
+    simp [reflectChi]
+  rw [this, Complex.norm_conj]
+
+/-- `R_n` fixes the points of the line `v = χ_n`. -/
+theorem reflectChi_eq_self {p : ℝ} {n : ℕ} {w : ℂ} (h : w.im = chi p n) :
+    reflectChi p n w = w := by
+  apply Complex.ext
+  · simp
+  · rw [reflectChi_im, h]
+    ring
+
+/-- `R_n S_m^+ = S_{2n-m}^+` for every `m ∈ ℤ`. -/
+theorem reflectChi_mem_pocketPlus_iff {p : ℝ} {n : ℕ} {m : ℤ} {w : ℂ} :
+    reflectChi p n w ∈ pocketPlus p m ↔ w ∈ pocketPlus p (2 * n - m) := by
+  simp only [pocketPlus, mem_ofPred_eq, reflectChi_im, reflectChi_re, chi, Int.cast_sub,
+    Int.cast_mul, Int.cast_ofNat, Int.cast_natCast]
+  have key : Real.sin (2 * (-(Real.pi / 2) - Real.pi * p * n) - w.im + Real.pi * (1 + p * m)) =
+      Real.sin (w.im + Real.pi * (1 + p * (2 * n - m))) := by
+    rw [← Real.sin_pi_sub]
+    congr 1
+    ring
+  rw [key]
+  constructor
+  · rintro ⟨h1, h2, h3⟩
+    exact ⟨by linarith, by linarith, h3⟩
+  · rintro ⟨h1, h2, h3⟩
+    exact ⟨by linarith, by linarith, h3⟩
+
+/-- `S_n^+` is invariant under `R_n`. -/
+theorem reflectChi_mem_pocketPlus_self_iff {p : ℝ} {n : ℕ} {w : ℂ} :
+    reflectChi p n w ∈ pocketPlus p n ↔ w ∈ pocketPlus p n := by
+  rw [reflectChi_mem_pocketPlus_iff, show 2 * (n : ℤ) - n = n by ring]
+
+/-- For `k < 0` the part of `S_k^+` below the line `v = -π/2` lies in `S_0^+`: there
+`0 < v + π(1 + pk) < v + π < π/2` and the sine is increasing. -/
+theorem mem_pocketPlus_zero_of_neg {p : ℝ} (hp : 0 < p) {k : ℤ} (hk : k < 0) {w : ℂ}
+    (hw : w ∈ pocketPlus p k) (him : w.im < -(Real.pi / 2)) : w ∈ pocketPlus p 0 := by
+  rw [mem_pocketPlus_iff_exp] at hw ⊢
+  obtain ⟨h1, h2, h3⟩ := hw
+  have hk' : (k : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hk
+  have hπ := Real.pi_pos
+  have hb : 0 < -(Real.pi * p * k) := by nlinarith [mul_pos hπ hp]
+  simp only [Int.cast_zero, mul_zero, add_zero, mul_one, neg_zero]
+  refine ⟨by linarith, by linarith, h3.trans ?_⟩
+  refine Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) (by linarith)
+
+/-- If `w ∈ Δ_p` lies below the line `v = χ_n`, then `R_n w` lies in no pocket `S_m^+`,
+`m ≥ 0`: otherwise `w ∈ S_{2n-m}^+`, which is a pocket of `Δ_p` if `2n - m ≥ 0` and whose part
+below `χ_n ≤ -π/2` lies in `S_0^+` if `2n - m < 0`. -/
+theorem reflectChi_notMem_pocketPlus {p : ℝ} (hp : 0 < p) {n : ℕ} {w : ℂ}
+    (hw : w ∈ imageDomain p) (him : w.im < chi p n) (m : ℕ) :
+    reflectChi p n w ∉ pocketPlus p m := by
+  intro h
+  rw [reflectChi_mem_pocketPlus_iff] at h
+  rcases lt_or_ge (2 * (n : ℤ) - m) 0 with hk | hk
+  · have h0 := mem_pocketPlus_zero_of_neg hp hk h (him.trans_le (chi_le hp.le n))
+    exact ((mem_imageDomain.1 hw) 0).1 (by simpa using h0)
+  · obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le hk
+    rw [hj] at h
+    exact ((mem_imageDomain.1 hw) j).1 h
+
+/-- If `w ∈ Δ_p` lies below the line `v = χ_n` and `R_n w ∉ Δ_p`, then `R_n w` lies in an upper
+pocket `S_m^-`, so `Im R_n w > π`. -/
+theorem pi_lt_im_reflectChi {p : ℝ} (hp : 0 < p) {n : ℕ} {w : ℂ} (hw : w ∈ imageDomain p)
+    (him : w.im < chi p n) (hR : reflectChi p n w ∉ imageDomain p) :
+    Real.pi < (reflectChi p n w).im := by
+  rw [mem_imageDomain] at hR
+  push Not at hR
+  obtain ⟨m, hm⟩ := hR
+  have h := hm (reflectChi_notMem_pocketPlus hp hw him m)
+  have h1 := h.1
+  have : 0 ≤ Real.pi * (p * ((m : ℤ) : ℝ)) := by positivity
+  linarith
+
+/-! ### The reflection domain `Ω_n` -/
+
+/-- The reflection domain `Ω_n = Δ_p ∩ R_n Δ_p ∩ {v < χ_n}` (tex line 848). -/
+def reflectionDomain (p : ℝ) (n : ℕ) : Set ℂ :=
+  {w | w ∈ imageDomain p ∧ reflectChi p n w ∈ imageDomain p ∧ w.im < chi p n}
+
+/-- `Ω_n` is open. -/
+theorem isOpen_reflectionDomain {p : ℝ} (hp : 0 < p) (n : ℕ) :
+    IsOpen (reflectionDomain p n) :=
+  (isOpen_imageDomain hp).inter
+    (((isOpen_imageDomain hp).preimage (continuous_reflectChi p n)).inter
+      (isOpen_lt continuous_im continuous_const))
+
+/-- The complement of `Ω_n` contains the open half-plane `v > χ_n`. -/
+theorem interior_compl_reflectionDomain_nonempty (p : ℝ) (n : ℕ) :
+    (interior (reflectionDomain p n)ᶜ).Nonempty := by
+  refine ⟨((chi p n + 1 : ℝ) : ℂ) * I, mem_interior.2 ⟨{w : ℂ | chi p n < w.im}, ?_, ?_, ?_⟩⟩
+  · intro w (hw : chi p n < w.im) hΩ
+    exact lt_asymm hw hΩ.2.2
+  · exact isOpen_lt continuous_const continuous_im
+  · simp
+
+/-- The frontier points of `Ω_n` are of three kinds: frontier points of `Δ_p` below the real
+axis; points of `Δ_p` whose reflection is a frontier point of `Δ_p` on an upper pocket; and
+points of `Δ_p` on the line `v = χ_n`. This corrects the boundary analysis of tex lines
+917–918. -/
+theorem frontier_reflectionDomain_cases {p : ℝ} (hp : 0 < p) {n : ℕ} {w : ℂ}
+    (hw : w ∈ frontier (reflectionDomain p n)) :
+    (w ∈ frontier (imageDomain p) ∧ w.im < 0) ∨
+      (w ∈ imageDomain p ∧ reflectChi p n w ∈ frontier (imageDomain p) ∧
+        Real.pi < (reflectChi p n w).im) ∨
+      (w ∈ imageDomain p ∧ reflectChi p n w = w) := by
+  rw [(isOpen_reflectionDomain hp n).frontier_eq] at hw
+  obtain ⟨hcl, hnot⟩ := hw
+  have h1 : w ∈ closure (imageDomain p) :=
+    closure_mono (show reflectionDomain p n ⊆ imageDomain p from fun z hz ↦ hz.1) hcl
+  have h2 : reflectChi p n w ∈ closure (imageDomain p) :=
+    map_mem_closure (continuous_reflectChi p n) hcl fun z hz ↦ hz.2.1
+  have h3 : w.im ≤ chi p n := by
+    have : w ∈ closure {z : ℂ | z.im ≤ chi p n} :=
+      closure_mono (show reflectionDomain p n ⊆ {z : ℂ | z.im ≤ chi p n} from
+        fun z hz ↦ hz.2.2.le) hcl
+    rwa [(isClosed_le continuous_im continuous_const).closure_eq] at this
+  have hfr := (isOpen_imageDomain hp).frontier_eq
+  by_cases hwD : w ∈ imageDomain p
+  · by_cases hRD : reflectChi p n w ∈ imageDomain p
+    · exact Or.inr (Or.inr ⟨hwD, reflectChi_eq_self
+        (le_antisymm h3 (not_lt.1 fun h ↦ hnot ⟨hwD, hRD, h⟩))⟩)
+    · have hlt : w.im < chi p n := by
+        refine lt_of_le_of_ne h3 fun h ↦ hRD ?_
+        rwa [reflectChi_eq_self h]
+      refine Or.inr (Or.inl ⟨hwD, ?_, pi_lt_im_reflectChi hp hwD hlt hRD⟩)
+      rw [hfr]
+      exact ⟨h2, hRD⟩
+  · refine Or.inl ⟨?_, h3.trans_lt (chi_neg hp.le n)⟩
+    rw [hfr]
+    exact ⟨h1, hwD⟩
+
+/-! ### Arc points -/
+
+/-- `R_n` maps the arc point of `S_n^+` with parameter `θ` to the one with parameter
+`π - θ`. -/
+theorem reflectChi_arcPoint (p : ℝ) (n : ℕ) (θ : ℝ) :
+    reflectChi p n (arcPoint p n θ) = arcPoint p n (Real.pi - θ) := by
+  apply Complex.ext
+  · simp [Real.sin_pi_sub]
+  · simp only [reflectChi_im, arcPoint_im, chi, Int.cast_natCast]
+    ring
+
+/-- The arc point of `S_n^+` with parameter `θ > π/2` lies below the line `v = χ_n`. -/
+theorem arcPoint_im_lt_chi {p : ℝ} {n : ℕ} {θ : ℝ} (hθ : Real.pi / 2 < θ) :
+    (arcPoint p n θ).im < chi p n := by
+  simp only [arcPoint_im, chi, Int.cast_natCast]
+  linarith
+
+/-- Near a point of the boundary arc of `S_n^+` on `∂Δ_p`, the complement of `S_n^+` lies in
+`Δ_p`: such a point is `arcPoint p n θ' + ε` with `θ' ∈ arcRange p n` and `ε > 0`. -/
+theorem eventually_mem_imageDomain {p : ℝ} (hp : 0 < p) {n : ℕ} {θ : ℝ}
+    (hθ : θ ∈ arcRange p n) :
+    ∀ᶠ w in 𝓝 (arcPoint p n θ), w ∉ pocketPlus p n → w ∈ imageDomain p := by
+  have hopen : IsOpen {w : ℂ | -(Real.pi * p * n) - w.im ∈ arcRange p n} :=
+    isOpen_Ioo.preimage (by fun_prop)
+  have hmem : arcPoint p n θ ∈ {w : ℂ | -(Real.pi * p * n) - w.im ∈ arcRange p n} := by
+    simp only [mem_ofPred_eq, arcPoint_im, Int.cast_natCast]
+    convert hθ using 1
+    ring
+  filter_upwards [hopen.mem_nhds hmem] with w hw hnot
+  set θ' := -(Real.pi * p * n) - w.im with hθ'
+  obtain ⟨h0, hπ'⟩ := arcRange_subset p n hw
+  have hlt : Real.log (Real.sin θ') < w.re := by
+    by_contra hle
+    push Not at hle
+    refine hnot ⟨?_, ?_, ?_⟩
+    · simp only [Int.cast_natCast]
+      linarith
+    · simp only [Int.cast_natCast]
+      linarith
+    · have e : w.im + Real.pi * (1 + p * ((n : ℤ) : ℝ)) = Real.pi - θ' := by
+        simp only [Int.cast_natCast, hθ']
+        ring
+      rwa [e, Real.sin_pi_sub]
+  have e : w = arcPoint p n θ' + ((w.re - Real.log (Real.sin θ') : ℝ) : ℂ) := by
+    apply Complex.ext
+    · simp
+    · simp [hθ']
+  rw [e]
+  exact arcPoint_add_mem_imageDomain hp hw (by linarith)
+
+/-! ### The chart straightening the boundary arc -/
+
+/-- The chart `ζ ↦ -log ζ - iπpn`, the inverse of `w ↦ exp(-(w + iπpn))`. It maps the upper
+half-plane onto the strip of `S_n^+`, the line `Im ζ = 1` onto the boundary arc of `S_n^+`
+and `Im ζ ≥ 1` onto `S_n^+`. -/
+def arcChart (p : ℝ) (n : ℕ) (ζ : ℂ) : ℂ :=
+  -Complex.log ζ - ((Real.pi * p * n : ℝ) : ℂ) * I
+
+/-- Real part of the chart. -/
+theorem arcChart_re (p : ℝ) (n : ℕ) (ζ : ℂ) : (arcChart p n ζ).re = -Real.log ‖ζ‖ := by
+  simp [arcChart, Complex.log_re]
+
+/-- Imaginary part of the chart. -/
+theorem arcChart_im (p : ℝ) (n : ℕ) (ζ : ℂ) :
+    (arcChart p n ζ).im = -arg ζ - Real.pi * p * n := by
+  simp [arcChart, Complex.log_im]
+
+/-- The chart has derivative `-1/ζ` on the slit plane. -/
+theorem hasDerivAt_arcChart (p : ℝ) (n : ℕ) {ζ : ℂ} (hζ : ζ ∈ slitPlane) :
+    HasDerivAt (arcChart p n) (-ζ⁻¹) ζ :=
+  ((Complex.hasDerivAt_log hζ).neg).sub_const _
+
+/-- In the chart, the points with `0 < Im ζ < 1` lie outside `S_n^+`. -/
+theorem arcChart_notMem_pocketPlus (p : ℝ) (n : ℕ) {ζ : ℂ} (h0 : 0 < ζ.im) (h1 : ζ.im < 1) :
+    arcChart p n ζ ∉ pocketPlus p n := by
+  intro h
+  rw [mem_pocketPlus_iff_exp] at h
+  obtain ⟨-, -, h3⟩ := h
+  have hζ : ζ ≠ 0 := fun h ↦ by simp [h] at h0
+  have hn : 0 < ‖ζ‖ := norm_pos_iff.2 hζ
+  have e : (arcChart p n ζ).im + Real.pi * (1 + p * ((n : ℤ) : ℝ)) = Real.pi - arg ζ := by
+    rw [arcChart_im, Int.cast_natCast]
+    ring
+  rw [e, Real.sin_pi_sub, Complex.sin_arg, arcChart_re, Real.exp_neg, Real.exp_log hn,
+    inv_eq_one_div, div_le_div_iff_of_pos_right hn] at h3
+  linarith
+
+/-- The point of the line `Im ζ = 1` over the arc point with parameter `θ`:
+`exp(-log sin θ + iθ) = cot θ + i`. -/
+def arcChartBase (θ : ℝ) : ℂ :=
+  Complex.exp (((-Real.log (Real.sin θ) : ℝ) : ℂ) + (θ : ℂ) * I)
+
+/-- The base point lies on the line `Im ζ = 1`. -/
+theorem arcChartBase_im {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) : (arcChartBase θ).im = 1 := by
+  have hs := Real.sin_pos_of_pos_of_lt_pi h0 hπ
+  simp only [arcChartBase, Complex.exp_im, add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im,
+    I_im, mul_one, sub_self, add_zero, add_im, mul_im, zero_add]
+  rw [Real.exp_neg, Real.exp_log hs, inv_mul_cancel₀ hs.ne']
+
+/-- The chart maps the base point to the arc point. -/
+theorem arcChart_arcChartBase (p : ℝ) (n : ℕ) {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
+    arcChart p n (arcChartBase θ) = arcPoint p n θ := by
+  have hlog : Complex.log (arcChartBase θ) =
+      ((-Real.log (Real.sin θ) : ℝ) : ℂ) + (θ : ℂ) * I := by
+    refine Complex.log_exp ?_ ?_
+    · simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
+        zero_add]
+      linarith
+    · simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
+        zero_add]
+      exact hπ.le
+  rw [arcChart, hlog]
+  apply Complex.ext
+  · simp
+  · simp
+    ring
+
+/-- The inverse of the base point: `1/(cot θ + i) = sin θ · e^{-iθ}`. -/
+theorem inv_arcChartBase {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
+    (arcChartBase θ)⁻¹ = (Real.sin θ : ℂ) * Complex.exp (-((θ : ℂ) * I)) := by
+  have hs := Real.sin_pos_of_pos_of_lt_pi h0 hπ
+  rw [arcChartBase, ← Complex.exp_neg, neg_add, Complex.exp_add, ← Complex.ofReal_neg, neg_neg,
+    ← Complex.ofReal_exp, Real.exp_log hs]
+
+end KeyInequalityAux
+
+end PWExtremals
+end
+end Part71
+
+/- PWExtremals.Proofs.KeyInequalityAux
+   SHA256 e8b560ad96dde7f7feaa4f6acdfa50fa2e92dedcab2f85e8fc71c2b21219dace -/
+section Part72
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# The harmonic function `J` of Lemma 5.3 (§5.3)
+
+Analytic part of the proof of Lemma 5.3 (`KeyInequalityStatement`, tex lines 836–921), up to
+the positivity of `J = Q ∘ R_n - Q` on `Ω_n`, where `Q = π⁻¹ arg Ψ_p⁻¹`.
+
+* `invMap p W = Ψ_p⁻¹` on `Δ_p`; `tendsto_comp_invMap` turns the sequence forms of
+  `ArgBoundaryValues` and `HasBoundaryCorrespondence` into limits along `𝓝[Δ_p] w`.
+* `reflDiff p n A B w = π⁻¹ (-conj (log A(R_n w)) - log B(w))` is holomorphic in `w`, and
+  `reflJ p n W = Im (reflDiff p n Ψ_p⁻¹ Ψ_p⁻¹) = Q ∘ R_n - Q`. The same expression with local
+  holomorphic extensions `A`, `B` of `Ψ_p⁻¹` across the boundary arc is used for Hopf's lemma.
+* `reflJ_nonneg`: `J ≥ 0` on `Ω_n`, from `ExtendedMinimumPrincipleInput` with an empty
+  exceptional set (`liminf_reflJ`, by the three cases of `frontier_reflectionDomain_cases`).
+* `reflJ_pos`: `J > 0` on all of `Ω_n`. If `J` vanished at a point, `reflDiff` would be a real
+  constant `c` near it (open mapping theorem), so `R_n Ψ_p(z) = Ψ_p(e^{-πc}/conj z)` on an open
+  subset of `ℍ`, hence on `ℍ` (identity theorem). Then `Δ_p` would be invariant under `R_n`
+  with `Q ∘ R_n = Q`, against the boundary values `1` and `0` of `Q` at a point of an upper
+  pocket and at its reflection (`false_of_reflect_symmetry`). No connectedness of `Ω_n` is
+  needed.
+* `exists_local_inverse`: `Ψ_p⁻¹` extends holomorphically across the open boundary arcs, with
+  value `x` and derivative `G_p(x + i0)/𝓜_p` at the arc point over `x`.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology
+
+namespace KeyInequalityAux
+
+open PhaseQuadrantAux
+
+/-! ### The inverse map -/
+
+/-- The inverse `Ψ_p⁻¹ : Δ_p → ℍ` of the conformal map `Ψ_p` (junk outside `Δ_p`). -/
+def invMap (p : ℝ) (W : ℂ → ℂ) : ℂ → ℂ :=
+  Function.invFunOn (shiftedMap p W) upperHalfPlane
+
+variable {p : ℝ} {φ W : ℂ → ℂ}
+
+/-- `Ψ_p⁻¹` maps `Δ_p` into `ℍ`. -/
+theorem invMap_mem (hconf : ConformalImage p W) {w : ℂ} (hw : w ∈ imageDomain p) :
+    invMap p W w ∈ upperHalfPlane :=
+  Function.invFunOn_mem (exists_preimage hconf hw)
+
+/-- `Ψ_p (Ψ_p⁻¹ w) = w` on `Δ_p`. -/
+theorem shiftedMap_invMap (hconf : ConformalImage p W) {w : ℂ} (hw : w ∈ imageDomain p) :
+    shiftedMap p W (invMap p W w) = w :=
+  Function.invFunOn_eq (exists_preimage hconf hw)
+
+/-- `Ψ_p` maps `ℍ` into `Δ_p`. -/
+theorem shiftedMap_mem (hconf : ConformalImage p W) {z : ℂ} (hz : z ∈ upperHalfPlane) :
+    shiftedMap p W z ∈ imageDomain p := by
+  rw [← hconf.2]
+  exact mem_image_of_mem _ hz
+
+/-- `Ψ_p⁻¹ (Ψ_p z) = z` on `ℍ`. -/
+theorem invMap_shiftedMap (hconf : ConformalImage p W) {z : ℂ} (hz : z ∈ upperHalfPlane) :
+    invMap p W (shiftedMap p W z) = z :=
+  hconf.1.leftInvOn_invFunOn hz
+
+/-- Points of `ℍ` lie in the slit plane. -/
+theorem mem_slitPlane_of_mem_upperHalfPlane {z : ℂ} (hz : z ∈ upperHalfPlane) :
+    z ∈ slitPlane :=
+  Complex.mem_slitPlane_iff.2 (Or.inr (ne_of_gt hz))
+
+/-- `0 < arg z < π` on `ℍ`. -/
+theorem arg_mem_Ioo {z : ℂ} (hz : z ∈ upperHalfPlane) : 0 < arg z ∧ arg z < Real.pi := by
+  have him : 0 < z.im := hz
+  refine ⟨lt_of_le_of_ne (Complex.arg_nonneg_iff.2 him.le) fun h ↦ ?_,
+    Complex.arg_lt_pi_iff.2 (Or.inr him.ne')⟩
+  exact him.ne' (Complex.arg_eq_zero_iff.1 h.symm).2
+
+/-- From sequences to filters: a limit of `f(z_k)` along every sequence `z_k ∈ ℍ` with
+`Ψ_p(z_k) → w` gives the limit of `f ∘ Ψ_p⁻¹` at `w` within `Δ_p`. -/
+theorem tendsto_comp_invMap {α : Type*} [TopologicalSpace α] (hconf : ConformalImage p W)
+    {f : ℂ → α} {w : ℂ} {a : α}
+    (h : ∀ z : ℕ → ℂ, (∀ k, z k ∈ upperHalfPlane) →
+      Tendsto (fun k ↦ shiftedMap p W (z k)) atTop (𝓝 w) →
+        Tendsto (fun k ↦ f (z k)) atTop (𝓝 a)) :
+    Tendsto (fun v ↦ f (invMap p W v)) (𝓝[imageDomain p] w) (𝓝 a) := by
+  refine tendsto_of_seq_tendsto fun u hu ↦ ?_
+  obtain ⟨hlim, hmem⟩ := tendsto_nhdsWithin_iff.1 hu
+  classical
+  set z : ℕ → ℂ := fun k ↦ if u k ∈ imageDomain p then invMap p W (u k) else I with hz
+  have hzH : ∀ k, z k ∈ upperHalfPlane := by
+    intro k
+    simp only [hz]
+    split_ifs with hk
+    · exact invMap_mem hconf hk
+    · change 0 < I.im
+      simp
+  have hΨz : Tendsto (fun k ↦ shiftedMap p W (z k)) atTop (𝓝 w) := by
+    refine hlim.congr' ?_
+    filter_upwards [hmem] with k hk
+    simp only [hz, hk, ↓reduceIte]
+    exact (shiftedMap_invMap hconf hk).symm
+  refine (h z hzH hΨz).congr' ?_
+  filter_upwards [hmem] with k hk
+  simp only [hz, hk, ↓reduceIte, Function.comp_apply]
+
+/-- `arg Ψ_p⁻¹ → 0` at the frontier points of `Δ_p` below the real axis (`Q = 0` there). -/
+theorem tendsto_arg_invMap_zero (hconf : ConformalImage p W) (hArg : ArgBoundaryValues p W)
+    {w : ℂ} (hw : w ∈ frontier (imageDomain p)) (him : w.im < 0) :
+    Tendsto (fun v ↦ arg (invMap p W v)) (𝓝[imageDomain p] w) (𝓝 0) :=
+  tendsto_comp_invMap hconf fun z hz hlim ↦ (hArg w hw z hz hlim).1 him
+
+/-- `arg Ψ_p⁻¹ → π` at the frontier points of `Δ_p` above the line `v = π` (`Q = 1` there). -/
+theorem tendsto_arg_invMap_pi (hconf : ConformalImage p W) (hArg : ArgBoundaryValues p W)
+    {w : ℂ} (hw : w ∈ frontier (imageDomain p)) (him : Real.pi < w.im) :
+    Tendsto (fun v ↦ arg (invMap p W v)) (𝓝[imageDomain p] w) (𝓝 Real.pi) :=
+  tendsto_comp_invMap hconf fun z hz hlim ↦ (hArg w hw z hz hlim).2 him
+
+/-- Boundary correspondence in filter form: if `Ψ_p(x + iy) → w` as `y → 0⁺`, then
+`Ψ_p⁻¹(v) → x` as `v → w` in `Δ_p`. -/
+theorem tendsto_invMap_of_vertical (hconf : ConformalImage p W)
+    (hBC : HasBoundaryCorrespondence (shiftedMap p W)) {x : ℝ} {w : ℂ}
+    (hv : Tendsto (fun y : ℝ ↦ shiftedMap p W (x + y * I)) (𝓝[>] 0) (𝓝 w)) :
+    Tendsto (invMap p W) (𝓝[imageDomain p] w) (𝓝 (x : ℂ)) :=
+  tendsto_comp_invMap (f := id) hconf fun z hz hlim ↦ hBC x w hv z hz hlim
+
+/-! ### The reflected difference of logarithms -/
+
+/-- `π⁻¹ (-conj (log A(R_n w)) - log B(w))`, holomorphic in `w` when `A` and `B` are. For
+`A = B = Ψ_p⁻¹` its imaginary part is `J = Q ∘ R_n - Q` with `Q = π⁻¹ arg Ψ_p⁻¹`. -/
+def reflDiff (p : ℝ) (n : ℕ) (A B : ℂ → ℂ) (w : ℂ) : ℂ :=
+  (Real.pi : ℂ)⁻¹ *
+    (-(starRingEnd ℂ) (Complex.log (A (reflectChi p n w))) - Complex.log (B w))
+
+/-- The imaginary part of `reflDiff` is `π⁻¹ (arg A(R_n w) - arg B(w))`. -/
+theorem reflDiff_im (p : ℝ) (n : ℕ) (A B : ℂ → ℂ) (w : ℂ) :
+    (reflDiff p n A B w).im = (arg (A (reflectChi p n w)) - arg (B w)) / Real.pi := by
+  rw [reflDiff, ← Complex.ofReal_inv, Complex.im_ofReal_mul]
+  simp only [sub_im, neg_im, conj_im, Complex.log_im, neg_neg]
+  ring
+
+/-- The derivative of `reflDiff`. -/
+theorem hasDerivAt_reflDiff {n : ℕ} {A B : ℂ → ℂ} {a b w : ℂ}
+    (hA : HasDerivAt A a (reflectChi p n w)) (hAs : A (reflectChi p n w) ∈ slitPlane)
+    (hB : HasDerivAt B b w) (hBs : B w ∈ slitPlane) :
+    HasDerivAt (reflDiff p n A B)
+      ((Real.pi : ℂ)⁻¹ * (-(starRingEnd ℂ) (a / A (reflectChi p n w)) - b / B w)) w := by
+  set c : ℂ := ((2 * chi p n : ℝ) : ℂ) * I
+  have h1 : HasDerivAt (fun u : ℂ ↦ Complex.log (A (u + c))) (a / A (reflectChi p n w))
+      ((starRingEnd ℂ) w) :=
+    (HasDerivAt.comp_add_const ((starRingEnd ℂ) w) c hA).clog hAs
+  have h2 := h1.conj_conj
+  rw [Complex.conj_conj] at h2
+  exact ((h2.neg).sub (hB.clog hBs)).const_mul _
+
+/-- The harmonic function `J = Q ∘ R_n - Q` of §5.3, with `Q = π⁻¹ arg Ψ_p⁻¹` (tex line
+850; the source's `Q = π⁻¹ Im Ψ_p⁻¹` is corrected). -/
+def reflJ (p : ℝ) (n : ℕ) (W : ℂ → ℂ) (w : ℂ) : ℝ :=
+  (reflDiff p n (invMap p W) (invMap p W) w).im
+
+/-- `reflDiff` for `Ψ_p⁻¹` is differentiable at the points `w ∈ Δ_p` with `R_n w ∈ Δ_p`. -/
+theorem differentiableAt_reflDiff_invMap (hp : 0 < p) (hφ : IsExtremal p φ)
+    (hW : IsNormalizedPrimitive p φ W) (hconf : ConformalImage p W) (n : ℕ) {w : ℂ}
+    (hw : w ∈ imageDomain p) (hRw : reflectChi p n w ∈ imageDomain p) :
+    DifferentiableAt ℂ (reflDiff p n (invMap p W) (invMap p W)) w :=
+  (hasDerivAt_reflDiff (hasDerivAt_invFunOn hp hφ hW hconf hRw)
+    (mem_slitPlane_of_mem_upperHalfPlane (invMap_mem hconf hRw))
+    (hasDerivAt_invFunOn hp hφ hW hconf hw)
+    (mem_slitPlane_of_mem_upperHalfPlane (invMap_mem hconf hw))).differentiableAt
+
+/-- `reflDiff` for `Ψ_p⁻¹` is holomorphic on `Ω_n`. -/
+theorem differentiableOn_reflDiff_invMap (hp : 0 < p) (hφ : IsExtremal p φ)
+    (hW : IsNormalizedPrimitive p φ W) (hconf : ConformalImage p W) (n : ℕ) :
+    DifferentiableOn ℂ (reflDiff p n (invMap p W) (invMap p W)) (reflectionDomain p n) :=
+  fun _ hw ↦ (differentiableAt_reflDiff_invMap hp hφ hW hconf n hw.1 hw.2.1).differentiableWithinAt
+
+/-- `J` is harmonic on `Ω_n`. -/
+theorem harmonicOnNhd_reflJ (hp : 0 < p) (hφ : IsExtremal p φ)
+    (hW : IsNormalizedPrimitive p φ W) (hconf : ConformalImage p W) (n : ℕ) :
+    InnerProductSpace.HarmonicOnNhd (reflJ p n W) (reflectionDomain p n) := fun _ hw ↦
+  ((differentiableOn_reflDiff_invMap hp hφ hW hconf n).analyticAt
+    ((isOpen_reflectionDomain hp n).mem_nhds hw)).harmonicAt_im
+
+/-- `|J| ≤ 1` on `Ω_n`, since `0 < Q < 1` on `Δ_p`. -/
+theorem abs_reflJ_le_one (hconf : ConformalImage p W) (n : ℕ) {w : ℂ}
+    (hw : w ∈ reflectionDomain p n) : |reflJ p n W w| ≤ 1 := by
+  obtain ⟨h1, h2⟩ := arg_mem_Ioo (invMap_mem hconf hw.1)
+  obtain ⟨h3, h4⟩ := arg_mem_Ioo (invMap_mem hconf hw.2.1)
+  have hπ := Real.pi_pos
+  rw [reflJ, reflDiff_im, abs_le]
+  constructor
+  · rw [le_div_iff₀ hπ]
+    linarith
+  · rw [div_le_iff₀ hπ]
+    linarith
+
+/-- The boundary behaviour of `J` on `∂Ω_n`: `liminf J ≥ 0` at every frontier point, with no
+exceptional points (corrected form of tex lines 917–918). -/
+theorem liminf_reflJ (hp : 0 < p) (hφ : IsExtremal p φ) (hW : IsNormalizedPrimitive p φ W)
+    (hconf : ConformalImage p W) (hArg : ArgBoundaryValues p W) (n : ℕ) {w : ℂ}
+    (hw : w ∈ frontier (reflectionDomain p n)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ z ∈ reflectionDomain p n, ‖z - w‖ < δ → -ε ≤ reflJ p n W z := by
+  have hπ := Real.pi_pos
+  have hπε : 0 < Real.pi * ε := mul_pos hπ hε
+  rcases frontier_reflectionDomain_cases hp hw with ⟨hfr, him⟩ | ⟨-, hfr, him⟩ | ⟨hwD, hfix⟩
+  · -- `w ∈ ∂Δ_p` below the real axis: `Q → 0` at `w`
+    obtain ⟨δ, hδ, h⟩ := Metric.tendsto_nhdsWithin_nhds.1
+      (tendsto_arg_invMap_zero hconf hArg hfr him) (Real.pi * ε) hπε
+    refine ⟨δ, hδ, fun z hz hzw ↦ ?_⟩
+    have h1 := h hz.1 (by rwa [dist_eq_norm])
+    rw [Real.dist_eq, sub_zero] at h1
+    have h2 := (arg_mem_Ioo (invMap_mem hconf hz.2.1)).1
+    rw [reflJ, reflDiff_im, le_div_iff₀ hπ]
+    linarith [(abs_lt.1 h1).2]
+  · -- `R_n w ∈ ∂Δ_p` on an upper pocket: `Q ∘ R_n → 1` at `w`
+    obtain ⟨δ, hδ, h⟩ := Metric.tendsto_nhdsWithin_nhds.1
+      (tendsto_arg_invMap_pi hconf hArg hfr him) (Real.pi * ε) hπε
+    refine ⟨δ, hδ, fun z hz hzw ↦ ?_⟩
+    have h1 := h hz.2.1 (by rwa [dist_eq_norm, norm_reflectChi_sub])
+    rw [Real.dist_eq] at h1
+    have h2 := (arg_mem_Ioo (invMap_mem hconf hz.1)).2
+    rw [reflJ, reflDiff_im, le_div_iff₀ hπ]
+    linarith [(abs_lt.1 h1).1]
+  · -- `w ∈ Δ_p` on the line `v = χ_n`: `J` is continuous at `w` and `J(w) = 0`
+    have hRD : reflectChi p n w ∈ imageDomain p := by rwa [hfix]
+    have hc : ContinuousAt (reflJ p n W) w :=
+      Complex.continuous_im.continuousAt.comp
+        (differentiableAt_reflDiff_invMap hp hφ hW hconf n hwD hRD).continuousAt
+    have h0 : reflJ p n W w = 0 := by
+      rw [reflJ, reflDiff_im, hfix, sub_self, zero_div]
+    obtain ⟨δ, hδ, h⟩ := Metric.continuousAt_iff.1 hc ε hε
+    refine ⟨δ, hδ, fun z _ hzw ↦ ?_⟩
+    have h1 := h (by rwa [dist_eq_norm])
+    rw [Real.dist_eq, h0, sub_zero] at h1
+    exact (abs_lt.1 h1).1.le
+
+/-- `J ≥ 0` on `Ω_n`, by the extended minimum principle for bounded harmonic functions. -/
+theorem reflJ_nonneg (hp : 0 < p) (hφ : IsExtremal p φ) (hW : IsNormalizedPrimitive p φ W)
+    (hconf : ConformalImage p W) (hArg : ArgBoundaryValues p W)
+    (hEMP : ExtendedMinimumPrincipleInput) (n : ℕ) :
+    ∀ z ∈ reflectionDomain p n, 0 ≤ reflJ p n W z :=
+  hEMP (reflJ p n W) (reflectionDomain p n) ∅ (isOpen_reflectionDomain hp n)
+    (interior_compl_reflectionDomain_nonempty p n) (harmonicOnNhd_reflJ hp hφ hW hconf n)
+    ⟨1, fun _ hw ↦ abs_reflJ_le_one hconf n hw⟩
+    fun _ hw _ _ hε ↦ liminf_reflJ hp hφ hW hconf hArg n hw hε
+
+/-! ### Strict positivity of `J` -/
+
+/-- The inversion `z ↦ ρ / conj z` is the positive multiple `(ρ/|z|²) z` of `z`. -/
+theorem div_conj_eq {ρ : ℝ} (z : ℂ) :
+    (ρ : ℂ) / (starRingEnd ℂ) z = ((ρ * (Complex.normSq z)⁻¹ : ℝ) : ℂ) * z := by
+  rw [div_eq_mul_inv, Complex.inv_def, Complex.conj_conj, Complex.normSq_conj]
+  push_cast
+  ring
+
+/-- The inversion `z ↦ ρ / conj z` preserves `ℍ`. -/
+theorem div_conj_mem {ρ : ℝ} (hρ : 0 < ρ) {z : ℂ} (hz : z ∈ upperHalfPlane) :
+    (ρ : ℂ) / (starRingEnd ℂ) z ∈ upperHalfPlane := by
+  have him : 0 < z.im := hz
+  have hz0 : z ≠ 0 := fun h ↦ by simp [h] at him
+  have hN : 0 < Complex.normSq z := Complex.normSq_pos.2 hz0
+  change 0 < ((ρ : ℂ) / (starRingEnd ℂ) z).im
+  rw [div_conj_eq, Complex.im_ofReal_mul]
+  positivity
+
+/-- The inversion `z ↦ ρ / conj z` preserves the argument. -/
+theorem arg_div_conj {ρ : ℝ} (hρ : 0 < ρ) {z : ℂ} (hz : z ≠ 0) :
+    arg ((ρ : ℂ) / (starRingEnd ℂ) z) = arg z := by
+  have hN : 0 < Complex.normSq z := Complex.normSq_pos.2 hz
+  rw [div_conj_eq]
+  exact Complex.arg_real_mul z (by positivity)
+
+/-- If `reflDiff p n A B w` is a real number `r`, then `A(R_n w) = e^{-πr} / conj B(w)`. -/
+theorem eq_div_conj_of_reflDiff_eq {n : ℕ} {A B : ℂ → ℂ} {w : ℂ} {r : ℝ}
+    (hA : A (reflectChi p n w) ≠ 0) (hB : B w ≠ 0) (h : reflDiff p n A B w = (r : ℂ)) :
+    A (reflectChi p n w) = (Real.exp (-(Real.pi * r)) : ℂ) / (starRingEnd ℂ) (B w) := by
+  set la := Complex.log (A (reflectChi p n w)) with hla
+  set lb := Complex.log (B w) with hlb
+  have hπ : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  have h1 : (starRingEnd ℂ) la = -lb - Real.pi * r := by
+    rw [reflDiff, ← hla, ← hlb] at h
+    have h' := congrArg (fun t ↦ (Real.pi : ℂ) * t) h
+    simp only [mul_inv_cancel_left₀ hπ] at h'
+    linear_combination -h'
+  have h2 : la = -(starRingEnd ℂ) lb - Real.pi * r := by
+    have := congrArg (starRingEnd ℂ) h1
+    simpa using this
+  have h3 : A (reflectChi p n w) = Complex.exp la := (Complex.exp_log hA).symm
+  have h4 : (starRingEnd ℂ) (B w) = Complex.exp ((starRingEnd ℂ) lb) := by
+    rw [Complex.exp_conj, hlb, Complex.exp_log hB]
+  rw [h3, h2, h4, Complex.ofReal_exp, ← Complex.exp_sub]
+  congr 1
+  push_cast
+  ring
+
+/-- `Δ_p` is not symmetric under `R_n` in the sense `R_n Ψ_p(z) = Ψ_p(ρ / conj z)`: otherwise
+`Q ∘ R_n = Q` on `Δ_p`, while `Q → 1` at the tip `3πi/2` of `S_0^-` and `Q → 0` at its
+reflection, a frontier point of `Δ_p` below the real axis. -/
+theorem false_of_reflect_symmetry (hp : 0 < p) (hconf : ConformalImage p W)
+    (hArg : ArgBoundaryValues p W) {n : ℕ} {ρ : ℝ} (hρ : 0 < ρ)
+    (hsym : ∀ z ∈ upperHalfPlane,
+      reflectChi p n (shiftedMap p W z) = shiftedMap p W ((ρ : ℂ) / (starRingEnd ℂ) z)) :
+    False := by
+  have hπ := Real.pi_pos
+  set w₁ : ℂ := reflectHalf (arcPoint p (0 : ℕ) (Real.pi / 2)) with hw₁
+  have hfr : w₁ ∈ frontier (imageDomain p) := by
+    refine reflectHalf_arcPoint_mem_frontier hp ?_
+    have : 0 < min 1 p := lt_min one_pos hp
+    simp only [arcRange, ↓reduceIte, mem_Ioo]
+    exact ⟨by positivity, by nlinarith⟩
+  have him : Real.pi < w₁.im := by
+    simp only [hw₁, reflectHalf_im, arcPoint_im]
+    simp only [Nat.cast_zero, Int.cast_zero, mul_zero]
+    linarith
+  have hopen := (isOpen_imageDomain hp).frontier_eq
+  have hw₁not : w₁ ∉ imageDomain p := by
+    rw [hopen] at hfr
+    exact hfr.2
+  -- `R_n` maps `Δ_p` into itself and preserves `arg Ψ_p⁻¹`
+  have hmaps : ∀ w ∈ imageDomain p, reflectChi p n w ∈ imageDomain p ∧
+      arg (invMap p W (reflectChi p n w)) = arg (invMap p W w) := by
+    intro w hw
+    have hz := invMap_mem hconf hw
+    have hz0 : invMap p W w ≠ 0 := fun h ↦ by
+      have : 0 < (invMap p W w).im := hz
+      simp [h] at this
+    have e : reflectChi p n w = shiftedMap p W ((ρ : ℂ) / (starRingEnd ℂ) (invMap p W w)) := by
+      rw [← hsym _ hz, shiftedMap_invMap hconf hw]
+    rw [e]
+    exact ⟨shiftedMap_mem hconf (div_conj_mem hρ hz),
+      by rw [invMap_shiftedMap hconf (div_conj_mem hρ hz), arg_div_conj hρ hz0]⟩
+  have hRcl : reflectChi p n w₁ ∈ closure (imageDomain p) :=
+    map_mem_closure (continuous_reflectChi p n) (frontier_subset_closure hfr)
+      fun w hw ↦ (hmaps w hw).1
+  have hRnot : reflectChi p n w₁ ∉ imageDomain p := fun h ↦ by
+    have := (hmaps _ h).1
+    rw [reflectChi_reflectChi] at this
+    exact hw₁not this
+  have hRfr : reflectChi p n w₁ ∈ frontier (imageDomain p) := by
+    rw [hopen]
+    exact ⟨hRcl, hRnot⟩
+  have hRim : (reflectChi p n w₁).im < 0 := by
+    rw [reflectChi_im]
+    linarith [chi_neg hp.le n]
+  have T1 := tendsto_arg_invMap_pi hconf hArg hfr him
+  have T0 := tendsto_arg_invMap_zero hconf hArg hRfr hRim
+  have hRt : Tendsto (reflectChi p n) (𝓝[imageDomain p] w₁)
+      (𝓝[imageDomain p] (reflectChi p n w₁)) :=
+    tendsto_nhdsWithin_iff.2 ⟨((continuous_reflectChi p n).tendsto w₁).mono_left
+      nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun w hw ↦ (hmaps w hw).1⟩
+  have T0' : Tendsto (fun v ↦ arg (invMap p W v)) (𝓝[imageDomain p] w₁) (𝓝 0) :=
+    (T0.comp hRt).congr' (eventually_nhdsWithin_of_forall fun w hw ↦ (hmaps w hw).2)
+  have : (𝓝[imageDomain p] w₁).NeBot :=
+    mem_closure_iff_nhdsWithin_neBot.1 (frontier_subset_closure hfr)
+  exact Real.pi_ne_zero (tendsto_nhds_unique T1 T0')
+
+/-- `J > 0` on `Ω_n` (tex line 920, without any connectedness of `Ω_n`): a zero of `J ≥ 0`
+makes `reflDiff` constant near it, by the open mapping theorem, and then the identity
+theorem on `ℍ` gives the symmetry excluded by `false_of_reflect_symmetry`. -/
+theorem reflJ_pos (hp : 0 < p) (hφ : IsExtremal p φ) (hW : IsNormalizedPrimitive p φ W)
+    (hconf : ConformalImage p W) (hArg : ArgBoundaryValues p W) (n : ℕ)
+    (hnn : ∀ z ∈ reflectionDomain p n, 0 ≤ reflJ p n W z) :
+    ∀ z ∈ reflectionDomain p n, 0 < reflJ p n W z := by
+  intro z₀ hz₀
+  refine lt_of_le_of_ne (hnn z₀ hz₀) fun h0 ↦ ?_
+  set Ψ := shiftedMap p W
+  set F := reflDiff p n (invMap p W) (invMap p W)
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 (isOpen_reflectionDomain hp n) z₀ hz₀
+  have hFan : AnalyticOnNhd ℂ F (Metric.ball z₀ ε) :=
+    ((differentiableOn_reflDiff_invMap hp hφ hW hconf n).mono hball).analyticOnNhd
+      Metric.isOpen_ball
+  have hz₀b : z₀ ∈ Metric.ball z₀ ε := Metric.mem_ball_self hε
+  rcases hFan.is_constant_or_isOpen (convex_ball z₀ ε).isPreconnected with ⟨c, hc⟩ | hopen
+  · -- `F` is constant on the ball, with a real value
+    have hcim : c.im = 0 := by
+      rw [← hc z₀ hz₀b]
+      exact h0.symm
+    have hcr : c = (c.re : ℂ) := Complex.ext (by simp) (by simp [hcim])
+    set ρ : ℝ := Real.exp (-(Real.pi * c.re))
+    have hρ0 : 0 < ρ := Real.exp_pos _
+    set c' : ℂ := ((2 * chi p n : ℝ) : ℂ) * I with hc'
+    -- the symmetry on the open set `Ψ⁻¹(ball)`
+    have hloc : ∀ z ∈ upperHalfPlane, Ψ z ∈ Metric.ball z₀ ε →
+        reflectChi p n (Ψ z) = Ψ ((ρ : ℂ) / (starRingEnd ℂ) z) := by
+      intro z hz hzb
+      have hΩ := hball hzb
+      have hinv : invMap p W (Ψ z) = z := invMap_shiftedMap hconf hz
+      have hA := invMap_mem hconf hΩ.2.1
+      have hA0 : invMap p W (reflectChi p n (Ψ z)) ≠ 0 := fun h ↦ by
+        have : 0 < (invMap p W (reflectChi p n (Ψ z))).im := hA
+        simp [h] at this
+      have hz0 : z ≠ 0 := fun h ↦ by
+        have : 0 < z.im := hz
+        simp [h] at this
+      have hFz : F (Ψ z) = (c.re : ℂ) := by rw [hc _ hzb, ← hcr]
+      have := eq_div_conj_of_reflDiff_eq (p := p) (n := n) hA0 (by rwa [hinv]) hFz
+      rw [hinv] at this
+      rw [← this]
+      exact (shiftedMap_invMap hconf hΩ.2.1).symm
+    -- the identity theorem on `ℍ`
+    set f : ℂ → ℂ := fun u ↦ Ψ ((ρ : ℂ) / u) with hf
+    have hAd : DifferentiableOn ℂ (⇑(starRingEnd ℂ) ∘ f ∘ ⇑(starRingEnd ℂ)) upperHalfPlane := by
+      intro z hz
+      have hz0 : (starRingEnd ℂ) z ≠ 0 := fun h ↦ by
+        have : 0 < z.im := hz
+        rw [map_eq_zero] at h
+        simp [h] at this
+      have h1 : DifferentiableAt ℂ f ((starRingEnd ℂ) z) :=
+        (hasDerivAt_shiftedMap hW (div_conj_mem hρ0 hz)).differentiableAt.comp _
+          ((differentiableAt_const _).div differentiableAt_id hz0)
+      have h2 := h1.conj_conj
+      rw [Complex.conj_conj] at h2
+      exact h2.differentiableWithinAt
+    have hBd : DifferentiableOn ℂ (fun z ↦ Ψ z - c') upperHalfPlane :=
+      hW.differentiableOn_shiftedMap.sub_const c'
+    set z₁ := invMap p W z₀
+    have hz₁H : z₁ ∈ upperHalfPlane := invMap_mem hconf hz₀.1
+    have hΨz₁ : Ψ z₁ = z₀ := shiftedMap_invMap hconf hz₀.1
+    have hnhds : ∀ᶠ z in 𝓝 z₁, z ∈ upperHalfPlane ∧ Ψ z ∈ Metric.ball z₀ ε := by
+      refine Filter.Eventually.and (isOpen_upperHalfPlane.eventually_mem hz₁H) ?_
+      refine (hasDerivAt_shiftedMap hW hz₁H).continuousAt.preimage_mem_nhds ?_
+      rw [show shiftedMap p W z₁ = z₀ from hΨz₁]
+      exact Metric.ball_mem_nhds z₀ hε
+    have hconjc : (starRingEnd ℂ) c' = -c' := by
+      rw [hc', map_mul, Complex.conj_ofReal, Complex.conj_I]
+      ring
+    have heq : (⇑(starRingEnd ℂ) ∘ f ∘ ⇑(starRingEnd ℂ)) =ᶠ[𝓝 z₁] fun z ↦ Ψ z - c' := by
+      filter_upwards [hnhds] with z hz
+      have := hloc z hz.1 hz.2
+      simp only [Function.comp_apply, hf]
+      rw [← this, reflectChi, ← hc', map_add, Complex.conj_conj, hconjc]
+      ring
+    have hEq := (hAd.analyticOnNhd isOpen_upperHalfPlane).eqOn_of_preconnected_of_eventuallyEq
+      (hBd.analyticOnNhd isOpen_upperHalfPlane) isPreconnected_upperHalfPlane hz₁H heq
+    refine false_of_reflect_symmetry (n := n) hp hconf hArg hρ0 fun z hz ↦ ?_
+    have h1 := hEq hz
+    simp only [Function.comp_apply, hf] at h1
+    have h2 := congrArg (starRingEnd ℂ) h1
+    rw [Complex.conj_conj, map_sub, hconjc] at h2
+    change reflectChi p n (Ψ z) = Ψ ((ρ : ℂ) / (starRingEnd ℂ) z)
+    rw [h2, reflectChi, ← hc']
+    ring
+  · -- `F` is open: a value with negative imaginary part contradicts `J ≥ 0`
+    have hO := hopen (Metric.ball z₀ ε) subset_rfl Metric.isOpen_ball
+    obtain ⟨δ, hδ, hsub⟩ := Metric.isOpen_iff.1 hO (F z₀) ⟨z₀, hz₀b, rfl⟩
+    have hmem : F z₀ - ((δ / 2 : ℝ) : ℂ) * I ∈ Metric.ball (F z₀) δ := by
+      rw [Metric.mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_mul, norm_I,
+        mul_one, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+      linarith
+    obtain ⟨z₂, hz₂, hFz₂⟩ := hsub hmem
+    have h1 := hnn z₂ (hball hz₂)
+    have h2 : reflJ p n W z₂ = reflJ p n W z₀ - δ / 2 := by
+      change (F z₂).im = (F z₀).im - δ / 2
+      rw [hFz₂]
+      simp
+    rw [h2, ← h0] at h1
+    linarith
+
+/-! ### Holomorphic extension of `Ψ_p⁻¹` across the boundary arcs -/
+
+/-- `Ψ_p⁻¹` extends holomorphically across the open arc of `∂S_n^+` over `(τ_n, τ_{n+1})`
+(used implicitly at tex lines 836–841 and 920): at the arc point `w₀` over `x` there is a
+function `E`, analytic at `w₀`, with `E(w₀) = x`, `E'(w₀) = G_p(x + i0)/𝓜_p`, and
+`E = Ψ_p⁻¹` on `Δ_p` near `w₀`. The continuation `H` of `G_p` across `x`
+(`AnalyticContinuationAcross`) has `H(x) = G_p(x + i0) ≠ 0`; a primitive of `𝓜_p/H` on a disc
+(Morera) continues `Ψ_p` across `x` with nonzero derivative; `E` is its local inverse. That
+`E` inverts `Ψ_p` on the side of `Δ_p` follows from the boundary correspondence
+(`Ψ_p⁻¹(w) → x` as `w → w₀` in `Δ_p`), with no topological argument on the sides of the
+arc. -/
+theorem exists_local_inverse {τ : ℕ → ℝ} {g : ℝ → ℂ} (hp : 0 < p) (hφ : IsExtremal p φ)
+    (hZ : ZeroEnumeration φ τ) (hW : IsNormalizedPrimitive p φ W) (hconf : ConformalImage p W)
+    (hvert : IsVerticalBoundaryValue (cauchyG p φ) g) (hD : BoundaryArgumentData p φ τ g)
+    (hcont : AnalyticContinuationAcross p φ) (hArc : ArcBoundaryValues p W τ g)
+    (hBC : HasBoundaryCorrespondence (shiftedMap p W)) {n : ℕ} (hn : 1 ≤ n) {x : ℝ}
+    (hx : x ∈ Ioo (τ n) (τ (n + 1))) :
+    ∃ E : ℂ → ℂ, AnalyticAt ℂ E (arcPoint p n (arg (g x))) ∧
+      E (arcPoint p n (arg (g x))) = x ∧
+      HasDerivAt E (g x / extremalValue p) (arcPoint p n (arg (g x))) ∧
+      ∀ᶠ w in 𝓝 (arcPoint p n (arg (g x))), w ∈ imageDomain p → invMap p W w = E w := by
+  set M := extremalValue p
+  have hM : 0 < M := hφ.extremalValue_pos hp
+  have hMc : (M : ℂ) ≠ 0 := by exact_mod_cast hM.ne'
+  set Ψ := shiftedMap p W
+  set w₀ := arcPoint p n (arg (g x)) with hw₀
+  obtain ⟨hx0, hφx⟩ := hZ.pos_ne_zero_of_mem_Ioo hx
+  obtain ⟨r, hr, H, hHd, hHG⟩ := hcont x hx0.ne' hφx
+  -- the continuation of `G_p` takes the boundary value at `x`
+  have hHc : ContinuousAt H x :=
+    (hHd.differentiableAt (Metric.ball_mem_nhds _ hr)).continuousAt
+  have hHx : H x = g x := by
+    have h1 : Tendsto (fun y : ℝ ↦ H ((x : ℂ) + y * I)) (𝓝[>] 0) (𝓝 (H x)) :=
+      (hHc.tendsto.mono_left nhdsWithin_le_nhds).comp (tendsto_add_ofReal_mul_I_nhdsWithin x)
+    have h2 : Tendsto (fun y : ℝ ↦ H ((x : ℂ) + y * I)) (𝓝[>] 0) (𝓝 (g x)) := by
+      refine (hvert x).congr' ?_
+      filter_upwards [Ioo_mem_nhdsGT hr] with y hy
+      refine (hHG _ ?_ ?_).symm
+      · rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_mul, norm_I, mul_one,
+          Complex.norm_real, Real.norm_of_nonneg hy.1.le]
+        exact hy.2
+      · simpa using hy.1
+    exact tendsto_nhds_unique h1 h2
+  have hgim : 0 < (g x).im := by
+    rw [hD.im_eq]
+    have : 0 < ‖φ x‖ := norm_pos_iff.2 hφx
+    positivity
+  have hg0 : g x ≠ 0 := fun h ↦ by
+    rw [h] at hgim
+    simp at hgim
+  -- a smaller disc on which the continuation does not vanish
+  obtain ⟨r₁, hr₁, hne⟩ := Metric.eventually_nhds_iff_ball.1 (hHc.eventually_ne (hHx ▸ hg0))
+  set r' := min r r₁
+  have hr' : 0 < r' := lt_min hr hr₁
+  have hsub : Metric.ball (x : ℂ) r' ⊆ Metric.ball (x : ℂ) r :=
+    Metric.ball_subset_ball (min_le_left _ _)
+  have hne' : ∀ z ∈ Metric.ball (x : ℂ) r', H z ≠ 0 := fun z hz ↦
+    hne z (Metric.ball_subset_ball (min_le_right _ _) hz)
+  have hfd : DifferentiableOn ℂ (fun z ↦ (M : ℂ) / H z) (Metric.ball (x : ℂ) r') :=
+    (differentiableOn_const _).div (hHd.mono hsub) hne'
+  obtain ⟨P, hP⟩ := hfd.isExactOn_ball
+  -- on the upper half-disc `Ψ_p` differs from the primitive by a constant
+  set S : Set ℂ := Metric.ball (x : ℂ) r' ∩ upperHalfPlane
+  have hSo : IsOpen S := Metric.isOpen_ball.inter isOpen_upperHalfPlane
+  have hSc : IsPreconnected S :=
+    ((convex_ball _ _).inter convex_upperHalfPlane).isPreconnected
+  have hdS : ∀ z ∈ S, HasDerivAt (fun z ↦ Ψ z - P z) 0 z := by
+    intro z hz
+    have h1 := hasDerivAt_shiftedMap hW hz.2
+    rw [← hHG z (hsub hz.1) hz.2] at h1
+    have h2 := h1.sub (hP z hz.1)
+    rwa [sub_self] at h2
+  set z₁ : ℂ := (x : ℂ) + ((r' / 2 : ℝ) : ℂ) * I
+  have hz₁ : z₁ ∈ S := by
+    refine ⟨?_, ?_⟩
+    · rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_mul, norm_I, mul_one,
+        Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+      linarith
+    · change 0 < z₁.im
+      simp only [z₁, add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero,
+        add_zero, zero_add]
+      positivity
+  set Ψt : ℂ → ℂ := fun z ↦ P z + (Ψ z₁ - P z₁) with hΨt
+  have hΨeq : ∀ z ∈ S, Ψ z = Ψt z := by
+    intro z hz
+    have h := hSo.is_const_of_deriv_eq_zero hSc
+      (fun z hz ↦ (hdS z hz).differentiableAt.differentiableWithinAt)
+      (fun z hz ↦ (hdS z hz).deriv) hz hz₁
+    simp only [hΨt]
+    linear_combination h
+  have hΨtd : ∀ z ∈ Metric.ball (x : ℂ) r', HasDerivAt Ψt ((M : ℂ) / H z) z := fun z hz ↦
+    (hP z hz).add_const _
+  have hxb : (x : ℂ) ∈ Metric.ball (x : ℂ) r' := Metric.mem_ball_self hr'
+  have hlim : Tendsto Ψ (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 w₀) := by
+    have h := hArc n hn x hx
+    have e : w₀ = (Real.log (Real.sin (arg (g x))) : ℂ) +
+        ((-(Real.pi * p * n) - arg (g x) : ℝ) : ℂ) * I := by
+      simp [hw₀, arcPoint]
+    rw [e]
+    exact h
+  have hΨtx : Ψt x = w₀ := by
+    have h1 : Tendsto Ψt (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 (Ψt x)) :=
+      (hΨtd x hxb).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+    have h2 : Tendsto Ψt (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 w₀) := by
+      refine hlim.congr' ?_
+      filter_upwards [inter_mem (nhdsWithin_le_nhds (Metric.ball_mem_nhds _ hr'))
+        self_mem_nhdsWithin] with z hz
+      exact hΨeq z hz
+    have := nhdsWithin_upperHalfPlane_neBot x
+    exact tendsto_nhds_unique h1 h2
+  -- the local inverse of the continuation
+  have hΨta : AnalyticAt ℂ Ψt x :=
+    DifferentiableOn.analyticAt
+      (fun z hz ↦ (hΨtd z hz).differentiableAt.differentiableWithinAt)
+      (Metric.ball_mem_nhds _ hr')
+  have hderiv : deriv Ψt x = (M : ℂ) / g x := by rw [(hΨtd x hxb).deriv, hHx]
+  have hdne : deriv Ψt (x : ℂ) ≠ 0 := by
+    rw [hderiv]
+    exact div_ne_zero hMc hg0
+  have hstrict := hΨta.hasStrictDerivAt
+  set E := hstrict.localInverse Ψt (deriv Ψt x) x hdne
+  have hEa : AnalyticAt ℂ E (Ψt x) := hΨta.analyticAt_localInverse hdne
+  have hleft := hstrict.eventually_left_inverse hdne
+  have hEx : E (Ψt x) = x := hleft.self_of_nhds
+  have hEd : HasDerivAt E (deriv Ψt x)⁻¹ (Ψt x) := (hstrict.to_localInverse hdne).hasDerivAt
+  have hT : Tendsto (invMap p W) (𝓝[imageDomain p] w₀) (𝓝 (x : ℂ)) :=
+    tendsto_invMap_of_vertical hconf hBC (tendsto_vertical_of_tendsto_nhdsWithin hlim)
+  have hev := hT.eventually (hleft.and (Metric.ball_mem_nhds (x : ℂ) hr'))
+  rw [hΨtx] at hEa hEx hEd
+  refine ⟨E, hEa, hEx, ?_, ?_⟩
+  · rw [hderiv, inv_div] at hEd
+    exact hEd
+  · filter_upwards [eventually_nhdsWithin_iff.1 hev] with w hw hwΔ
+    obtain ⟨he, hb⟩ := hw hwΔ
+    have hH := invMap_mem hconf hwΔ
+    have e : Ψt (invMap p W w) = w := by
+      rw [← hΨeq _ ⟨hb, hH⟩]
+      exact shiftedMap_invMap hconf hwΔ
+    rw [e] at he
+    exact he.symm
+
+end KeyInequalityAux
+
+end PWExtremals
+end
+end Part72
+
+/- PWExtremals.Proofs.KeyInequality
+   SHA256 5ea9391cc9395b6e1ce4ca07ba2f8da3ab8c196893b0404f260873d0ce5284c7 -/
+section Part73
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# Lemma 5.3: the key inequality (5.7) (§5.3)
+
+Proof of `KeyInequalityStatement` (Lemma 5.3, inequality (5.7) `eq:keyin`, tex lines 832–921):
+for `τ_n < x < x' < τ_{n+1}` with `arg G_p(x + i0) + arg G_p(x' + i0) = π`,
+`|G_p(x' + i0)|/x' < |G_p(x + i0)|/x`.
+
+With `θ = arg g(x)`, `θ' = arg g(x') = π - θ > π/2`, the boundary points
+`w_+ = Ψ_p(x) = arcPoint p n θ` and `w_- = Ψ_p(x') = arcPoint p n θ'` of `S_n^+` are exchanged
+by the reflection `R_n` in the line `v = χ_n`, and `w_-` lies below that line.
+
+* `J = Q ∘ R_n - Q > 0` on `Ω_n` (`KeyInequalityAux.reflJ_nonneg`, from the extended minimum
+  principle, and `KeyInequalityAux.reflJ_pos`).
+* Near `w_-`, `J` is the imaginary part of the holomorphic function
+  `F = π⁻¹ (-conj (log E_+ ∘ R_n) - log E_-)`, where `E_±` are the holomorphic extensions of
+  `Ψ_p⁻¹` across the arc at `w_±` (`KeyInequalityAux.exists_local_inverse`). `Im F(w_-) = 0`
+  and `F'(w_-) = π⁻¹ e^{iθ'} (|g(x)|/(𝓜_p x) - |g(x')|/(𝓜_p x'))`.
+* The chart `ζ ↦ -log ζ - iπpn` (`KeyInequalityAux.arcChart`) maps a disc tangent from below
+  to the line `Im ζ = 1` at `ζ_0 = cot θ' + i` into `Ω_n`. Hopf's lemma in that disc
+  (`HopfLemmaInput`, the lower Harnack inequality) gives a positive lower bound `κ` for the
+  derivative of `Im F ∘ arcChart` at `ζ_0` in the direction `-i r`, which equals
+  `π⁻¹ r sin θ' (|g(x)|/(𝓜_p x) - |g(x')|/(𝓜_p x'))`.
+
+## Main results
+
+* `keyInequality`: `KeyInequalityStatement p` for every `p`.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology
+
+namespace KeyInequalityAux
+
+variable {p : ℝ} {φ : ℂ → ℂ} {τ : ℕ → ℝ} {g : ℝ → ℂ}
+
+/-! ### The boundary argument on `(τ_n, τ_{n+1})` -/
+
+/-- `Im G_p(x + i0) > 0` between consecutive positive zeros. -/
+theorem im_pos_of_mem_Ioo (hZ : ZeroEnumeration φ τ) (hD : BoundaryArgumentData p φ τ g)
+    {n : ℕ} {x : ℝ} (hx : x ∈ Ioo (τ n) (τ (n + 1))) : 0 < (g x).im := by
+  obtain ⟨hx0, hφx⟩ := hZ.pos_ne_zero_of_mem_Ioo hx
+  rw [hD.im_eq]
+  have : 0 < ‖φ x‖ := norm_pos_iff.2 hφx
+  positivity
+
+/-- `θ = arg G_p(· + i0)` is strictly increasing on `(τ_n, τ_{n+1})`, `n ≥ 1`. -/
+theorem strictMonoOn_arg (hM : 0 < extremalValue p) (hZ : ZeroEnumeration φ τ)
+    (hD : BoundaryArgumentData p φ τ g) {n : ℕ} (hn : 1 ≤ n) :
+    StrictMonoOn (fun t ↦ arg (g t)) (Ioo (τ n) (τ (n + 1))) := by
+  refine strictMonoOn_of_deriv_pos (convex_Ioo _ _)
+    (fun x hx ↦ (hD.hasDerivAt_arg n hn x hx).continuousAt.continuousWithinAt) fun x hx ↦ ?_
+  rw [interior_Ioo] at hx
+  rw [(hD.hasDerivAt_arg n hn x hx).deriv]
+  have him := im_pos_of_mem_Ioo hZ hD hx
+  have hg : 0 < ‖g x‖ := norm_pos_iff.2 fun h ↦ by
+    rw [h] at him
+    simp at him
+  positivity
+
+/-- On `(τ_n, τ_{n+1})`, `n ≥ 1`, the boundary argument stays strictly inside the parameter
+range of the arc of `∂S_n^+` on `∂Δ_p`. -/
+theorem arg_mem_arcRange (hM : 0 < extremalValue p) (hZ : ZeroEnumeration φ τ)
+    (hD : BoundaryArgumentData p φ τ g) {n : ℕ} (hn : 1 ≤ n) {x : ℝ}
+    (hx : x ∈ Ioo (τ n) (τ (n + 1))) : arg (g x) ∈ arcRange p n := by
+  have hmono := strictMonoOn_arg hM hZ hD hn
+  have hn0 : n ≠ 0 := by omega
+  simp only [arcRange, hn0, ↓reduceIte, mem_Ioo]
+  constructor
+  · set t₀ := (τ n + x) / 2
+    have ht₀ : t₀ ∈ Ioo (τ n) (τ (n + 1)) := ⟨by simp only [t₀]; linarith [hx.1],
+      by simp only [t₀]; linarith [hx.1, hx.2]⟩
+    have h1 : Real.pi / 2 * (1 - min 1 p) ≤ arg (g t₀) := by
+      refine le_of_tendsto (hD.tendsto_left n hn) ?_
+      filter_upwards [Ioo_mem_nhdsGT ht₀.1] with t ht
+      exact (hmono ⟨ht.1, ht.2.trans ht₀.2⟩ ht₀ ht.2).le
+    exact h1.trans_lt (hmono ht₀ hx (by simp only [t₀]; linarith [hx.1]))
+  · set t₀ := (x + τ (n + 1)) / 2
+    have ht₀ : t₀ ∈ Ioo (τ n) (τ (n + 1)) := ⟨by simp only [t₀]; linarith [hx.1, hx.2],
+      by simp only [t₀]; linarith [hx.2]⟩
+    have h1 : arg (g t₀) ≤ Real.pi / 2 * (1 + min 1 p) := by
+      refine ge_of_tendsto (hD.tendsto_right n hn) ?_
+      filter_upwards [Ioo_mem_nhdsLT ht₀.2] with t ht
+      exact (hmono ht₀ ⟨ht₀.1.trans ht.1, ht.2⟩ ht.1).le
+    exact (hmono hx ht₀ (by simp only [t₀]; linarith [hx.2])).trans_le h1
+
+/-! ### Auxiliary calculus -/
+
+/-- A function with `h(0) = 0` and `h(t) ≥ κ t` on `(0, 1]` has derivative at least `κ` at
+`0`. -/
+theorem le_deriv_of_linear_lower_bound {h : ℝ → ℝ} {h' κ : ℝ} (hd : HasDerivAt h h' 0)
+    (h0 : h 0 = 0) (hκ : ∀ t ∈ Ioc (0 : ℝ) 1, κ * t ≤ h t) : κ ≤ h' := by
+  have h1 : Tendsto (slope h 0) (𝓝[>] 0) (𝓝 h') :=
+    (hasDerivAt_iff_tendsto_slope.1 hd).mono_left
+      (nhdsWithin_mono _ fun t (ht : 0 < t) ↦ ht.ne')
+  refine ge_of_tendsto h1 ?_
+  filter_upwards [Ioc_mem_nhdsGT one_pos] with t ht
+  rw [slope_def_field, h0, sub_zero, sub_zero, le_div_iff₀ ht.1]
+  exact hκ t ht
+
+/-- The chart is analytic on the slit plane. -/
+theorem analyticAt_arcChart (p : ℝ) (n : ℕ) {ζ : ℂ} (hζ : ζ ∈ slitPlane) :
+    AnalyticAt ℂ (arcChart p n) ζ :=
+  DifferentiableOn.analyticAt (s := slitPlane)
+    (fun _ hz ↦ (hasDerivAt_arcChart p n hz).differentiableAt.differentiableWithinAt)
+    (isOpen_slitPlane.mem_nhds hζ)
+
+/-- The value of the normal derivative in Hopf's lemma: with `θ + θ' = π`,
+`g = |g| e^{iθ}`, `g' = |g'| e^{iθ'}` and `ζ_0⁻¹ = sin θ' e^{-iθ'}`,
+`π⁻¹ (-conj (g/(Mx)) - g'/(Mx')) · (-ζ_0⁻¹) · (-ir) = i π⁻¹ r sin θ' (|g|/(Mx) - |g'|/(Mx'))`. -/
+theorem normal_derivative_eq {gx gx' ζ₀ : ℂ} {M x x' r : ℝ} (hM : M ≠ 0) (hx : x ≠ 0)
+    (hx' : x' ≠ 0) (hsum : arg gx + arg gx' = Real.pi)
+    (hζ : ζ₀⁻¹ = (Real.sin (arg gx') : ℂ) * Complex.exp (-((arg gx' : ℂ) * I))) :
+    (Real.pi : ℂ)⁻¹ * (-(starRingEnd ℂ) (gx / M / x) - gx' / M / x') * (-ζ₀⁻¹) *
+        (-(r : ℂ) * I) =
+      ((Real.pi⁻¹ * r * Real.sin (arg gx') * (‖gx‖ / (M * x) - ‖gx'‖ / (M * x')) : ℝ) : ℂ) *
+        I := by
+  set e : ℂ := Complex.exp ((arg gx' : ℂ) * I) with he
+  have he0 : e ≠ 0 := Complex.exp_ne_zero _
+  have h1 : gx' = (‖gx'‖ : ℂ) * e := (Complex.norm_mul_exp_arg_mul_I gx').symm
+  have h2 : (starRingEnd ℂ) gx = -((‖gx‖ : ℂ) * e) := by
+    have hθ : (arg gx : ℂ) = Real.pi - arg gx' := by
+      rw [← Complex.ofReal_sub]
+      congr 1
+      linarith
+    conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I gx]
+    rw [map_mul, Complex.conj_ofReal, ← Complex.exp_conj, map_mul, Complex.conj_ofReal,
+      Complex.conj_I, hθ, he]
+    have : ((Real.pi : ℂ) - arg gx') * -I = (arg gx' : ℂ) * I + -(Real.pi * I) := by ring
+    rw [this, Complex.exp_add, Complex.exp_neg, Complex.exp_pi_mul_I]
+    ring
+  have hMc : (M : ℂ) ≠ 0 := by exact_mod_cast hM
+  have hxc : (x : ℂ) ≠ 0 := by exact_mod_cast hx
+  have hx'c : (x' : ℂ) ≠ 0 := by exact_mod_cast hx'
+  have hπ : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  rw [hζ, Complex.exp_neg, ← he, map_div₀, map_div₀, Complex.conj_ofReal, Complex.conj_ofReal,
+    h2]
+  nth_rewrite 1 [h1]
+  push_cast
+  field_simp
+
+end KeyInequalityAux
+
+open KeyInequalityAux
+
+/-- **Lemma 5.3** (`KeyInequalityStatement`, inequality (5.7)). The reflection argument of
+§5.3: `J = Q ∘ R_n - Q` is positive on `Ω_n` (extended minimum principle, open mapping and
+identity theorems), and Hopf's lemma at the boundary point `Ψ_p(x')` of the lower half of the
+arc of `∂S_n^+`, in the chart that straightens the arc, compares the normal derivatives of
+`Q` at `Ψ_p(x')` and at its reflection `Ψ_p(x)`. The hypotheses `UniqueExtremal p`,
+`Tendsto τ atTop atTop`, `RealSimpleZeros φ` and `PowerIdentity p φ W` are not used. -/
+theorem keyInequality (p : ℝ) : KeyInequalityStatement p := by
+  intro φ W τ g hp hφ _ hZ _ _ hW _ hconf hvert hD hcont hArc hArg hBC hHopf hEMP n hn x x' hx
+    hxx' hx' hsum
+  set M := extremalValue p
+  have hM : 0 < M := hφ.extremalValue_pos hp
+  have hxI : x ∈ Ioo (τ n) (τ (n + 1)) := ⟨hx, hxx'.trans hx'⟩
+  have hx'I : x' ∈ Ioo (τ n) (τ (n + 1)) := ⟨hx.trans hxx', hx'⟩
+  have hx0 : 0 < x := (hZ.pos_ne_zero_of_mem_Ioo hxI).1
+  have hx'0 : 0 < x' := hx0.trans hxx'
+  set θ := arg (g x) with hθ
+  set θ' := arg (g x') with hθ'
+  have hθθ' : θ < θ' := strictMonoOn_arg hM hZ hD hn hxI hx'I hxx'
+  have hθ'half : Real.pi / 2 < θ' := by linarith
+  have hθR : θ ∈ arcRange p n := arg_mem_arcRange hM hZ hD hn hxI
+  have hθ'R : θ' ∈ arcRange p n := arg_mem_arcRange hM hZ hD hn hx'I
+  obtain ⟨hθ'0, hθ'π⟩ := arcRange_subset p n hθ'R
+  have hθeq : Real.pi - θ' = θ := by linarith
+  -- the holomorphic extensions of `Ψ_p⁻¹` at `w_+` and `w_-`
+  obtain ⟨Ep, hEpa, hEpx, hEpd, hEpe⟩ :=
+    exists_local_inverse hp hφ hZ hW hconf hvert hD hcont hArc hBC hn hxI
+  obtain ⟨Em, hEma, hEmx, hEmd, hEme⟩ :=
+    exists_local_inverse hp hφ hZ hW hconf hvert hD hcont hArc hBC hn hx'I
+  rw [← hθ] at hEpa hEpx hEpd hEpe
+  rw [← hθ'] at hEma hEmx hEmd hEme
+  set wm := arcPoint p n θ'
+  set wp := arcPoint p n θ
+  have hR : reflectChi p n wm = wp := by
+    simp only [wm, wp]
+    rw [reflectChi_arcPoint, hθeq]
+  set Fe := reflDiff p n Ep Em
+  have hRt : Tendsto (reflectChi p n) (𝓝 wm) (𝓝 wp) := by
+    have := (continuous_reflectChi p n).tendsto wm
+    rwa [hR] at this
+  have hxs : (x : ℂ) ∈ slitPlane := Complex.ofReal_mem_slitPlane.2 hx0
+  have hx's : (x' : ℂ) ∈ slitPlane := Complex.ofReal_mem_slitPlane.2 hx'0
+  have hEps : ∀ᶠ w in 𝓝 wp, Ep w ∈ slitPlane :=
+    hEpa.continuousAt.eventually_mem (isOpen_slitPlane.mem_nhds (by rwa [hEpx]))
+  have hEms : ∀ᶠ w in 𝓝 wm, Em w ∈ slitPlane :=
+    hEma.continuousAt.eventually_mem (isOpen_slitPlane.mem_nhds (by rwa [hEmx]))
+  have hEpdiff : ∀ᶠ w in 𝓝 wp, DifferentiableAt ℂ Ep w :=
+    analyticAt_iff_eventually_differentiableAt.1 hEpa
+  have hEmdiff : ∀ᶠ w in 𝓝 wm, DifferentiableAt ℂ Em w :=
+    analyticAt_iff_eventually_differentiableAt.1 hEma
+  -- `F` is analytic near `w_-`
+  have hFd : ∀ᶠ w in 𝓝 wm, DifferentiableAt ℂ Fe w := by
+    filter_upwards [hRt.eventually hEps, hRt.eventually hEpdiff, hEms, hEmdiff]
+      with w h1 h2 h3 h4
+    exact (hasDerivAt_reflDiff h2.hasDerivAt h1 h4.hasDerivAt h3).differentiableAt
+  have hFa : ∀ᶠ w in 𝓝 wm, AnalyticAt ℂ Fe w := by
+    filter_upwards [hFd.eventually_nhds] with w hw
+    exact analyticAt_iff_eventually_differentiableAt.2 hw
+  -- near `w_-` and off `S_n^+`, we are in `Ω_n` and `Im F = J`
+  have hloc : ∀ᶠ w in 𝓝 wm, w ∉ pocketPlus p n →
+      w ∈ reflectionDomain p n ∧ (Fe w).im = reflJ p n W w := by
+    have him : ∀ᶠ w in 𝓝 wm, w.im < chi p n :=
+      (continuous_im.tendsto wm).eventually (gt_mem_nhds (arcPoint_im_lt_chi hθ'half))
+    filter_upwards [eventually_mem_imageDomain hp hθ'R,
+      hRt.eventually (eventually_mem_imageDomain hp hθR), hEme, hRt.eventually hEpe, him]
+      with w h1 h2 h3 h4 h5 hw
+    have hwD := h1 hw
+    have hRD := h2 fun h ↦ hw (reflectChi_mem_pocketPlus_self_iff.1 h)
+    refine ⟨⟨hwD, hRD, h5⟩, ?_⟩
+    rw [reflJ, reflDiff_im, reflDiff_im, h3 hwD, h4 hRD]
+  -- the chart
+  set ζ₀ := arcChartBase θ'
+  have hζ₀im : ζ₀.im = 1 := arcChartBase_im hθ'0 hθ'π
+  have hζ₀s : ζ₀ ∈ slitPlane :=
+    Complex.mem_slitPlane_iff.2 (Or.inr (by rw [hζ₀im]; exact one_ne_zero))
+  have hchart : arcChart p n ζ₀ = wm := arcChart_arcChartBase p n hθ'0 hθ'π
+  have hcd := hasDerivAt_arcChart p n hζ₀s
+  have hct : Tendsto (arcChart p n) (𝓝 ζ₀) (𝓝 wm) := by
+    have := hcd.continuousAt.tendsto
+    rwa [hchart] at this
+  have hev : ∀ᶠ ζ in 𝓝 ζ₀, (AnalyticAt ℂ Fe (arcChart p n ζ) ∧
+      (arcChart p n ζ ∉ pocketPlus p n → arcChart p n ζ ∈ reflectionDomain p n ∧
+        (Fe (arcChart p n ζ)).im = reflJ p n W (arcChart p n ζ))) ∧ 0 < ζ.im := by
+    refine ((hct.eventually hFa).and (hct.eventually hloc)).and ?_
+    exact (continuous_im.tendsto ζ₀).eventually (lt_mem_nhds (by rw [hζ₀im]; exact one_pos))
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
+  -- the disc tangent to the line `Im ζ = 1` at `ζ₀`
+  set r := ε / 3 with hr
+  have hr0 : 0 < r := by positivity
+  set c : ℂ := ζ₀ - (r : ℂ) * I with hc
+  have hnr : ‖(r : ℂ) * I‖ = r := by
+    rw [norm_mul, norm_I, mul_one, Complex.norm_real, Real.norm_of_nonneg hr0.le]
+  have hcl : ∀ ζ ∈ Metric.closedBall c r, ζ ∈ Metric.ball ζ₀ ε := by
+    intro ζ hζ
+    rw [Metric.mem_closedBall] at hζ
+    rw [Metric.mem_ball]
+    have h1 : dist c ζ₀ = r := by
+      rw [dist_eq_norm, hc, sub_sub_cancel_left, norm_neg, hnr]
+    calc dist ζ ζ₀ ≤ dist ζ c + dist c ζ₀ := dist_triangle _ _ _
+      _ ≤ r + r := by linarith
+      _ < ε := by rw [hr]; linarith
+  have hGa : ∀ ζ ∈ Metric.closedBall c r, AnalyticAt ℂ (Fe ∘ arcChart p n) ζ := by
+    intro ζ hζ
+    obtain ⟨⟨h1, -⟩, h3⟩ := hball ζ (hcl ζ hζ)
+    exact h1.comp (analyticAt_arcChart p n (Complex.mem_slitPlane_iff.2 (Or.inr h3.ne')))
+  set Jt : ℂ → ℝ := fun ζ ↦ (Fe (arcChart p n ζ)).im with hJt
+  have hharm : InnerProductSpace.HarmonicOnNhd Jt (Metric.ball c r) := fun ζ hζ ↦
+    (hGa ζ (Metric.ball_subset_closedBall hζ)).harmonicAt_im
+  have hcont' : ContinuousOn Jt (Metric.closedBall c r) := fun ζ hζ ↦
+    (Complex.continuous_im.continuousAt.comp (hGa ζ hζ).continuousAt).continuousWithinAt
+  have hpos : ∀ ζ ∈ Metric.ball c r, 0 < Jt ζ := by
+    intro ζ hζ
+    obtain ⟨⟨-, h2⟩, h3⟩ := hball ζ (hcl ζ (Metric.ball_subset_closedBall hζ))
+    have hlt : ζ.im < 1 := by
+      have h4 : (ζ - c).im ≤ ‖ζ - c‖ := (le_abs_self _).trans (Complex.abs_im_le_norm _)
+      have h5 : ‖ζ - c‖ < r := by rwa [Metric.mem_ball, dist_eq_norm] at hζ
+      have h6 : c.im = 1 - r := by simp [hc, hζ₀im]
+      have h7 : ζ.im = c.im + (ζ - c).im := by simp
+      linarith
+    obtain ⟨hΩ, hJ⟩ := h2 (arcChart_notMem_pocketPlus p n h3 hlt)
+    simp only [hJt]
+    rw [hJ]
+    exact reflJ_pos hp hφ hW hconf hArg n (reflJ_nonneg hp hφ hW hconf hArg hEMP n) _ hΩ
+  have hsph : ζ₀ ∈ Metric.sphere c r := by
+    rw [mem_sphere_iff_norm, hc, sub_sub_cancel, hnr]
+  -- Hopf's lemma in the disc
+  obtain ⟨κ, hκ, hκt⟩ := hHopf Jt c ζ₀ r hr0 hharm hcont' hpos hsph
+  -- the derivative of `F ∘ arcChart` at `ζ₀` along the inward radius
+  have hEp' : HasDerivAt Ep (g x / M) (reflectChi p n wm) := by rwa [hR]
+  have hFder := hasDerivAt_reflDiff (p := p) (n := n) hEp' (by rw [hR, hEpx]; exact hxs) hEmd
+    (by rw [hEmx]; exact hx's)
+  rw [hR, hEpx, hEmx] at hFder
+  set D₁ : ℂ := (Real.pi : ℂ)⁻¹ * (-(starRingEnd ℂ) (g x / M / x) - g x' / M / x') with hD₁
+  have hFder' : HasDerivAt Fe D₁ (arcChart p n ζ₀) := by rwa [hchart]
+  have hcomp : HasDerivAt (Fe ∘ arcChart p n) (D₁ * (-ζ₀⁻¹)) ζ₀ := hFder'.comp ζ₀ hcd
+  have hline : HasDerivAt (fun t : ℂ ↦ ζ₀ + t * (c - ζ₀)) (c - ζ₀) ((0 : ℝ) : ℂ) := by
+    simpa using ((hasDerivAt_id ((0 : ℝ) : ℂ)).mul_const (c - ζ₀)).const_add ζ₀
+  have hcomp' : HasDerivAt (Fe ∘ arcChart p n) (D₁ * (-ζ₀⁻¹))
+      (ζ₀ + ((0 : ℝ) : ℂ) * (c - ζ₀)) := by
+    rwa [Complex.ofReal_zero, zero_mul, add_zero]
+  have hcomp2 : HasDerivAt ((Fe ∘ arcChart p n) ∘ fun t : ℂ ↦ ζ₀ + t * (c - ζ₀))
+      (D₁ * (-ζ₀⁻¹) * (c - ζ₀)) ((0 : ℝ) : ℂ) :=
+    HasDerivAt.comp (h₂ := Fe ∘ arcChart p n) (h := fun t : ℂ ↦ ζ₀ + t * (c - ζ₀))
+      ((0 : ℝ) : ℂ) hcomp' hline
+  have him : HasDerivAt (fun t : ℝ ↦ Jt (ζ₀ + (t : ℂ) * (c - ζ₀)))
+      (D₁ * (-ζ₀⁻¹) * (c - ζ₀)).im (0 : ℝ) :=
+    Complex.imCLM.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hcomp2.comp_ofReal
+  have hJ0 : Jt (ζ₀ + ((0 : ℝ) : ℂ) * (c - ζ₀)) = 0 := by
+    simp only [hJt, Complex.ofReal_zero, zero_mul, add_zero]
+    rw [hchart, reflDiff_im, hR, hEpx, hEmx, Complex.arg_ofReal_of_nonneg hx0.le,
+      Complex.arg_ofReal_of_nonneg hx'0.le, sub_self, zero_div]
+  have hκle := le_deriv_of_linear_lower_bound him hJ0 hκt
+  -- the value of the derivative
+  have hval : D₁ * (-ζ₀⁻¹) * (c - ζ₀) =
+      ((Real.pi⁻¹ * r * Real.sin θ' * (‖g x‖ / (M * x) - ‖g x'‖ / (M * x')) : ℝ) : ℂ) * I := by
+    have hcz : c - ζ₀ = -(r : ℂ) * I := by
+      rw [hc]
+      ring
+    rw [hcz, hD₁]
+    exact normal_derivative_eq hM.ne' hx0.ne' hx'0.ne' hsum (inv_arcChartBase hθ'0 hθ'π)
+  rw [hval, Complex.im_ofReal_mul, Complex.I_im, mul_one] at hκle
+  have hs : 0 < Real.sin θ' := Real.sin_pos_of_pos_of_lt_pi hθ'0 hθ'π
+  have hpos' : 0 < Real.pi⁻¹ * r * Real.sin θ' := by positivity
+  have hdiff : 0 < ‖g x‖ / (M * x) - ‖g x'‖ / (M * x') :=
+    (pos_iff_pos_of_mul_pos (hκ.trans_le hκle)).1 hpos'
+  have e : ∀ a y : ℝ, a / (M * y) = a / y / M := fun a y ↦ by
+    rw [mul_comm, div_mul_eq_div_div]
+  rw [e, e, sub_pos, div_lt_div_iff_of_pos_right hM] at hdiff
+  exact hdiff
+
+end PWExtremals
+end
+end Part73
+
+/- PWExtremals.Proofs.RegularizedIdentity
+   SHA256 55cc5f67be09fa00edf5081b3b16b4d85959e3ec88b49d98405a62f6f743f856 -/
+section Part74
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# The corrected equation (5.5) (§5.2)
+
+Proof of `RegularizedIdentityStatement` (`PWExtremals.Monotonicity`): for `F = G_p L / z²`,
+`L = log φ_p`, in the Hardy space `H²` of `ℍ`, and `g = G_p(· + i0)`,
+`2 ∫_0^∞ n_+(x) Re g(x)/x² · R²/(x² + R²) dx`
+`= ∫ |φ_p|^p log |φ_p| · R²/(x² + R²) dx + Im G_p(iR) log |φ_p(iR)| / R`.
+
+Steps (helpers in the namespace `PWExtremals.RegularizedIdentityAux`):
+
+* `im_verticalBoundaryValue_cauchyG`: `Im g(x) = π x² |φ_p(x)|^p` off the zeros, from the
+  continuation of `G_p` (`cauchyContinuation`). It is not a hypothesis of the statement.
+* `verticalBoundaryValue_neg`: `g(-x) = -conj g(x)`, from (4.2).
+* `im_boundaryValue_logBranch_of_pos`, `im_boundaryValue_logBranch_of_neg`:
+  `Im L(x + i0) = -π n_+(x)` for `x > 0` and `π n_+(-x)` for `x < 0`, off the zeros
+  (from `PowerIdentityAux.im_boundaryValue_logBranch_pos`, `_neg`).
+* `im_boundaryF`: `Im F(x + i0) = π |φ_p(x)|^p log |φ_p(x)| - π n_+(|x|) Re g(|x|)/|x|²`.
+* `aestronglyMeasurable_and_integrable_sq_of_inHardyTwo`: the boundary function of a function of
+  `H²` is square integrable (Fatou's lemma).
+* `im_correctionF_mul_I`: `F(iR) = -G_p(iR) L(iR)/R²` and `Re G_p(iR) = 0` give
+  `Im F(iR) = -Im G_p(iR) log |φ_p(iR)| / R²`.
+* `regularizedIdentity`: the Poisson formula (5.4) at `z = iR` (`HardyPoissonInput`),
+  imaginary parts, and the folding of `ℝ` onto `(0, ∞)` (`integral_comp_abs`).
+
+The hypotheses `Continuous g` and `EnvelopeBound p φ` of the statement are not used.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology
+
+namespace RegularizedIdentityAux
+
+open PowerIdentityAux
+
+/-! ### The boundary values of `G_p` -/
+
+/-- `Im G_p(x + i0) = π x² |φ_p(x)|^p` at the real non-zeros of `φ_p`, for the vertical boundary
+function. -/
+theorem im_verticalBoundaryValue_cauchyG {p : ℝ} (hp : 0 < p) {φ : ℂ → ℂ}
+    (hφ : IsExtremal p φ) {g : ℝ → ℂ} (hg : IsVerticalBoundaryValue (cauchyG p φ) g) {x : ℝ}
+    (hφx : φ x ≠ 0) : (g x).im = Real.pi * x ^ 2 * ‖φ x‖ ^ p := by
+  obtain ⟨r, hr, G₀, hG₀, heq, him⟩ := cauchyContinuation hφ (hφ.im_eq_zero hp) x hφx
+  have h1 : Tendsto (cauchyG p φ) (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 (G₀ x)) :=
+    tendsto_of_eqOn_ball hG₀.continuousOn heq (Metric.mem_ball_self hr)
+  rw [tendsto_nhds_unique (hg x) (tendsto_vertical_of_tendsto_nhdsWithin h1)]
+  exact him x (Metric.mem_ball_self hr)
+
+/-- `G_p(-x + i0) = -conj G_p(x + i0)` when `|φ|` is even on `ℝ`. -/
+theorem verticalBoundaryValue_neg {p : ℝ} {φ : ℂ → ℂ}
+    (hev : ∀ x : ℝ, ‖φ (-(x : ℂ))‖ = ‖φ (x : ℂ)‖) {g : ℝ → ℂ}
+    (hg : IsVerticalBoundaryValue (cauchyG p φ) g) (x : ℝ) :
+    g (-x) = -(starRingEnd ℂ) (g x) := by
+  have h1 : Tendsto (fun y : ℝ ↦ -(starRingEnd ℂ) (cauchyG p φ (x + y * I))) (𝓝[>] 0)
+      (𝓝 (-(starRingEnd ℂ) (g x))) :=
+    ((continuous_conj.tendsto _).comp (hg x)).neg
+  refine tendsto_nhds_unique (hg (-x)) (h1.congr fun y ↦ ?_)
+  rw [← cauchyG_neg_conj hev]
+  congr 1
+  simp only [map_add, map_mul, conj_ofReal, conj_I, ofReal_neg]
+  ring
+
+/-! ### The boundary values of the logarithm branch -/
+
+/-- A positive real number that is not a zero lies strictly between two consecutive terms of the
+zero enumeration. -/
+theorem exists_mem_Ioo {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : ZeroEnumeration φ τ)
+    (htend : Tendsto τ atTop atTop) {x : ℝ} (hx : 0 < x) (hφx : φ x ≠ 0) :
+    ∃ n : ℕ, x ∈ Ioo (τ n) (τ (n + 1)) := by
+  have hex : ∃ m : ℕ, x < τ m := (htend.eventually_gt_atTop x).exists
+  have hm0 : Nat.find hex ≠ 0 := fun h0 ↦ by
+    have h := Nat.find_spec hex
+    rw [h0, hτ.zero_eq] at h
+    exact lt_asymm hx h
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hm0
+  have h1 : τ n ≤ x := not_lt.1 (Nat.find_min hex (by omega))
+  have h2 : x < τ (n + 1) := by
+    have h := Nat.find_spec hex
+    rwa [hn] at h
+  refine ⟨n, lt_of_le_of_ne h1 fun h ↦ ?_, h2⟩
+  rcases Nat.eq_zero_or_pos n with h0 | h0
+  · rw [h0, hτ.zero_eq] at h
+    exact hx.ne h
+  · exact hφx (h ▸ hτ.isZero n h0)
+
+/-- For an even function, a zero enumeration also enumerates the zeros of `z ↦ φ (-z)`. -/
+theorem zeroEnumeration_reflect {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : ZeroEnumeration φ τ)
+    (hev : ∀ z : ℂ, φ (-z) = φ z) : ZeroEnumeration (fun z ↦ φ (-z)) τ :=
+  ⟨hτ.zero_eq, hτ.strictMono, fun n hn ↦ by simpa only [hev] using hτ.isZero n hn,
+    fun t ht h ↦ hτ.surj t ht (by simpa only [hev] using h)⟩
+
+/-- The logarithm branch has vertical boundary values at the real non-zeros of `φ`. -/
+theorem tendsto_vertical_logBranch {φ L : ℂ → ℂ} (hL : IsLogBranch φ L)
+    (hdφ : Differentiable ℂ φ) {x : ℝ} (hφx : φ x ≠ 0) :
+    Tendsto (fun y : ℝ ↦ L (x + y * I)) (𝓝[>] 0) (𝓝 (boundaryValue L x)) :=
+  tendsto_vertical_of_tendsto_nhdsWithin (tendsto_boundaryValue_logBranch hL hdφ hφx)
+
+/-- `Re L(x + i0) = log |φ(x)|` at the real non-zeros of `φ`. -/
+theorem re_boundaryValue_logBranch {φ L : ℂ → ℂ} (hL : IsLogBranch φ L)
+    (hdφ : Differentiable ℂ φ) {x : ℝ} (hφx : φ x ≠ 0) :
+    (boundaryValue L x).re = Real.log ‖φ x‖ := by
+  rw [← exp_boundaryValue_logBranch hL hdφ hφx, Complex.norm_exp, Real.log_exp]
+
+/-- `Im L(x + i0) = -π n_+(x)` for `x > 0` not a zero. -/
+theorem im_boundaryValue_logBranch_of_pos {p : ℝ} {φ L : ℂ → ℂ} {τ : ℕ → ℝ} (hφ : φ ∈ PW p)
+    (hφ0 : φ 0 = 1) (hreal : ∀ x : ℝ, (φ x).im = 0) (hZ : RealSimpleZeros φ)
+    (hτ : ZeroEnumeration φ τ) (htend : Tendsto τ atTop atTop) (hL : IsLogBranch φ L) {x : ℝ}
+    (hx : 0 < x) (hφx : φ x ≠ 0) :
+    (boundaryValue L x).im = -((zeroCount τ x : ℝ) * Real.pi) := by
+  obtain ⟨n, hn⟩ := exists_mem_Ioo hτ htend hx hφx
+  rw [im_boundaryValue_logBranch_pos hφ hφ0 hreal hZ hτ hL n x hn,
+    MonotonicityAux.zeroCount_eq hτ.strictMono hn.1.le hn.2]
+
+/-- `Im L(x + i0) = π n_+(-x)` for `x < 0` not a zero, `φ` even. -/
+theorem im_boundaryValue_logBranch_of_neg {p : ℝ} {φ L : ℂ → ℂ} {τ : ℕ → ℝ} (hφ : φ ∈ PW p)
+    (hφ0 : φ 0 = 1) (hreal : ∀ x : ℝ, (φ x).im = 0) (hZ : RealSimpleZeros φ)
+    (hev : ∀ z : ℂ, φ (-z) = φ z) (hτ : ZeroEnumeration φ τ) (htend : Tendsto τ atTop atTop)
+    (hL : IsLogBranch φ L) {x : ℝ} (hx : x < 0) (hφx : φ x ≠ 0) :
+    (boundaryValue L x).im = (zeroCount τ (-x) : ℝ) * Real.pi := by
+  have hφx' : φ ((-x : ℝ) : ℂ) ≠ 0 := by rwa [ofReal_neg, hev]
+  obtain ⟨n, hn⟩ := exists_mem_Ioo hτ htend (neg_pos.2 hx) hφx'
+  rw [im_boundaryValue_logBranch_neg hφ hφ0 hreal hZ (zeroEnumeration_reflect hτ hev) hL n x
+    ⟨by linarith [hn.2], by linarith [hn.1]⟩,
+    MonotonicityAux.zeroCount_eq hτ.strictMono hn.1.le hn.2]
+
+/-! ### The boundary function of `F = G_p L / z²` -/
+
+/-- The boundary function `F(x + i0) = G_p(x + i0) L(x + i0) / x²` of `F = G_p L / z²`. -/
+def boundaryF (L : ℂ → ℂ) (g : ℝ → ℂ) (x : ℝ) : ℂ := g x * boundaryValue L x / (x : ℂ) ^ 2
+
+/-- `F(x + iy) → F(x + i0)` as `y → 0⁺`, at the real non-zeros `x ≠ 0` of `φ`. -/
+theorem tendsto_correctionF {p : ℝ} {φ L : ℂ → ℂ} {g : ℝ → ℂ} (hL : IsLogBranch φ L)
+    (hdφ : Differentiable ℂ φ) (hg : IsVerticalBoundaryValue (cauchyG p φ) g) {x : ℝ}
+    (hx : x ≠ 0) (hφx : φ x ≠ 0) :
+    Tendsto (fun y : ℝ ↦ correctionF p φ L (x + y * I)) (𝓝[>] 0) (𝓝 (boundaryF L g x)) := by
+  have h1 : Tendsto (fun y : ℝ ↦ ((x : ℂ) + y * I) ^ 2) (𝓝[>] 0) (𝓝 ((x : ℂ) ^ 2)) := by
+    have hc : Continuous fun y : ℝ ↦ ((x : ℂ) + y * I) ^ 2 := by fun_prop
+    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  exact ((hg x).mul (tendsto_vertical_logBranch hL hdφ hφx)).div h1
+    (pow_ne_zero 2 (ofReal_ne_zero.2 hx))
+
+/-- `Im F(x + i0) = π |φ(x)|^p log |φ(x)| - π n_+(|x|) Re g(|x|) / |x|²` off `0` and the zeros:
+for `x > 0`, `L(x + i0) = log |φ(x)| - iπ n_+(x)` and `Im g(x) = π x² |φ(x)|^p`; for `x < 0`,
+`L(x + i0) = log |φ(x)| + iπ n_+(-x)` and `Re g(x) = -Re g(-x)`. -/
+theorem im_boundaryF {p : ℝ} (hp : 0 < p) {φ L : ℂ → ℂ} {τ : ℕ → ℝ} {g : ℝ → ℂ}
+    (hφ : IsExtremal p φ) (hev : ∀ z : ℂ, φ (-z) = φ z) (hZ : RealSimpleZeros φ)
+    (hτ : ZeroEnumeration φ τ) (htend : Tendsto τ atTop atTop) (hL : IsLogBranch φ L)
+    (hg : IsVerticalBoundaryValue (cauchyG p φ) g) {x : ℝ} (hx : x ≠ 0) (hφx : φ x ≠ 0) :
+    (boundaryF L g x).im = Real.pi * (‖φ x‖ ^ p * Real.log ‖φ x‖) -
+      Real.pi * ((zeroCount τ |x| : ℝ) * ((g |x|).re / |x| ^ 2)) := by
+  have hdφ : Differentiable ℂ φ := hφ.1.1.1.1
+  have hreal := hφ.im_eq_zero hp
+  have him : (boundaryF L g x).im =
+      ((g x).re * (boundaryValue L x).im + (g x).im * (boundaryValue L x).re) / x ^ 2 := by
+    unfold boundaryF
+    rw [← ofReal_pow, div_ofReal_im, mul_im]
+  rw [him, im_verticalBoundaryValue_cauchyG hp hφ hg hφx, re_boundaryValue_logBranch hL hdφ hφx]
+  rcases hx.lt_or_gt with hneg | hpos
+  · rw [im_boundaryValue_logBranch_of_neg hφ.1.1 hφ.1.2 hreal hZ hev hτ htend hL hneg hφx,
+      abs_of_neg hneg]
+    have hre : (g x).re = -(g (-x)).re := by
+      have h := verticalBoundaryValue_neg (fun t ↦ by rw [hev]) hg (-x)
+      rw [neg_neg] at h
+      rw [h, neg_re, conj_re]
+    rw [hre, neg_sq]
+    field_simp
+    ring
+  · rw [im_boundaryValue_logBranch_of_pos hφ.1.1 hφ.1.2 hreal hZ hτ htend hL hpos hφx,
+      abs_of_pos hpos]
+    field_simp
+    ring
+
+/-! ### Square integrability of the boundary function (Fatou) -/
+
+/-- The a.e. vertical boundary function of a function of `H²` is a.e. strongly measurable and
+square integrable, by Fatou's lemma along `y = 1/(n + 1)`. -/
+theorem aestronglyMeasurable_and_integrable_sq_of_inHardyTwo {F : ℂ → ℂ} {f : ℝ → ℂ}
+    (hF : InHardyTwo F)
+    (hf : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
+    AEStronglyMeasurable f ∧ Integrable (fun x : ℝ ↦ ‖f x‖ ^ 2) := by
+  obtain ⟨hFd, C, hC⟩ := hF
+  set y : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1)
+  have hy0 : ∀ n, 0 < y n := fun n ↦ by positivity
+  have hylim : Tendsto y atTop (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.2 ⟨tendsto_one_div_add_atTop_nhds_zero_nat,
+      Eventually.of_forall hy0⟩
+  have hcont : ∀ n, Continuous fun x : ℝ ↦ F (x + y n * I) := fun n ↦
+    hFd.continuousOn.comp_continuous (by fun_prop) fun x ↦ by
+      change 0 < ((x : ℂ) + y n * I).im
+      simpa using hy0 n
+  have hlim : ∀ᵐ x : ℝ, Tendsto (fun n ↦ F (x + y n * I)) atTop (𝓝 (f x)) :=
+    hf.mono fun x hx ↦ hx.comp hylim
+  have hmeas : AEStronglyMeasurable f :=
+    aestronglyMeasurable_of_tendsto_ae atTop (fun n ↦ (hcont n).aestronglyMeasurable) hlim
+  refine ⟨hmeas, (hmeas.norm.aemeasurable.pow_const 2).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal (Eventually.of_forall fun x ↦ sq_nonneg _)).2 ?_⟩
+  have h1 : ∀ᵐ x : ℝ, ENNReal.ofReal (‖f x‖ ^ 2) =
+      liminf (fun n ↦ ENNReal.ofReal (‖F (x + y n * I)‖ ^ 2)) atTop := by
+    filter_upwards [hlim] with x hx
+    exact ((ENNReal.continuous_ofReal.tendsto _).comp
+      (((continuous_norm.tendsto _).comp hx).pow 2)).liminf_eq.symm
+  calc ∫⁻ x : ℝ, ENNReal.ofReal (‖f x‖ ^ 2)
+      = ∫⁻ x : ℝ, liminf (fun n ↦ ENNReal.ofReal (‖F (x + y n * I)‖ ^ 2)) atTop :=
+        lintegral_congr_ae h1
+    _ ≤ liminf (fun n ↦ ∫⁻ x : ℝ, ENNReal.ofReal (‖F (x + y n * I)‖ ^ 2)) atTop :=
+        lintegral_liminf_le fun n ↦ ((hcont n).norm.pow 2).measurable.ennreal_ofReal
+    _ ≤ ENNReal.ofReal C := liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦ by
+        rw [← ofReal_integral_eq_lintegral_ofReal (hC _ (hy0 n)).1
+          (Eventually.of_forall fun x ↦ sq_nonneg _)]
+        exact ENNReal.ofReal_le_ofReal (hC _ (hy0 n)).2)
+    _ < ⊤ := ENNReal.ofReal_lt_top
+
+/-- The weight `R²/(x² + R²)` is integrable. -/
+theorem integrable_poissonWeight {R : ℝ} (hR : 0 < R) : Integrable (poissonWeight R) := by
+  refine (integrable_inv_one_add_sq.comp_div hR.ne').congr (Eventually.of_forall fun x ↦ ?_)
+  have h : x ^ 2 + R ^ 2 ≠ 0 := by positivity
+  change (1 + (x / R) ^ 2)⁻¹ = R ^ 2 / (x ^ 2 + R ^ 2)
+  field_simp
+  ring
+
+/-- A square integrable function is integrable against the weight `R²/(x² + R²)`. -/
+theorem integrable_mul_poissonWeight {f : ℝ → ℂ} (hm : AEStronglyMeasurable f)
+    (hsq : Integrable fun x : ℝ ↦ ‖f x‖ ^ 2) {R : ℝ} (hR : 0 < R) :
+    Integrable fun x : ℝ ↦ f x * (poissonWeight R x : ℂ) := by
+  have hw := integrable_poissonWeight hR
+  refine Integrable.mono' ((hsq.add hw).div_const 2) (hm.mul hw.ofReal.aestronglyMeasurable)
+    (Eventually.of_forall fun x ↦ ?_)
+  obtain ⟨h0, h1⟩ := Monotonicity.poissonWeight_mem hR x
+  rw [norm_mul, norm_real, Real.norm_of_nonneg h0]
+  change ‖f x‖ * poissonWeight R x ≤ (‖f x‖ ^ 2 + poissonWeight R x) / 2
+  nlinarith [sq_nonneg (‖f x‖ - poissonWeight R x), mul_nonneg h0 (sub_nonneg.2 h1)]
+
+/-- `|φ|^p log |φ| · R²/(x² + R²)` is integrable when `|φ| ≤ 1` on `ℝ`. -/
+theorem integrable_rpow_mul_log_mul_poissonWeight {p : ℝ} (hp : 0 < p) {φ : ℂ → ℂ}
+    (hc : Continuous φ) (hle : ∀ x : ℝ, ‖φ x‖ ≤ 1) {R : ℝ} (hR : 0 < R) :
+    Integrable fun x : ℝ ↦ ‖φ x‖ ^ p * Real.log ‖φ x‖ * poissonWeight R x := by
+  have hw := integrable_poissonWeight hR
+  have hn : Measurable fun x : ℝ ↦ ‖φ x‖ := (hc.comp continuous_ofReal).norm.measurable
+  refine Integrable.mono' (hw.const_mul (1 / p))
+    (((hn.pow_const p).mul hn.log).aestronglyMeasurable.mul hw.aestronglyMeasurable)
+    (Eventually.of_forall fun x ↦ ?_)
+  obtain ⟨h0, -⟩ := Monotonicity.poissonWeight_mem hR x
+  rw [norm_mul, Real.norm_of_nonneg h0]
+  refine mul_le_mul_of_nonneg_right ?_ h0
+  rcases (norm_nonneg (φ x)).eq_or_lt with h | h
+  · rw [← h, Real.zero_rpow hp.ne', zero_mul, norm_zero]
+    positivity
+  · rw [Real.norm_eq_abs, mul_comm]
+    exact (Real.abs_log_mul_self_rpow_lt _ p h (hle x) hp).le
+
+/-! ### The value at `iR` -/
+
+/-- `|iR - t|² = t² + R²`. -/
+theorem norm_mul_I_sub_sq (R t : ℝ) : ‖(R : ℂ) * I - t‖ ^ 2 = t ^ 2 + R ^ 2 := by
+  have hre : ((R : ℂ) * I - t).re = -t := by simp
+  have him : ((R : ℂ) * I - t).im = R := by simp
+  rw [Complex.sq_norm, normSq_apply, hre, him]
+  ring
+
+/-- `Re G_p(iR) = 0` when `|φ|` is even on `ℝ`. -/
+theorem re_cauchyG_mul_I {p : ℝ} {φ : ℂ → ℂ} (hev : ∀ x : ℝ, ‖φ (-(x : ℂ))‖ = ‖φ (x : ℂ)‖)
+    (R : ℝ) : (cauchyG p φ (R * I)).re = 0 := by
+  have h := cauchyG_neg_conj (p := p) hev (R * I)
+  have hR : -(starRingEnd ℂ) ((R : ℂ) * I) = (R : ℂ) * I := by simp
+  rw [hR] at h
+  have h2 := congrArg Complex.re h
+  rw [neg_re, conj_re] at h2
+  linarith
+
+/-- `Im F(iR) = -Im G_p(iR) log |φ(iR)| / R²`, since `F(iR) = -G_p(iR) L(iR)/R²`,
+`Re G_p(iR) = 0` and `Re L = log |φ|`. -/
+theorem im_correctionF_mul_I {p : ℝ} {φ L : ℂ → ℂ}
+    (hev : ∀ x : ℝ, ‖φ (-(x : ℂ))‖ = ‖φ (x : ℂ)‖) (hL : IsLogBranch φ L) {R : ℝ} (hR : 0 < R) :
+    (correctionF p φ L (R * I)).im =
+      -((cauchyG p φ (R * I)).im * Real.log ‖φ (R * I)‖ / R ^ 2) := by
+  have hre : (L (R * I)).re = Real.log ‖φ (R * I)‖ := by
+    rw [← hL.exp_eq _ (ofReal_mul_I_mem_upperHalfPlane hR), Complex.norm_exp, Real.log_exp]
+  have hz : ((R : ℂ) * I) ^ 2 = ((-(R ^ 2) : ℝ) : ℂ) := by
+    rw [mul_pow, I_sq]
+    push_cast
+    ring
+  unfold correctionF
+  rw [hz, div_ofReal_im, mul_im, re_cauchyG_mul_I hev, hre]
+  ring
+
+end RegularizedIdentityAux
+
+open RegularizedIdentityAux
+
+/-- **The corrected equation (5.5)** (`e:eq:regularized`, §5.2) for the extremal function, given
+`F = G_p log φ_p / z² ∈ H²` and the Poisson formula for `H²` (`HardyPoissonInput`).
+
+The Poisson formula (5.4) at `z = iR` reads `π R F(iR) = ∫ F(t + i0) R²/(t² + R²) dt`; the
+boundary function is square integrable by Fatou, so the integral converges absolutely. Off the
+countable set `{0} ∪ {±τ_n}`, `Im F(t + i0) = π |φ|^p log |φ| - π n_+(|t|) Re g(|t|)/|t|²`
+(`im_boundaryF`); taking imaginary parts and folding `ℝ` onto `(0, ∞)` gives the identity, with
+`-R Im F(iR) = Im G_p(iR) log |φ(iR)| / R` (`im_correctionF_mul_I`).
+
+The relation `Im g(x) = π x² |φ(x)|^p` is derived from the hypotheses
+(`im_verticalBoundaryValue_cauchyG`). The hypotheses `Continuous g` and `EnvelopeBound p φ` are
+not used. -/
+theorem regularizedIdentity (p : ℝ) : RegularizedIdentityStatement p := by
+  intro φ L τ g hp hφ hU hτ htend hZ hL hg _ _ hH hHP R hR
+  have hdφ : Differentiable ℂ φ := hφ.1.1.1.1
+  have hev : ∀ z : ℂ, φ (-z) = φ z := hU.even hφ
+  have hevn : ∀ x : ℝ, ‖φ (-(x : ℂ))‖ = ‖φ (x : ℂ)‖ := fun x ↦ by rw [hev]
+  have hπ := Real.pi_pos
+  -- the exceptional set `{0} ∪ {±τ_n}` is countable
+  have hcount : {x : ℝ | x = 0 ∨ φ x = 0}.Countable := by
+    refine ((countable_singleton (0 : ℝ)).union
+      ((countable_range τ).union (countable_range fun n ↦ -τ n))).mono ?_
+    rintro x (rfl | hx0)
+    · exact Or.inl rfl
+    · rcases lt_trichotomy x 0 with h | h | h
+      · obtain ⟨n, -, hn⟩ := hτ.surj (-x) (neg_pos.2 h) (by rwa [ofReal_neg, hev])
+        exact Or.inr (Or.inr ⟨n, by simp [hn]⟩)
+      · exact Or.inl h
+      · obtain ⟨n, -, hn⟩ := hτ.surj x h hx0
+        exact Or.inr (Or.inl ⟨n, hn⟩)
+  have hae : ∀ᵐ x : ℝ, x ≠ 0 ∧ φ x ≠ 0 := by
+    filter_upwards [hcount.ae_notMem volume] with x hx
+    exact ⟨fun h ↦ hx (Or.inl h), fun h ↦ hx (Or.inr h)⟩
+  -- the boundary function of `F` and its integrability against the weight
+  have hflim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ correctionF p φ L (x + y * I)) (𝓝[>] 0)
+      (𝓝 (boundaryF L g x)) :=
+    hae.mono fun x hx ↦ tendsto_correctionF hL hdφ hg hx.1 hx.2
+  obtain ⟨hfm, hfsq⟩ := aestronglyMeasurable_and_integrable_sq_of_inHardyTwo hH hflim
+  have hfw : Integrable fun x : ℝ ↦ boundaryF L g x * (poissonWeight R x : ℂ) :=
+    integrable_mul_poissonWeight hfm hfsq hR
+  -- the Poisson formula (5.4) at `iR`
+  have hP := hHP _ _ hH hflim _ (ofReal_mul_I_mem_upperHalfPlane hR)
+  have hker : ∀ t : ℝ, boundaryF L g t / ((‖(R : ℂ) * I - t‖ ^ 2 : ℝ) : ℂ) =
+      ((R ^ 2 : ℝ) : ℂ)⁻¹ * (boundaryF L g t * (poissonWeight R t : ℂ)) := fun t ↦ by
+    have h1 : ((t ^ 2 + R ^ 2 : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+    have h2 : ((R ^ 2 : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+    rw [norm_mul_I_sub_sq, poissonWeight, ofReal_div]
+    field_simp
+  have hPint : (∫ t : ℝ, boundaryF L g t * (poissonWeight R t : ℂ)) =
+      ((Real.pi * R : ℝ) : ℂ) * correctionF p φ L (R * I) := by
+    rw [hP]
+    simp_rw [hker]
+    rw [integral_const_mul]
+    have hRc : (R : ℂ) ≠ 0 := ofReal_ne_zero.2 hR.ne'
+    have hπc : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 hπ.ne'
+    simp only [mul_im, ofReal_re, I_im, mul_one, ofReal_im, I_re, mul_zero, add_zero]
+    push_cast
+    field_simp
+  have him : (∫ t : ℝ, (boundaryF L g t).im * poissonWeight R t) =
+      Real.pi * R * (correctionF p φ L (R * I)).im := by
+    have h := integral_im hfw
+    simp only [RCLike.im_to_complex, im_mul_ofReal] at h
+    rw [h, hPint, im_ofReal_mul]
+  -- the pointwise identity for the imaginary part
+  have hA := integrable_rpow_mul_log_mul_poissonWeight hp hdφ.continuous (hφ.norm_le_one hp) hR
+  have hfim : Integrable fun t : ℝ ↦ (boundaryF L g t).im * poissonWeight R t := by
+    refine hfw.im.congr (Eventually.of_forall fun t ↦ ?_)
+    simp only [RCLike.im_to_complex, im_mul_ofReal]
+  set k : ℝ → ℝ := fun x ↦ (zeroCount τ x : ℝ) * ((g x).re / x ^ 2) * poissonWeight R x
+  have hkeq : (fun x : ℝ ↦ ‖φ x‖ ^ p * Real.log ‖φ x‖ * poissonWeight R x -
+      (boundaryF L g x).im * poissonWeight R x / Real.pi) =ᵐ[volume] fun x ↦ k |x| := by
+    filter_upwards [hae] with x hx
+    have hw : poissonWeight R |x| = poissonWeight R x := by
+      unfold poissonWeight
+      rw [sq_abs]
+    change _ = (zeroCount τ |x| : ℝ) * ((g |x|).re / |x| ^ 2) * poissonWeight R |x|
+    rw [im_boundaryF hp hφ hev hZ hτ htend hL hg hx.1 hx.2, hw]
+    field_simp
+    ring
+  have hkabs : Integrable fun x : ℝ ↦ k |x| := (hA.sub (hfim.div_const Real.pi)).congr hkeq
+  refine ⟨(hkabs.integrableOn (s := Ioi 0)).congr_fun
+    (fun x hx ↦ by simp only [abs_of_pos (mem_Ioi.1 hx)]) measurableSet_Ioi, ?_⟩
+  rw [← integral_comp_abs (f := k), ← integral_congr_ae hkeq,
+    integral_sub hA (hfim.div_const Real.pi), integral_div, him,
+    im_correctionF_mul_I hevn hL hR]
+  field_simp
+  ring
+
+end PWExtremals
+end
+end Part74
+
+/- PWExtremals.Proofs.Theorem12
+   SHA256 99b86c4b0a8be2838f21a1def201a92a59a2e8ee5db461b7a8bfdc43e8545b22 -/
+section Part75
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# Theorem 1.2 from literature inputs
+
+`theorem12_of_literature'` reduces Theorem 1.2 to the literature inputs and three statements of
+§5.2–5.3: the corrected identity (5.5) (`regularizedIdentity`), the membership of
+`F = G_p log φ_p / z²` in `H²` (`correctionInHardy`) and Lemma 5.3 (`keyInequality`). All three are
+now proved, so Theorem 1.2 holds conditional only on literature inputs.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+/-- Theorem 1.2 (`thm:monotonicity`), conditional only on literature inputs: the inputs of
+Theorem 1.3 (existence and `p ≥ 1` uniqueness [LevinLubinsky], `Aut ℍ`, the [BCOS] first-variation
+results, Cartwright–Levinson, the reproducing formula, Bernstein, Hadamard, Riemann mapping,
+unimodular Parseval, the area formula, Herglotz–Nevanlinna, Schwarz reflection) together with
+Montel's theorem, the Poisson formula for `H²` of the half-plane, the bounded-imaginary-part
+corollary of M. Riesz's theorem, the Hopf–Harnack lemma and the extended minimum principle. -/
+theorem theorem12_of_literature_only
+    (hex : ∀ p : ℝ, 0 < p → ExtremalExistenceInput p)
+    (hge : ∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p)
+    (hE : ConformalEquivalenceInput)
+    (hM : ∀ p : ℝ, 0 < p → MultiplicityBoundInput p)
+    (hO : ∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ)
+    (hCL : CartwrightLevinsonInput) (hR : ReproducingInput) (hB : BernsteinInput)
+    (hhad : HadamardPartialFractionInput) (hRM : RiemannMappingInput)
+    (hUP : UnimodularParsevalInput) (hAI : AreaInequalityInput)
+    (hH : HerglotzRepresentationInput) (hS : SchwarzReflectionInput)
+    (hMon : MontelInput) (hHP : HardyPoissonInput) (hBIP : BoundedImaginaryPartInput)
+    (hHopf : HopfLemmaInput) (hEMP : ExtendedMinimumPrincipleInput) :
+    Theorem12 :=
+  theorem12_of_literature' hex hge hE hM hO hCL hR hB hhad hRM hUP hAI hH hS hMon hHP hBIP hHopf
+    hEMP (fun p _ ↦ regularizedIdentity p)
+    (fun p hp ↦ correctionInHardy hp ⟨hM p hp, hO p hp, hCL, hR, hB, hhad, hRM, hUP, hAI, hH⟩ hS)
+    (fun p _ ↦ keyInequality p)
+
+end PWExtremals
+end
+end Part75

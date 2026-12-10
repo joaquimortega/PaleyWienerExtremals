@@ -53,14 +53,16 @@ axioms `propext`, `Classical.choice` and `Quot.sound` (`#print axioms`).
 | Theorem 1.3 (analyticity of `φ̂_p`) | `theorem13_of_literature'` | `Proofs/PhaseRealBoundary.lean` | conditional only on literature inputs |
 | Theorem 1.4 (zero expansion) | `theorem14_of_literature'` | `Proofs/PhaseRealBoundary.lean` | literature inputs and the open targets `IntegerCaseHerglotzStatement`, `EndpointIntegrabilityStatement` (needed only when `2/p ∈ ℕ`) |
 | Theorem 1.4, non-integer `2/p` | `theorem14_nonInteger_of_literature` | `Proofs/Theorem14NonInteger.lean` | conditional only on literature inputs |
-| Theorem 1.2 (monotonicity) | `theorem12_of_literature'` | `Proofs/PhaseRealBoundary.lean` | literature inputs and the open targets `RegularizedIdentityStatement`, `CorrectionInHardyStatement`, `KeyInequalityStatement` |
+| Theorem 1.2 (monotonicity) | `theorem12_of_literature_only` | `Proofs/Theorem12.lean` | conditional only on literature inputs (the three statements of §5.2–5.3 that `theorem12_of_literature'` assumes are proved: `regularizedIdentity`, `correctionInHardy`, `keyInequality`) |
 
-**Caveat.** The docstrings of `CorrectionInHardyStatement` and `IntegerCaseHerglotzStatement`
-say that their hypothesis lists may be incomplete. If either is false as stated, the conditional
-theorem that assumes it (Theorem 1.2, resp. the integer case of Theorem 1.4) is vacuous. The
-same review applies to `RegularizedIdentityStatement`, which lacks the hypothesis
-`Im g(x) = π x² |φ(x)|^p`. `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem that
-is not stated in this form in the literature (derivation in its docstring). Formula (1.7) of
+**Caveat.** The docstring of `IntegerCaseHerglotzStatement` says that its hypothesis list may be
+incomplete; if it is false as stated, the integer case of Theorem 1.4 (`theorem14_of_literature'`)
+is vacuous. A paper-level argument (not machine-checked) suggests it is true. The three §5
+statements that Theorem 1.2 used to assume are now proved: `RegularizedIdentityStatement`
+(`regularizedIdentity`), `CorrectionInHardyStatement` (`correctionInHardy`, from literature inputs)
+and `KeyInequalityStatement` (`keyInequality`). `BoundedImaginaryPartInput` is a corollary of
+M. Riesz's theorem that is not stated in this form in the literature (derivation in its docstring).
+Formula (1.7) of
 Theorem 1.3 (`PositiveIntegralStatement`, `Positivity`) is not part of `Theorem13`; it is
 conditional on the open `ContourKernelStatement`.
 
@@ -78,7 +80,10 @@ conditional on the open `ContourKernelStatement`.
 *Theorem 1.4, non-integer case*, `theorem14_nonInteger_of_literature`:
 <<hyps:theorem14_nonInteger_of_literature>>
 
-*Theorem 1.2*, `theorem12_of_literature'`:
+*Theorem 1.2*, `theorem12_of_literature_only`:
+<<hyps:theorem12_of_literature_only>>
+
+*Theorem 1.2, reduction*, `theorem12_of_literature'`:
 <<hyps:theorem12_of_literature'>>"""
 
 NOTES = """## Notes on the open statements and the statement hypotheses

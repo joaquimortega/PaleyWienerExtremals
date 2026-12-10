@@ -41,7 +41,11 @@
     "PWExtremals.absolutelyMonotone",
     "PWExtremals.herglotzRadius",
     "PWExtremals.zeroExpansion",
-    "PWExtremals.massDerivative"
+    "PWExtremals.massDerivative",
+    "PWExtremals.theorem12_of_literature_only",
+    "PWExtremals.regularizedIdentity",
+    "PWExtremals.keyInequality",
+    "PWExtremals.correctionInHardy"
   ],
   "permitted_axioms": [
     "propext",

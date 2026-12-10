@@ -73,3 +73,11 @@ public import PWExtremals.Proofs.Uniqueness
 public import PWExtremals.Proofs.ZeroExpansion
 public import PWExtremals.Proofs.ZeroExpansionAux
 public import PWExtremals.Proofs.ZeroExpansionPhase
+public import PWExtremals.Proofs.CorrectionInHardy
+public import PWExtremals.Proofs.CorrectionInHardyLogSin
+public import PWExtremals.Proofs.CorrectionInHardyStrip
+public import PWExtremals.Proofs.KeyInequalityAux
+public import PWExtremals.Proofs.KeyInequalityGeometry
+public import PWExtremals.Proofs.KeyInequality
+public import PWExtremals.Proofs.RegularizedIdentity
+public import PWExtremals.Proofs.Theorem12
