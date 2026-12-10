@@ -1,7 +1,8 @@
 # Formalization notebook: *Paley–Wiener extremals via conformal maps*
 
-**Source.** `fixed/PW_extremals_unifiedv2_original.tex`, the 9 December 2026 draft by A. Bondarenko,
-J. Ortega-Cerdà, D. Radchenko and K. Seip. It is the local snapshot used for the Lean formalization
+**Source.** `fixed/PW_extremals_unifiedv2_original.tex`, the 9 December 2026 draft by
+J. Ortega-Cerdà, D. Radchenko and K. Seip (the `\author` block of A. Bondarenko is commented out
+in this version; see NB-000). It is the local snapshot used for the Lean formalization
 and is never edited. `fixed/paper_reading_copy.tex` is a reading copy with the TikZ coordinate lines
 truncated; its line numbers agree with the original. The original stays local in `fixed/`; this
 notebook is the input for a minimally corrected version of the tex. Date: 9 December 2026.
@@ -93,6 +94,19 @@ Each entry has exactly one kind.
   review but not yet in the files are marked "proposed in review X".
 - *"Sketch".* Marks a correction whose argument is only outlined in the reviews and still has to
   be written out.
+
+## NB-000. Author metadata disagrees with the author list
+
+**Location.** Front matter, tex lines 44–51.
+**Kind.** Clarification.
+**Issue.** In this version the `\author` block of A. Bondarenko is commented out (lines 49–51), so the
+typeset authors are Ortega-Cerdà, Radchenko and Seip. The `\hypersetup` metadata (line 45) still sets
+`pdfauthor={Andriy Bondarenko, Joaquim Ortega-Cerda, Danylo Radchenko, Kristian Seip}`, so the PDF
+properties name four authors.
+**Correction.** Make `pdfauthor` agree with the intended author list (a decision for the authors).
+**Lean.** Not applicable. The repository README, the blueprint and `formalization.yaml` name the
+three typeset authors.
+**Verified.** By the lead from the tex source.
 
 ## NB-001. Citation of the orthogonality relation (1.2)
 **Location.** Introduction, sentence after (1.2) `eq:ortho1`, tex 113. The same relation is used
@@ -2815,6 +2829,7 @@ counter-reviewed.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
+| NB-000 | clarification | front matter, tex 44–51 | pdfauthor lists Bondarenko, whose \author block is commented out | no: author decision |
 | NB-001 | clarification | §1, (1.2), tex 113 | (1.2) is [BCOS, Lemma 3.3], not Lemma 3.1 | partial: check the published [BCOS] numbering first |
 | NB-002 | clarification | §1 and §2, tex 113, 192, 326, 334, 336 | [BCOS] citations for real vs simple zeros | partial: check the published [BCOS] numbering first |
 | NB-003 | clarification | Thm 1.3, tex 177; §7.3, tex 1159 | Theorem 1.3: the strip is abs(Re ξ) < 3π | yes |
