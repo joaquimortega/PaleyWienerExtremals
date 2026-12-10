@@ -101,13 +101,15 @@ def TipPreimageStatement (p : ℝ) : Prop :=
       Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (a : ℂ)) (𝓝 (-(Real.pi / 2 * I)))
 
 /-- Lemma 6.3: if `a = a_p > 0` is the boundary point with `Ψ_p(a_p) = -iπ/2`, then
-`{z : Re z ≥ 0, Im z > 0, |z| > a_p} ⊆ Ω_p`. -/
+`{z : Re z ≥ 0, Im z > 0, |z| ≥ a_p} ⊆ Ω_p`. The source states `|z| > a_p`; the closed
+version, which its proof gives (`Re Ψ_p(i a_p) > 0`), is needed for the bound on `ω` at
+`t = a_p` (notebook). -/
 def PhaseDomainQuadrantStatement (p : ℝ) : Prop :=
   0 < p → ∀ (φ W : ℂ → ℂ) (a : ℝ), IsExtremal p φ → (∀ z, φ (-z) = φ z) →
     IsNormalizedPrimitive p φ W → ConformalImage p W →
     ImagAxisPhaseStatement p W →
     0 < a → Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (a : ℂ)) (𝓝 (-(Real.pi / 2 * I))) →
-    {z : ℂ | 0 ≤ z.re ∧ 0 < z.im ∧ a < ‖z‖} ⊆ phaseDomain p W
+    {z : ℂ | 0 ≤ z.re ∧ 0 < z.im ∧ a ≤ ‖z‖} ⊆ phaseDomain p W
 
 /-! ### Lemma 6.4 -/
 

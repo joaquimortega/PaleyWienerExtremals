@@ -1381,7 +1381,7 @@ theorem laplaceRepresentationResonant_of_splitting {p : ℝ} (hSplit : PhaseSpli
     intro t ht
     have ht0 : 0 < t := ha.trans ht
     have hmem : (t : ℂ) * I ∈ phaseDomain p W :=
-      hquad ⟨by simp, by simpa using ht0, by simpa [abs_of_pos ht0] using ht⟩
+      hquad ⟨by simp, by simpa using ht0, by simpa [abs_of_pos ht0] using ht.le⟩
     rw [hωdef t ht, hR hp hN W Υ (phaseMap p W Υ) hax hΥ hρ₀ t ht0 hmem, sub_self]
   have hK : ∀ z, phaseCorrectionK a ω z = 0 := by
     intro z
@@ -1414,7 +1414,8 @@ theorem phaseContinuation_of_splitting {p : ℝ} (hSplit : PhaseSplittingStateme
   obtain ⟨ρ', hagree, hL⟩ := laplaceFromSplitting p a (phaseMap p W Υ) ha.le hsplit
   have hLρ := PhaseMapAux.laplaceRepresentation_piecewise hagree hL
   refine ⟨a, ha, _, PhaseMapAux.isPhaseMap_piecewise hImg,
-    hQ hp φ W a hφ hev hW hconf hax ha htip, hLρ, hLρ.phaseRealOnRay, ?_⟩
+    fun z hz ↦ hQ hp φ W a hφ hev hW hconf hax ha htip ⟨hz.1, hz.2.1, hz.2.2.le⟩, hLρ,
+    hLρ.phaseRealOnRay, ?_⟩
   have htend := hτ.tendsto_atTop hφ.1.1.1.1 (by rw [hφ.1.2]; exact one_ne_zero)
   obtain ⟨B, hBd, -, -, hBb, hρ'⟩ := hL
   filter_upwards [htend.eventually_gt_atTop a, eventually_ge_atTop 1] with n hn hn1
