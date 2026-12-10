@@ -16,3 +16,4 @@
 - UNUSED HYPS in frozen statements (PhaseMap): PhaseDomainThreeHalvesStatement (evenness), PhaseDistortionStatement (PeriodicImage), TipPreimageStatement (IsExtremal, evenness, IsNormalizedPrimitive, ConformalImage only forwarded).
 - I10 simplification (Amplitudes implementer) Lemma 7.1 tex1066,1087: real-axis bounds suffice for the sum–integral exchange; e_± fine for Re z>a+ε; for d the only condition is (1+1/p)C_ε<(Re z−a−ε)², which also gives ‖𝓛B_1‖<1; so (7.5) holds for Re z > a+ε+(1+1/p)C_ε+1; a_p+π not needed (complements E5).
 - CLEANUP: amplitudeRepresentation, realAmplitude have unused hp renamed _hp (Amplitudes proofs) — drop it.
+- CLEANUP: PowerIdentity proofs consume unused hyps with have _ := (logFormula hd; primitiveContinuation hp hφ; boundaryRelation hZ; positiveInterval/negativeInterval hp; zeroArgLimit hreal). For p>1 zeroArgLimit needs C3>0: proved localConstLarge_pos_of_expansion.
