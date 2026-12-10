@@ -149,7 +149,7 @@ theorem mem_closure_upperOut {a x : ℝ} (hx : a < |x|) :
 /-- The two reflections of the remainder (guide Q6(b) and Q6(e)): a function `R₀` holomorphic on
 the quarter plane `{Re z > 0, Im z > 0, |z| > a}`, with purely imaginary boundary values on
 `{iy : y > a}` and real boundary values on `(a, ∞)`, extends to a function holomorphic on
-`{|z| > a}` with `R(z̄) = conj R(z)` and `R(-z̄) = -conj R(z)`. -/
+`{|z| > a}` with `R(conj z) = conj R(z)` and `R(-conj z) = -conj R(z)`. -/
 theorem exists_reflected_extension (hS : SchwarzReflectionInput) {a : ℝ} (ha : 0 < a)
     {R₀ : ℂ → ℂ} (hd : DifferentiableOn ℂ R₀ {z | 0 < z.re ∧ 0 < z.im ∧ a < ‖z‖})
     (himag : ∀ y : ℝ, a < y →

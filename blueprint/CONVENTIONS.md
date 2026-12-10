@@ -22,9 +22,10 @@ These rules bind every contributor (human or agent) to the formalization.
   `SchwarzReflectionInput`, `StieltjesInversionInput`); the geometry of the pockets `S_n^±` and
   of `Δ_p`, `Σ_p` (openness, simple connectivity, frontier points) in `ImageDomain`. Import
   these instead of restating them.
-- Tools. `python3 scripts/mkstatus.py` regenerates `blueprint/STATUS.md` (and the import column
-  and topological order of `blueprint/README.md`) from the Lean files; the plan notes of the
-  ledger are in `scripts/status_data.py`. `python3 scripts/guidesync.py check PWExtremals
+- Tools. `python3 scripts/mkstatus.py` regenerates `blueprint/STATUS.md` (and the import column,
+  the topological order and the table of proof files of `blueprint/README.md`, and the section
+  "Implementation status" of each module guide) from the Lean files; the notes of the ledger are
+  in `scripts/status_data.py`. `python3 scripts/guidesync.py check PWExtremals
   blueprint/modules/*.md` checks that every Lean block of the guides quoting an existing
   declaration matches the compiled text (planned theorems are reported as `missing`).
   `bash verification/quality.sh` runs the build and the linters.

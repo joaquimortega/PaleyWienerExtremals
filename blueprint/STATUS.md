@@ -1,123 +1,301 @@
 # Implementation ledger
 
-This file records, for every module of `PWExtremals/`, what is proved and what remains. The
-declaration lists are generated mechanically from the Lean files by `python3 scripts/mkstatus.py`
-(scaffold of 9 December 2026, after the independent reviews of groups A–F in `reviews/`;
-`lake build` clean, no `sorry`, no `axiom`); the difficulty and plan columns are condensed from
-§5 ("Implementation plan") of the module guides in `blueprint/modules/` and are kept in
-`scripts/status_data.py`.
+This file records, for every `...Statement` of `PWExtremals/`, whether it is proved, by which
+theorem and in which file (the proofs are in `PWExtremals/Proofs/`), and which statements and
+literature inputs remain. It is generated from the Lean files by `python3 scripts/mkstatus.py`;
+the manual notes, sources and plan notes are kept in `scripts/status_data.py`. Do not edit it by
+hand.
+
+## Main theorems
+
+The four main results are the frozen propositions `Theorem11`–`Theorem14` of
+`PWExtremals/MainTheorems.lean`. Each is proved as a Lean theorem whose hypotheses are literature
+inputs (`...Input`, sources in the table "Literature inputs" below) and, for Theorems 1.2 and 1.4,
+open formalization targets (`...Statement` that nothing proves yet). All four depend only on the
+axioms `propext`, `Classical.choice` and `Quot.sound` (`#print axioms`).
+
+| Result | Lean theorem | File | Status |
+| --- | --- | --- | --- |
+| Theorem 1.1 (uniqueness) | `theorem11_of_literature` | `Proofs/Theorem11.lean` | conditional only on literature inputs |
+| Theorem 1.3 (analyticity of `φ̂_p`) | `theorem13_of_literature'` | `Proofs/PhaseRealBoundary.lean` | conditional only on literature inputs |
+| Theorem 1.4 (zero expansion) | `theorem14_of_literature'` | `Proofs/PhaseRealBoundary.lean` | literature inputs and the open targets `IntegerCaseHerglotzStatement`, `EndpointIntegrabilityStatement` (needed only when `2/p ∈ ℕ`) |
+| Theorem 1.2 (monotonicity) | `theorem12_of_literature'` | `Proofs/PhaseRealBoundary.lean` | literature inputs and the open targets `RegularizedIdentityStatement`, `CorrectionInHardyStatement`, `KeyInequalityStatement` |
+
+**Caveat.** The docstrings of `CorrectionInHardyStatement` and `IntegerCaseHerglotzStatement`
+say that their hypothesis lists may be incomplete. If either is false as stated, the conditional
+theorem that assumes it (Theorem 1.2, resp. the integer case of Theorem 1.4) is vacuous. The
+same review applies to `RegularizedIdentityStatement`, which lacks the hypothesis
+`Im g(x) = π x² |φ(x)|^p`. `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem that
+is not stated in this form in the literature (derivation in its docstring). Formula (1.7) of
+Theorem 1.3 (`PositiveIntegralStatement`, `Positivity`) is not part of `Theorem13`; it is
+conditional on the open `ContourKernelStatement`.
+
+**Hypotheses**, read from the signatures (confirmed with `#check`).
+
+*Theorem 1.1*, `theorem11_of_literature`:
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `ConformalEquivalenceInput` (literature input)
+- `∀ p : ℝ, 0 < p → p < 1 → MultiplicityBoundInput p` (literature input)
+- `∀ p : ℝ, 0 < p → p < 1 → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `CartwrightLevinsonInput` (literature input)
+- `ReproducingInput` (literature input)
+- `BernsteinInput` (literature input)
+- `HadamardPartialFractionInput` (literature input)
+- `RiemannMappingInput` (literature input)
+- `UnimodularParsevalInput` (literature input)
+- `AreaInequalityInput` (literature input)
+
+*Theorem 1.3*, `theorem13_of_literature'`:
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `ConformalEquivalenceInput` (literature input)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `CartwrightLevinsonInput` (literature input)
+- `ReproducingInput` (literature input)
+- `BernsteinInput` (literature input)
+- `HadamardPartialFractionInput` (literature input)
+- `RiemannMappingInput` (literature input)
+- `UnimodularParsevalInput` (literature input)
+- `AreaInequalityInput` (literature input)
+- `HerglotzRepresentationInput` (literature input)
+- `SchwarzReflectionInput` (literature input)
+
+*Theorem 1.4*, `theorem14_of_literature'`:
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `ConformalEquivalenceInput` (literature input)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `CartwrightLevinsonInput` (literature input)
+- `ReproducingInput` (literature input)
+- `BernsteinInput` (literature input)
+- `HadamardPartialFractionInput` (literature input)
+- `RiemannMappingInput` (literature input)
+- `UnimodularParsevalInput` (literature input)
+- `AreaInequalityInput` (literature input)
+- `HerglotzRepresentationInput` (literature input)
+- `SchwarzReflectionInput` (literature input)
+- `StieltjesInversionInput` (literature input)
+- `∀ p : ℝ, 0 < p → (∃ N : ℕ, 2 / p = N) → IntegerCaseHerglotzStatement p` (open target)
+- `∀ p : ℝ, 0 < p → (∃ N : ℕ, 2 / p = N) → EndpointIntegrabilityStatement p` (open target)
+
+*Theorem 1.2*, `theorem12_of_literature'`:
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `ConformalEquivalenceInput` (literature input)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `CartwrightLevinsonInput` (literature input)
+- `ReproducingInput` (literature input)
+- `BernsteinInput` (literature input)
+- `HadamardPartialFractionInput` (literature input)
+- `RiemannMappingInput` (literature input)
+- `UnimodularParsevalInput` (literature input)
+- `AreaInequalityInput` (literature input)
+- `HerglotzRepresentationInput` (literature input)
+- `SchwarzReflectionInput` (literature input)
+- `MontelInput` (literature input)
+- `HardyPoissonInput` (literature input)
+- `BoundedImaginaryPartInput` (literature input)
+- `HopfLemmaInput` (literature input)
+- `ExtendedMinimumPrincipleInput` (literature input)
+- `∀ p : ℝ, 0 < p → RegularizedIdentityStatement p` (open target)
+- `∀ p : ℝ, 0 < p → CorrectionInHardyStatement p` (open target)
+- `∀ p : ℝ, 0 < p → KeyInequalityStatement p` (open target)
 
 ## Conventions
 
-Every public declaration of a module is of one of the following kinds.
+The ledger is computed syntactically from the signatures of the theorems (`lake build` checks
+that every theorem is proved; `bash verification/quality.sh` checks that no `sorry` and no axiom
+beyond `propext`, `Classical.choice` and `Quot.sound` is used).
 
-- **(i) Proved theorem** (`theorem`/`lemma`). "Conditional on" lists the named `...Input`,
-  `...Statement` and interface propositions among its hypotheses; a theorem with no such
-  hypothesis is unconditional. Hypotheses that are ordinary data or facts (`0 < p`,
-  `IsExtremal p φ`, ...) are not listed.
-- **(ii) `...Statement`**: a `Prop` stating a result of the paper (or a step of its proof) that is
-  to be proved in the implementation phase. *Status* is `proved: ...` when a theorem of the
-  scaffold already concludes it (from the propositions in parentheses), `predicate` when the
-  statement is a hypothesis predicate supplied elsewhere rather than a result, and `planned`
-  otherwise. *Diff.* estimates the implementation effort once its inputs are available:
-  **S** a few dozen lines or an assembly of existing results; **M** up to about 250 lines with
-  existing Mathlib; **L** several hundred lines, or delicate analysis (contour shifts, boundary
-  behaviour, dominated convergence with uniformity); **XL** large missing theory (Hardy spaces,
-  boundary regularity of conformal maps) or a gap of the source whose hypothesis list is still
-  open. *Uses* lists the named propositions occurring in the statement itself, followed by the
-  plan of the guide.
+- A theorem **concludes** a statement when the conclusion of its signature is that statement,
+  possibly applied to arguments (`theorem foo … : FooStatement p`). Its **hypotheses** are the
+  named propositions among its binders: `...Input`, `...Statement`, the interface propositions
+  of `Interfaces.lean` and result predicates such as `RegularizedIdentity` or `IsContourKernel`;
+  bundles such as `MainAssemblyAux.LiteratureInputs` are expanded. Hypotheses that are ordinary
+  data or facts (`0 < p`, `IsExtremal p φ`, `ZeroEnumeration φ τ`, `IsNormalizedPrimitive p φ W`,
+  ...) are not listed. Quantifier ranges (`∀ p, 0 < p → …`) are ignored by this analysis; the
+  main theorems above give them exactly.
+- **Status of a statement.** *proved*: some theorem concludes it and each of its hypotheses is a
+  literature input or is itself proved, recursively (the column names one such theorem and its
+  hypotheses). *conditional*: theorems conclude it, but each of them depends, recursively, on an
+  open statement; the open statements reached are listed. *open*: no theorem concludes it.
+  *predicate*: a hypothesis predicate used inside other statements rather than a result; "supplied
+  by" names the statement that provides it.
 - **(iii) `...Input`**: an external result (from the literature or classical theory missing from
-  Mathlib), never assumed globally: theorems and statements that need it take it as an explicit
-  hypothesis. *Used by* lists the other modules whose Lean file or guide mentions it. Locators
-  marked "to be checked" or "unverified" have not been confirmed against the book.
+  Mathlib), never assumed globally: theorems that need it take it as an explicit hypothesis.
+  Locators marked "to be checked" or "unverified" have not been confirmed against the book.
 
-Other definitions are listed at the end of each module section; `Prop`-valued ones that are
-neither statements nor inputs (predicates such as `IsExtremal`, interface propositions,
-hypothesis packages) are listed separately.
+Totals: 159 statements: 144 proved, 5 conditional, 7 open, 3 predicates; 22 literature inputs; 262 theorems in the statement files and 1046 in 39 proof files.
 
-Totals: 260 proved theorems, 159 statements (136 planned), 22 inputs, 121 other definitions.
+## Notes on the open statements and the statement hypotheses
 
-## Gaps, conditional results and unsupplied hypotheses
-
-- **Gaps of the source** (statements the source uses without a correct proof):
-  `ContourKernelStatement` (`Positivity`, §8) and the uniform asymptotics it needs,
-  `PhaseQuadrantAsymptoticStatement` (`PhaseMap`); `CorrectionInHardyStatement`
-  (`Monotonicity`, §5.2); `IntegerCaseHerglotzStatement` and `EndpointIntegrabilityStatement`
-  (`ZeroExpansion`, §9); `PeriodicMapsToStatement` (`PeriodicMap`, §6.1). See the guides, §6.
-- **Boundary correspondence (unsupplied hypothesis).** The interface `HasBoundaryCorrespondence`
-  is a hypothesis of `KeyInequalityStatement`, `ArgBoundaryValuesStatement` (Theorem 1.2) and
-  `IntegerCaseHerglotzStatement` (Theorem 1.4). Its suppliers are the planned Carathéodory-type
-  statements `ShiftedMapBoundaryCorrespondenceStatement` (`ConformalImage`, for `Ψ_p`) and
-  `PeriodicBoundaryCorrespondenceStatement` (`PeriodicMap`, for `Υ_p`); no detailed proof route
-  (prime ends) is planned yet.
-- **Theorem 1.4, integer case `2/p ∈ ℤ`.** Conditional on `IntegerCaseHerglotzStatement`, a
-  derived statement (not a literature input) whose hypotheses list the Herglotz representation,
-  Schwarz reflection, Stieltjes inversion (`StieltjesInversionInput`), the boundary arcs of
-  `Υ_p` and both boundary correspondences. The list is still open: the boundary identity
-  `μ_p(s_n) = τ_n` for every `n ≥ 1` and the normalization `μ_p(z) - z → 0` are not hypotheses
-  yet. The closed disc also needs `EndpointIntegrabilityStatement`.
+- **Gaps of the source** among the open statements: `ContourKernelStatement` (`Positivity`, §8)
+  and the uniform asymptotics `PhaseQuadrantAsymptoticStatement` (`PhaseMap`) that its planned
+  proof needs; `CorrectionInHardyStatement` (`Monotonicity`, §5.2); `IntegerCaseHerglotzStatement`
+  and `EndpointIntegrabilityStatement` (`ZeroExpansion`, §9). `RegularizedIdentityStatement` and
+  `KeyInequalityStatement` (`Monotonicity`, §5.2–5.3) need Hardy-space theory, the Hopf lemma and
+  boundary regularity. See §6 of the guides and `blueprint/NOTEBOOK.md`.
+- **Possibly incomplete hypothesis lists.** `IntegerCaseHerglotzStatement` (the boundary identity
+  `μ_p(s_n) = τ_n` for every `n ≥ 1` and the normalization `μ_p(z) - z → 0` are not hypotheses)
+  and `CorrectionInHardyStatement` (hypothesis list of a gap of the source). If false as stated,
+  every theorem assuming them is vacuous. `RegularizedIdentityStatement` lacks the hypothesis
+  `Im g(x) = π x² |φ(x)|^p` (which would come from `CauchyContinuationStatement`).
+- **Unused premises of frozen statements.** Some statements carry premises their proofs do not
+  use (they are frozen, so the premises stay): `PhaseDomainThreeHalvesStatement` (evenness),
+  `PhaseDistortionStatement` (`PeriodicImage`), `TipPreimageStatement`,
+  `ArgBoundaryValuesStatement`, `PeriodicBoundaryCorrespondenceStatement` (`PeriodicImage`),
+  `ExponentRegularityStatement` (`|φ_q| ≤ 1`), `BridgePositivityStatement` (`0 < p`).
+- **Variants with an extra hypothesis.** `PhaseSplittingStatement`, `LaplaceRepresentationStatement`
+  and `LaplaceRepresentationResonantStatement` quantify over a zero enumeration that the
+  statement does not provide; they are proved through the `*_of_zeroEnumeration` variants, with
+  `ZeroEnumerationExistsStatement`.
 - **Theorem 1.2.** `MassDerivativeStatement` and `MonotonicityStatement` quantify over a family
-  of extremal functions; its existence is `ExtremalExistenceInput p` for every `p > 0`
-  (`Uniqueness`).
-- **Suppliers settled by the reviews.** `EnvelopeBound` by `envelopeBound_of_realAmplitude`
-  (`Amplitudes`, from `RealAmplitudeStatement`); `ArgBoundaryValues` by
-  `ArgBoundaryValuesStatement` (`Monotonicity`); the holomorphy of `ϱ_p` on `Ω_p` by
-  `PhaseMapHolomorphicStatement` and the point `a_p` by `TipPreimageStatement` (`PhaseMap`); (4.4)
-  by `imagAxisPhase_of_even` (`Uniqueness`); `Tendsto τ atTop atTop` by
-  `ZeroEnumeration.tendsto_atTop` (`SimpleZeros`); the existence of zero enumerations by
-  `ZeroEnumerationExistsStatement` (`SimpleZeros`).
-- **Inputs removed by the reviews.** `ExpTypeBoundInput` (`MassDerivative`) is the provable
-  Phragmén–Lindelöf bound `UpperGrowthStatement` (`CorrectionLimit`).
+  of extremal functions; its existence is `ExtremalExistenceInput p` for every `p > 0`.
+  `CorrectionInHardyStatement` supplies the premise `InHardyTwo (correctionF p φ L)` of
+  `RegularizedIdentityStatement`; the ledger does not follow premises inside an open statement, so
+  the rows of `MonotonicityStatement` and `EntropyPositivityStatement` below list only
+  `RegularizedIdentityStatement` and `KeyInequalityStatement`, while `theorem12_of_literature'`
+  assumes all three open statements.
 
-## Summary
+## Open statements
 
-| Module | Group | Proved (i) | Statements (ii) | of which planned | Inputs (iii) |
-| --- | --- | --- | --- | --- | --- |
-| [Basic](#basic-shared) | shared | 9 | 0 | 0 | 0 |
-| [Objects](#objects-shared) | shared | 4 | 0 | 0 | 0 |
-| [Inputs](#inputs-shared) | shared | 0 | 0 | 0 | 3 |
-| [Interfaces](#interfaces-shared) | shared | 0 | 1 | 0 | 0 |
-| [Competitors](#competitors-group-a) | A | 40 | 0 | 0 | 0 |
-| [TailEstimate](#tailestimate-group-a) | A | 13 | 4 | 0 | 1 |
-| [LocalMaximal](#localmaximal-group-a) | A | 6 | 6 | 4 | 2 |
-| [BetaIntegral](#betaintegral-group-a) | A | 2 | 8 | 7 | 0 |
-| [SimpleZeros](#simplezeros-group-a) | A | 12 | 8 | 4 | 2 |
-| [CauchyTransform](#cauchytransform-group-b) | B | 12 | 7 | 7 | 1 |
-| [DifferentialEquation](#differentialequation-group-b) | B | 5 | 6 | 5 | 1 |
-| [LocalCauchy](#localcauchy-group-b) | B | 3 | 11 | 11 | 0 |
-| [Univalence](#univalence-group-b) | B | 5 | 0 | 0 | 0 |
-| [PowerIdentity](#poweridentity-group-b) | B | 2 | 15 | 15 | 0 |
-| [ImageDomain](#imagedomain-group-c) | C | 57 | 1 | 1 | 0 |
-| [BoundarySurjectivity](#boundarysurjectivity-group-c) | C | 2 | 1 | 1 | 3 |
-| [ConformalImage](#conformalimage-group-c) | C | 7 | 4 | 4 | 0 |
-| [Uniqueness](#uniqueness-group-c) | C | 20 | 5 | 2 | 4 |
-| [PeriodicMap](#periodicmap-group-d) | D | 5 | 22 | 21 | 0 |
-| [CorrectionLimit](#correctionlimit-group-d) | D | 0 | 4 | 4 | 0 |
-| [PhaseMap](#phasemap-group-d) | D | 5 | 18 | 17 | 0 |
-| [Amplitudes](#amplitudes-group-e) | E | 23 | 6 | 6 | 0 |
-| [FourierContinuation](#fouriercontinuation-group-e) | E | 2 | 5 | 4 | 0 |
-| [Positivity](#positivity-group-e) | E | 6 | 5 | 4 | 0 |
-| [ZeroExpansion](#zeroexpansion-group-f) | F | 6 | 8 | 8 | 0 |
-| [MassDerivative](#massderivative-group-f) | F | 8 | 6 | 4 | 1 |
-| [Monotonicity](#monotonicity-group-f) | F | 6 | 8 | 7 | 4 |
+No theorem concludes these statements. *Diff.* is the estimate of the module guide (S, M, L, XL).
+
+| Statement | Module | Paper | Diff. | Note |
+| --- | --- | --- | --- | --- |
+| `ContourKernelStatement` | `Positivity` | §8, §4.4 | L | **gap in §8**: not proved correctly in the source; plan in the guide §4.4, which needs `PhaseQuadrantAsymptoticStatement` (also a gap) |
+| `CorrectionInHardyStatement` | `Monotonicity` | §5.2, tex lines 774–775 | XL | gap of the source; hypothesis list open |
+| `EndpointIntegrabilityStatement` | `ZeroExpansion` | — | XL | gap of the source; needs a local boundary analysis |
+| `IntegerCaseHerglotzStatement` | `ZeroExpansion` | Theorem 1.4, Lemma 6.5 | XL | derived statement, not a literature input: the integer case of Theorem 1.4 is conditional on it. Hypothesis list still open: `μ_p(s_n) = τ_n` for every `n ≥ 1` and `μ_p(z) - z → 0` are not listed (review F, RC4) |
+| `KeyInequalityStatement` | `Monotonicity` | Lemma 5.3, §5.3, (5.8), (5.7) | XL | Hopf lemma, extended minimum principle and boundary regularity; about 800 lines. `ArgBoundaryValues` from `ArgBoundaryValuesStatement`, `HasBoundaryCorrespondence` from `ShiftedMapBoundaryCorrespondenceStatement` |
+| `PhaseQuadrantAsymptoticStatement` | `PhaseMap` | §8, §6, Lemma 6.3, Lemma 6.4 | L | **gap of the source** (used in §8, stated nowhere in §6): (6.5)–(6.6) on `{Re z ≥ 0, \|z\| > a_p}`, Cauchy integral of the real-analytic, exponentially decaying `ω` (review E, RC8) |
+| `RegularizedIdentityStatement` | `Monotonicity` | (5.5), (5.4) | XL | conditional on `HardyPoissonInput` and `F ∈ H²`; about 600 lines |
+
+## Conditional statements
+
+Concluded by theorems that depend, recursively, on open statements.
+
+| Statement | Module | Theorem (file) | Open statements reached |
+| --- | --- | --- | --- |
+| `ContourIdentityStatement` | `Positivity` | `contourIdentity` (`Proofs/Positivity.lean`) | `ContourKernelStatement` |
+| `EntropyPositivityStatement` | `Monotonicity` | `entropyPositivity_of_chain` (`Proofs/Monotonicity.lean`) | `KeyInequalityStatement`, `RegularizedIdentityStatement` |
+| `MonotonicityStatement` | `Monotonicity` | `Monotonicity.monotonicity_of_massDerivative` (`Monotonicity.lean`) | `KeyInequalityStatement`, `RegularizedIdentityStatement` |
+| `PositiveIntegralStatement` | `Positivity` | `positiveIntegral` (`Proofs/Positivity.lean`) | `ContourKernelStatement` |
+| `ZeroExpansionStatement` | `ZeroExpansion` | `zeroExpansion` (`Proofs/ZeroExpansion.lean`) | `EndpointIntegrabilityStatement`, `IntegerCaseHerglotzStatement` |
+
+## Literature inputs
+
+| Input | Module | Source | Hypothesis of the main theorems |
+| --- | --- | --- | --- |
+| `AreaInequalityInput` | `BoundarySurjectivity` | Duren, *Univalent functions*, Ch. 2; Pommerenke, *Univalent functions*, §1.3 (sections to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `BernsteinInput` | `TailEstimate` | Bernstein inequality: Levin, *Lectures on entire functions*, Lecture 28; Boas, *Entire functions*, Thm. 11.1.2 (locator unverified) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `BoundedImaginaryPartInput` | `Monotonicity` | corollary of M. Riesz / Zygmund, Garnett, *Bounded Analytic Functions*, Ch. III (not in this form in the literature; derivation in the docstring) | `theorem12_of_literature'` |
+| `CartwrightLevinsonInput` | `SimpleZeros` | Cartwright–Levinson: Levin, *Lectures on entire functions*, AMS 1996, Lecture 17 (the paper's [Levin, p. 129]) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `ConformalEquivalenceInput` | `Uniqueness` | Ahlfors, *Complex Analysis*, Ch. 4, §3 (Schwarz lemma) and Ch. 6; Rudin, *Real and Complex Analysis*, Thm. 12.6 (automorphisms of the disc), transported by a Cayley map | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `ExtendedMinimumPrincipleInput` | `Monotonicity` | Ransford, *Potential Theory in the Complex Plane*, Thm 3.6.9 (theorem number to be checked) | `theorem12_of_literature'` |
+| `ExtremalExistenceInput` | `Uniqueness` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)]; [BCOS, §2] (locator to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `HadamardEvenInput` | `Uniqueness` | Levin, *Lectures on entire functions*, Lecture 4; Boas, *Entire functions*, Thm. 2.10.1 | none |
+| `HadamardPartialFractionInput` | `DifferentialEquation` | Hadamard factorization: [Levin, Ch. I, §10] or Boas, *Entire functions*, Ch. 2 (references to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `HardyPoissonInput` | `Monotonicity` | Garnett, *Bounded Analytic Functions*, Ch. II (chapter-level reference) | `theorem12_of_literature'` |
+| `HerglotzRepresentationInput` | `Inputs` | Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, AMS 2014, §3.4, Thm. 3.20 | `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `HopfLemmaInput` | `Monotonicity` | lower Harnack inequality: Ransford, *Potential Theory in the Complex Plane*, §1.3 (reference to be checked); Hopf lemma: Gilbarg–Trudinger, Lemma 3.4 | `theorem12_of_literature'` |
+| `MontelInput` | `MassDerivative` | Montel: Conway, *Functions of One Complex Variable I*, 2nd ed., Thm VII.2.9; Rudin, *Real and Complex Analysis*, 3rd ed., Thm 14.6 (reference to be checked) | `theorem12_of_literature'` |
+| `MultiplicityBoundInput` | `SimpleZeros` | [BCOS, Lemma 3.2] (corrected; proof via [BCOS, Lemma 3.1]) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `OrthogonalityInput` | `CauchyTransform` | [BCOS, Lemma 3.3(a)], from the first-variation lemma [BCOS, Lemma 3.1] (the paper cites "[BCOS, Lemma 3.1]"); orthogonality relation (1.2) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `PlancherelPolyaInput` | `LocalMaximal` | Plancherel–Pólya, Comment. Math. Helv. 10 (1937) 110–163; Levin, *Lectures on entire functions*, Lecture 20 (locator unverified) | none |
+| `ReproducingInput` | `LocalMaximal` | reproducing formula `f = η ∗ f` of Paley–Wiener theory (Paley–Wiener–Schwartz theorem), tex line 297 | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `RiemannMappingInput` | `BoundarySurjectivity` | Ahlfors, *Complex Analysis*, Ch. 6, Thm. 1 | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `SchwarzReflectionInput` | `Inputs` | Ahlfors, *Complex Analysis*, §4.6.5 | `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `StieltjesInversionInput` | `Inputs` | Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, §3.4 (theorem number to be checked) | `theorem14_of_literature'` |
+| `UnimodularParsevalInput` | `BoundarySurjectivity` | Garnett, *Bounded analytic functions*, Ch. II; Duren, *Theory of H^p spaces*, §1.1 and §2.4 (sections to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+| `UniquenessOneLeInput` | `Uniqueness` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)] (strict convexity for `p > 1`; locator to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem12_of_literature'` |
+
+## Summary by module
+
+| Module | Group | Statements | proved | conditional | open | predicates | Inputs | Proof files concluding its statements |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Basic](#basic-shared) | shared | 0 | 0 | 0 | 0 | 0 | 0 | — |
+| [Objects](#objects-shared) | shared | 0 | 0 | 0 | 0 | 0 | 0 | — |
+| [Inputs](#inputs-shared) | shared | 0 | 0 | 0 | 0 | 0 | 3 | — |
+| [Interfaces](#interfaces-shared) | shared | 1 | 1 | 0 | 0 | 0 | 0 | — |
+| [Competitors](#competitors-group-a) | A | 0 | 0 | 0 | 0 | 0 | 0 | — |
+| [TailEstimate](#tailestimate-group-a) | A | 4 | 4 | 0 | 0 | 0 | 1 | — |
+| [LocalMaximal](#localmaximal-group-a) | A | 6 | 6 | 0 | 0 | 0 | 2 | `Proofs/LocalMaximal.lean` |
+| [BetaIntegral](#betaintegral-group-a) | A | 8 | 8 | 0 | 0 | 0 | 0 | `Proofs/BetaIntegral.lean` |
+| [SimpleZeros](#simplezeros-group-a) | A | 8 | 8 | 0 | 0 | 0 | 2 | `Proofs/MainAssembly.lean`, `Proofs/SimpleZeros.lean` |
+| [CauchyTransform](#cauchytransform-group-b) | B | 7 | 7 | 0 | 0 | 0 | 1 | `Proofs/CauchyTransform.lean` |
+| [DifferentialEquation](#differentialequation-group-b) | B | 6 | 5 | 0 | 0 | 1 | 1 | `Proofs/DifferentialEquation.lean` |
+| [LocalCauchy](#localcauchy-group-b) | B | 11 | 11 | 0 | 0 | 0 | 0 | `Proofs/LocalCauchy.lean` |
+| [Univalence](#univalence-group-b) | B | 0 | 0 | 0 | 0 | 0 | 0 | — |
+| [PowerIdentity](#poweridentity-group-b) | B | 15 | 15 | 0 | 0 | 0 | 0 | `Proofs/PowerIdentity.lean` |
+| [ImageDomain](#imagedomain-group-c) | C | 1 | 1 | 0 | 0 | 0 | 0 | `Proofs/ImageDomain.lean` |
+| [BoundarySurjectivity](#boundarysurjectivity-group-c) | C | 1 | 1 | 0 | 0 | 0 | 3 | `Proofs/BoundarySurjectivity.lean` |
+| [ConformalImage](#conformalimage-group-c) | C | 4 | 4 | 0 | 0 | 0 | 0 | `Proofs/ConformalImage.lean`, `Proofs/MainAssembly.lean`, `Proofs/ShiftedBoundary.lean` |
+| [Uniqueness](#uniqueness-group-c) | C | 5 | 5 | 0 | 0 | 0 | 4 | `Proofs/Theorem11.lean`, `Proofs/Uniqueness.lean` |
+| [PeriodicMap](#periodicmap-group-d) | D | 22 | 22 | 0 | 0 | 0 | 0 | `Proofs/PeriodicBoundary.lean`, `Proofs/PeriodicMap.lean` |
+| [CorrectionLimit](#correctionlimit-group-d) | D | 4 | 4 | 0 | 0 | 0 | 0 | `Proofs/CorrectionLimit.lean` |
+| [PhaseMap](#phasemap-group-d) | D | 18 | 17 | 0 | 1 | 0 | 0 | `Proofs/MainAssembly.lean`, `Proofs/PhaseMap.lean`, `Proofs/PhaseQuadrant.lean`, `Proofs/PhaseRealBoundary.lean`, `Proofs/PhaseSplitting.lean` |
+| [Amplitudes](#amplitudes-group-e) | E | 6 | 6 | 0 | 0 | 0 | 0 | `Proofs/Amplitudes.lean`, `Proofs/AmplitudesConvolution.lean`, `Proofs/AmplitudesIdentity.lean`, `Proofs/AmplitudesLaplace.lean`, `Proofs/AmplitudesRegular.lean`, `Proofs/MainAssembly.lean` |
+| [FourierContinuation](#fouriercontinuation-group-e) | E | 5 | 5 | 0 | 0 | 0 | 0 | `Proofs/FourierContinuation.lean`, `Proofs/FourierContinuationContour.lean`, `Proofs/FourierReflection.lean`, `Proofs/MainAssembly.lean` |
+| [Positivity](#positivity-group-e) | E | 5 | 2 | 2 | 1 | 0 | 0 | `Proofs/Positivity.lean` |
+| [ZeroExpansion](#zeroexpansion-group-f) | F | 8 | 5 | 1 | 2 | 0 | 0 | `Proofs/MainAssembly.lean`, `Proofs/ZeroExpansion.lean` |
+| [MassDerivative](#massderivative-group-f) | F | 6 | 4 | 0 | 0 | 2 | 1 | `Proofs/MassDerivative.lean` |
+| [Monotonicity](#monotonicity-group-f) | F | 8 | 3 | 2 | 3 | 0 | 4 | `Proofs/Monotonicity.lean` |
+| [MainTheorems](#maintheorems-assembly) | assembly | 0 | 0 | 0 | 0 | 0 | 0 | — |
+
+## Proof files
+
+| File | Theorems | Statements concluded | Direct imports |
+| --- | --- | --- | --- |
+| `Proofs/Amplitudes.lean` | 7 | `AmpTEntireStatement`, `AmpTRegularStatement`, `AmplitudeIdentityStatement`, `AmplitudeLaplaceStatement`, `AmplitudeRepresentationStatement`, `RealAmplitudeStatement` | `Proofs.AmplitudesIdentity`, `Proofs.AmplitudesLaplace`, `Proofs.AmplitudesRegular`, `Proofs.AmplitudesConvolution` |
+| `Proofs/AmplitudesConvolution.lean` | 21 | `AmplitudeLaplaceStatement` | `Amplitudes` |
+| `Proofs/AmplitudesIdentity.lean` | 2 | `AmplitudeIdentityStatement` | `Amplitudes`, `PowerIdentity`, `PeriodicMap` |
+| `Proofs/AmplitudesLaplace.lean` | 24 | `AmplitudeRepresentationStatement`, `RealAmplitudeStatement` | `Amplitudes` |
+| `Proofs/AmplitudesRegular.lean` | 32 | `AmpTEntireStatement`, `AmpTRegularStatement` | `Amplitudes` |
+| `Proofs/BetaIntegral.lean` | 28 | `BetaComparisonStatement`, `BetaIntegrableStatement`, `BetaNegStatement`, `BetaTwoDiffStatement`, `BetaTwoFormulaStatement`, `BetaTwoSecStatement`, `RealBetaGammaStatement`, `RealBetaStrictAntiStatement` | `BetaIntegral` |
+| `Proofs/BoundarySurjectivity.lean` | 15 | `BoundarySurjectivityStatement` | `BoundarySurjectivity` |
+| `Proofs/CauchyTransform.lean` | 19 | `CauchyContinuationStatement`, `CauchyDerivStatement`, `CauchyGrowthExplicitStatement`, `CauchyGrowthStatement`, `CauchyNearZeroStatement`, `OrthogonalityIntegrableStatement`, `SegmentContinuationStatement` | `CauchyTransform` |
+| `Proofs/ConformalImage.lean` | 10 | `BoundaryArcStatement`, `BoundaryLimitStatement`, `FrontierClusterStatement` | `ConformalImage`, `Proofs.ImageDomain` |
+| `Proofs/CorrectionLimit.lean` | 21 | `CorrectionLimitComplexStatement`, `CorrectionLimitStatement`, `ImaginaryAxisLogStatement`, `UpperGrowthStatement` | `CorrectionLimit`, `Proofs.CauchyTransform` |
+| `Proofs/DifferentialEquation.lean` | 24 | `DifferentialEquationStatement`, `IntegrationByPartsStatement`, `LinearZeroCountOfDensityStatement`, `PartialFractionSummabilityStatement`, `ZeroTermIdentityStatement` | `DifferentialEquation`, `Proofs.CauchyTransform`, `Proofs.LocalMaximal` |
+| `Proofs/FourierContinuation.lean` | 6 | `AnalyticityStatement`, `ExactCosineStatement`, `ReflectionStatement`, `RemainderVanishesStatement` | `Proofs.Amplitudes`, `Proofs.FourierReflection`, `Proofs.FourierContinuationContour` |
+| `Proofs/FourierContinuationContour.lean` | 34 | `ExactCosineStatement`, `RemainderVanishesStatement` | `FourierContinuation` |
+| `Proofs/FourierReflection.lean` | 34 | `AnalyticityStatement`, `ReflectionStatement` | `FourierContinuation` |
+| `Proofs/ImageDomain.lean` | 7 | `FrontierImageDomainStatement` | `ImageDomain` |
+| `Proofs/LocalCauchy.lean` | 84 | `CauchyBoundaryContinuityStatement`, `LocalConstLargePosStatement`, `LocalExpansionLargeStatement`, `LocalExpansionOneStatement`, `LocalExpansionSmallStatement`, `LocalIntegralAStatement`, `LocalJDivisionStatement`, `LocalJOneStatement`, `LocalJSmallStatement`, `LocalZeroLimitStatement`, `VerticalLimitStatement` | `LocalCauchy`, `Proofs.CauchyTransform` |
+| `Proofs/LocalMaximal.lean` | 19 | `LocalBoundStatement`, `LocalHolderStatement`, `PeetreBoundedStatement`, `PeetreHolderStatement`, `PeetreStatement` | `LocalMaximal`, `TailEstimate` |
+| `Proofs/MainAssembly.lean` | 28 | `AmplitudeRepresentationStatement`, `AnalyticityStatement`, `BoundaryArcStatement`, `PhaseSplittingStatement`, `TipPreimageStatement`, `ZeroEnumerationExistsStatement`, `ZeroExpansionStatement` | `Proofs.Theorem11`, `Proofs.MassDerivative`, `Proofs.Monotonicity`, `Proofs.CorrectionLimit`, `Proofs.FourierContinuation`, `Proofs.Amplitudes`, `Proofs.PhaseSplitting`, `Proofs.PhaseMap`, `Proofs.PeriodicMap`, `Proofs.PeriodicBoundary`, `Proofs.ZeroExpansion`, `Proofs.ConformalImage`, `Proofs.ImageDomain`, `Proofs.LocalCauchy`, `Proofs.ShiftedBoundary`, `Proofs.PhaseQuadrant` |
+| `Proofs/MassDerivative.lean` | 26 | `ExponentRegularityStatement`, `ExtremalContinuityOfInputsStatement`, `LebesgueRangeOfTailStatement`, `MassDerivativeStatement` | `MassDerivative` |
+| `Proofs/Monotonicity.lean` | 13 | `ArgBoundaryValuesStatement`, `BridgePositivityStatement`, `EntropyPositivityStatement`, `IntervalPositivityStatement`, `MonotonicityStatement` | `Monotonicity`, `Proofs.MassDerivative` |
+| `Proofs/PeriodicBoundary.lean` | 97 | `PeriodicBoundaryArcStatement`, `PeriodicBoundaryCorrespondenceStatement`, `PeriodicBoundaryFrontierStatement`, `PeriodicImageStatement`, `PeriodicMapsToStatement` | `Proofs.PeriodicMap`, `Proofs.LocalCauchy`, `Proofs.ImageDomain`, `Proofs.BoundarySurjectivity` |
+| `Proofs/PeriodicMap.lean` | 55 | `LogSinPiStatement`, `PeriodicBoundaryFrontierStatement`, `PeriodicHAsymptoticStatement`, `PeriodicHDifferentiableStatement`, `PeriodicHImPosStatement`, `PeriodicHPeriodicStatement`, `PeriodicHReflectStatement`, `PeriodicImageStatement`, `PeriodicODEStatement`, `PeriodicPowerIdentityStatement`, `PeriodizationStatement`, `UpsilonAsymptoticStatement`, `UpsilonEqOnStatement`, `UpsilonExistsStatement`, `UpsilonImAxisStatement`, `UpsilonImHalfLineStatement`, `UpsilonInjOnStatement`, `UpsilonMonotoneStatement`, `UpsilonQuasiPeriodicStatement` | `Proofs.PeriodicMapAux`, `Univalence` |
+| `Proofs/PeriodicMapAux.lean` | 54 | — | `PeriodicMap`, `CauchyTransform` |
+| `Proofs/PhaseMap.lean` | 51 | `BorelLaplaceStatement`, `CosineTransformStatement`, `LaplaceFromSplittingStatement`, `LaplaceRepresentationResonantStatement`, `LaplaceRepresentationStatement`, `OddBorelStatement`, `OddLaurentStatement`, `PhaseAxisResonantStatement`, `PhaseContinuationStatement`, `PhaseDistortionStatement`, `PhaseDomainThreeHalvesStatement`, `PhaseMapHolomorphicStatement`, `TipPreimageStatement` | `PhaseMap`, `CauchyTransform`, `Univalence`, `ConformalImage`, `Proofs.PeriodicMap` |
+| `Proofs/PhaseQuadrant.lean` | 12 | `PhaseDomainQuadrantStatement` | `Proofs.PhaseMap`, `Proofs.ShiftedBoundary`, `Proofs.ImageDomain` |
+| `Proofs/PhaseRealBoundary.lean` | 19 | `PhaseRealBoundaryStatement` | `Proofs.MainAssembly` |
+| `Proofs/PhaseSplitting.lean` | 19 | `LaplaceRepresentationResonantStatement`, `LaplaceRepresentationStatement`, `PhaseContinuationStatement`, `PhaseSplittingStatement` | `Proofs.PhaseMap`, `Proofs.PhaseSplittingKernel`, `Proofs.PhaseSplittingFourier`, `Proofs.PhaseSplittingLaurent` |
+| `Proofs/PhaseSplittingFourier.lean` | 21 | — | `Basic` |
+| `Proofs/PhaseSplittingKernel.lean` | 21 | — | `Proofs.PhaseMap` |
+| `Proofs/PhaseSplittingLaurent.lean` | 7 | — | `Basic` |
+| `Proofs/Positivity.lean` | 50 | `AbsolutelyMonotoneStatement`, `ContourIdentityStatement`, `PositiveIntegralStatement` | `Positivity` |
+| `Proofs/PowerIdentity.lean` | 88 | `AroundZeroStatement`, `BoundaryCurveStatement`, `BoundaryRelationStatement`, `LogBranchExistsStatement`, `LogFormulaStatement`, `NegativeIntervalStatement`, `NormalizedPrimitiveBigOStatement`, `NormalizedPrimitiveExistsStatement`, `PositiveIntervalStatement`, `PrimitiveContinuationStatement`, `UpperHalfPlanePrimitiveStatement`, `ZeroArgLimitStatement`, `ZeroCornerLimitStatement`, `ZeroImWLimitStatement`, `ZeroLimitExistsStatement` | `PowerIdentity` |
+| `Proofs/ShiftedBoundary.lean` | 12 | `ShiftedMapBoundaryCorrespondenceStatement` | `ConformalImage`, `Proofs.PowerIdentity`, `Proofs.CauchyTransform`, `Proofs.ImageDomain` |
+| `Proofs/SimpleZeros.lean` | 25 | `RealZerosStatement`, `SimpleZerosStatement`, `ZeroDensityStatement`, `ZeroEnumerationExistsStatement`, `ZeroSplitDecreaseStatement`, `ZeroSplitMemStatement` | `SimpleZeros`, `Proofs.BetaIntegral` |
+| `Proofs/Theorem11.lean` | 4 | `ConformalDataStatement` | `MainTheorems`, `Proofs.Uniqueness`, `Proofs.PowerIdentity`, `Proofs.SimpleZeros`, `Proofs.BoundarySurjectivity`, `Proofs.DifferentialEquation`, `Proofs.LocalCauchy`, `Proofs.LocalMaximal`, `Proofs.CauchyTransform` |
+| `Proofs/Uniqueness.lean` | 4 | `CauchyGExpansionStatement`, `ConformalDataStatement` | `Uniqueness`, `Proofs.ConformalImage` |
+| `Proofs/ZeroExpansion.lean` | 18 | `HerglotzExpansionStatement`, `HerglotzRadiusStatement`, `LaplaceExpansionStatement`, `LaplaceRadiusStatement`, `PhaseNotAnalyticStatement`, `ZeroExpansionStatement` | `ZeroExpansion`, `SimpleZeros`, `Proofs.ZeroExpansionAux`, `Proofs.ZeroExpansionPhase`, `Proofs.AmplitudesLaplace` |
+| `Proofs/ZeroExpansionAux.lean` | 24 | — | `ZeroExpansion` |
+| `Proofs/ZeroExpansionPhase.lean` | 11 | — | `Proofs.ZeroExpansionAux` |
 
 ## `Basic` (shared)
 
-Imports: `Mathlib`. 9 proved, 0 statements, 0 inputs, 10 other definitions.
+Imports: `Mathlib`. 9 theorems in the statement file, 0 statements, 0 inputs, 10 other definitions.
 
-**(i) Proved theorems**
-
-| Theorem | Conditional on |
-| --- | --- |
-| `isOpen_upperHalfPlane` | — |
-| `convex_upperHalfPlane` | — |
-| `isPreconnected_upperHalfPlane` | — |
-| `ofReal_mul_I_mem_upperHalfPlane` | — |
-| `nhdsWithin_upperHalfPlane_neBot` | — |
-| `nhdsWithin_upperHalfPlane_zero_neBot` | — |
-| `tendsto_ofReal_mul_I_nhdsWithin` | — |
-| `tendsto_add_ofReal_mul_I_nhdsWithin` | — |
-| `tendsto_vertical_of_tendsto_nhdsWithin` | — |
+**Theorems in the statement file**: `isOpen_upperHalfPlane`, `convex_upperHalfPlane`, `isPreconnected_upperHalfPlane`, `ofReal_mul_I_mem_upperHalfPlane`, `nhdsWithin_upperHalfPlane_neBot`, `nhdsWithin_upperHalfPlane_zero_neBot`, `tendsto_ofReal_mul_I_nhdsWithin`, `tendsto_add_ofReal_mul_I_nhdsWithin`, `tendsto_vertical_of_tendsto_nhdsWithin`.
 
 Predicates (`Prop`-valued, neither statement nor input): `HasExpTypeLE`, `IsExtremal`, `ZeroEnumeration`.
 
@@ -125,16 +303,9 @@ Definitions: `upperHalfPlane`, `lpMass`, `PW`, `Admissible`, `extremalValue`, `z
 
 ## `Objects` (shared)
 
-Imports: `Basic`. 4 proved, 0 statements, 0 inputs, 12 other definitions.
+Imports: `Basic`. 4 theorems in the statement file, 0 statements, 0 inputs, 12 other definitions.
 
-**(i) Proved theorems**
-
-| Theorem | Conditional on |
-| --- | --- |
-| `shiftedMap_im` | — |
-| `injOn_shiftedMap` | — |
-| `IsNormalizedPrimitive.differentiableOn_shiftedMap` | — |
-| `boundaryValue_eq_of_tendsto` | — |
+**Theorems in the statement file**: `shiftedMap_im`, `injOn_shiftedMap`, `IsNormalizedPrimitive.differentiableOn_shiftedMap`, `boundaryValue_eq_of_tendsto`.
 
 Predicates (`Prop`-valued, neither statement nor input): `IsNormalizedPrimitive`, `IsPeriodicPrimitive`.
 
@@ -142,219 +313,111 @@ Definitions: `cauchyG`, `periodicH`, `ellP`, `shiftedMap`, `boundaryValue`, `bou
 
 ## `Inputs` (shared)
 
-Imports: `Basic`. 0 proved, 0 statements, 3 inputs, 0 other definitions.
+Imports: `Basic`. 0 theorems in the statement file, 0 statements, 3 inputs, 0 other definitions.
 
-**(iii) External inputs**
-
-| Input | Source | Used by (Lean or guide) |
-| --- | --- | --- |
-| `HerglotzRepresentationInput` | Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, AMS 2014, §3.4, Thm. 3.20 | `CorrectionLimit`, `ZeroExpansion` |
-| `SchwarzReflectionInput` | Ahlfors, *Complex Analysis*, §4.6.5 | `PhaseMap`, `Positivity`, `ZeroExpansion` |
-| `StieltjesInversionInput` | Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, §3.4 (theorem number to be checked) | `ZeroExpansion` |
+**External inputs**: `HerglotzRepresentationInput`, `SchwarzReflectionInput`, `StieltjesInversionInput` (sources in "Literature inputs").
 
 ## `Interfaces` (shared)
 
-Imports: `Objects`, `Inputs`. 0 proved, 1 statements, 0 inputs, 14 other definitions.
+Imports: `Objects`, `Inputs`. 0 theorems in the statement file, 1 statement, 0 inputs, 14 other definitions.
 
-**(ii) Statements**
+**Statements**
 
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `ImagAxisPhaseStatement` | (4.4), (4.2) | proved: `imagAxisPhase_of_even` | — | — |
+| `ImagAxisPhaseStatement` | (4.4), (4.2) | proved | `imagAxisPhase_of_even` (`Uniqueness.lean`) | — |
 
 Predicates (`Prop`-valued, neither statement nor input): `TailBound`, `LocalBound`, `RealSimpleZeros`, `IsLogBranch`, `PowerIdentity`, `ConformalImage`, `UniqueExtremal`, `PeriodicImage`, `CorrectionLimit`, `IsPhaseMap`, `LaplaceRepresentation`, `LogAxisGrowth`, `EnvelopeBound`, `HasBoundaryCorrespondence`.
 
 ## `Competitors` (group A)
 
-Imports: `Interfaces`. 40 proved, 0 statements, 0 inputs, 3 other definitions. Guide: [modules/Competitors.md](modules/Competitors.md).
+Imports: `Interfaces`. 40 theorems in the statement file, 0 statements, 0 inputs, 3 other definitions. Guide: [modules/Competitors.md](modules/Competitors.md).
 
-**(i) Proved theorems**
-
-| Theorem | Conditional on |
-| --- | --- |
-| `HasExpTypeLE.const_nonneg` | — |
-| `HasExpTypeLE.mono` | — |
-| `HasExpTypeLE.const` | — |
-| `HasExpTypeLE.id` | — |
-| `HasExpTypeLE.mul` | — |
-| `HasExpTypeLE.add` | — |
-| `HasExpTypeLE.const_mul` | — |
-| `HasExpTypeLE.comp_mul` | — |
-| `HasExpTypeLE.comp_add` | — |
-| `HasExpTypeLE.comp_neg` | — |
-| `HasExpTypeLE.conj_conj` | — |
-| `HasExpTypeLE.dslope` | — |
-| `norm_sin_le_exp_norm` | — |
-| `hasExpTypeLE_sin` | — |
-| `hasExpTypeLE_csinc` | — |
-| `csinc_ofReal` | — |
-| `norm_csinc_ofReal_le_one` | — |
-| `norm_csinc_ofReal_le_inv` | — |
-| `lpMass_nonneg` | — |
-| `continuous_norm_rpow` | — |
-| `eq_zero_of_integral_eq_zero` | — |
-| `lpMass_comp_mul` | — |
-| `lpMass_comp_mul_mul` | — |
-| `mem_PW_comp_mul_mul` | — |
-| `mem_PW_translate` | — |
-| `IsExtremal.lpMass_eq` | — |
-| `IsExtremal.lpMass_pos` | — |
-| `IsExtremal.extremalValue_pos` | — |
-| `IsExtremal.norm_le_one` | — |
-| `IsExtremal.reflect` | — |
-| `IsExtremal.conj_conj` | — |
-| `IsExtremal.im_eq_zero` | — |
-| `IsExtremal.deriv_zero` | — |
-| `UniqueExtremal.even` | `UniqueExtremal` |
-| `UniqueExtremal.conj_conj` | `UniqueExtremal` |
-| `IsExtremal.comp_mul_not_mem_PW` | — |
-| `sincCompetitor_mem_admissible` | — |
-| `selfCompetitor_mem_admissible` | — |
-| `lpMass_sincCompetitor` | — |
-| `lpMass_selfCompetitor` | — |
+**Theorems in the statement file**: `HasExpTypeLE.const_nonneg`, `HasExpTypeLE.mono`, `HasExpTypeLE.const`, `HasExpTypeLE.id`, `HasExpTypeLE.mul`, `HasExpTypeLE.add`, `HasExpTypeLE.const_mul`, `HasExpTypeLE.comp_mul`, `HasExpTypeLE.comp_add`, `HasExpTypeLE.comp_neg`, `HasExpTypeLE.conj_conj`, `HasExpTypeLE.dslope`, `norm_sin_le_exp_norm`, `hasExpTypeLE_sin`, `hasExpTypeLE_csinc`, `csinc_ofReal`, `norm_csinc_ofReal_le_one`, `norm_csinc_ofReal_le_inv`, `lpMass_nonneg`, `continuous_norm_rpow`, `eq_zero_of_integral_eq_zero`, `lpMass_comp_mul`, `lpMass_comp_mul_mul`, `mem_PW_comp_mul_mul`, `mem_PW_translate`, `IsExtremal.lpMass_eq`, `IsExtremal.lpMass_pos`, `IsExtremal.extremalValue_pos`, `IsExtremal.norm_le_one`, `IsExtremal.reflect`, `IsExtremal.conj_conj`, `IsExtremal.im_eq_zero`, `IsExtremal.deriv_zero`, `UniqueExtremal.even`, `UniqueExtremal.conj_conj`, `IsExtremal.comp_mul_not_mem_PW`, `sincCompetitor_mem_admissible`, `selfCompetitor_mem_admissible`, `lpMass_sincCompetitor`, `lpMass_selfCompetitor`.
 
 Definitions: `csinc`, `sincCompetitor`, `selfCompetitor`.
 
 ## `TailEstimate` (group A)
 
-Imports: `Interfaces`, `Competitors`. 13 proved, 4 statements, 1 inputs, 3 other definitions. Guide: [modules/TailEstimate.md](modules/TailEstimate.md).
+Imports: `Interfaces`, `Competitors`. 13 theorems in the statement file, 4 statements, 1 input, 3 other definitions. Guide: [modules/TailEstimate.md](modules/TailEstimate.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `extremalValue_le_sincCompetitor` | — |
-| `extremalValue_le_selfCompetitor` | — |
-| `tail_le_of_threshold` | — |
-| `two_le_tailThreshold` | — |
-| `tailEstimate_of_threshold` | `ThresholdStatement` |
-| `tailBound_of_tailEstimate` | `TailEstimateStatement` |
-| `localMassConst_pos` | — |
-| `localMassConst_le_one` | — |
-| `threshold` | `LocalMassStatement` |
-| `localMass` | `BernsteinInput` |
-| `tailEstimate` | `BernsteinInput` |
-| `tailBound` | `BernsteinInput` |
-| `tailEstimateUniform` | `BernsteinInput` |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `LocalMassStatement` | Lemma 2.1, tex lines 266–268 | proved: `localMass` (from `BernsteinInput`) | — | — |
-| `ThresholdStatement` | Lemma 2.1, tex lines 264–275 | proved: `threshold` (from `LocalMassStatement`) | — | — |
-| `TailEstimateStatement` | Lemma 2.1, (2.1) | proved: `tailEstimate_of_threshold`, `tailEstimate` (from `BernsteinInput`, `ThresholdStatement`) | — | — |
-| `TailEstimateUniformStatement` | Lemma 2.1, Lemma 5.1 | proved: `tailEstimateUniform` (from `BernsteinInput`) | — | — |
+| `LocalMassStatement` | Lemma 2.1, tex lines 266–268 | proved | `localMass` (`TailEstimate.lean`) | `BernsteinInput` |
+| `ThresholdStatement` | Lemma 2.1, tex lines 264–275 | proved | `threshold` (`TailEstimate.lean`) | `LocalMassStatement` |
+| `TailEstimateStatement` | Lemma 2.1, (2.1) | proved | `tailEstimate` (`TailEstimate.lean`) (also `tailEstimate_of_threshold`) | `BernsteinInput` |
+| `TailEstimateUniformStatement` | Lemma 2.1, Lemma 5.1 | proved | `tailEstimateUniform` (`TailEstimate.lean`) | `BernsteinInput` |
 
-**(iii) External inputs**
+**External inputs**: `BernsteinInput` (sources in "Literature inputs").
 
-| Input | Source | Used by (Lean or guide) |
-| --- | --- | --- |
-| `BernsteinInput` | Bernstein inequality: Levin, *Lectures on entire functions*, Lecture 28; Boas, *Entire functions*, Thm. 11.1.2 (locator unverified) | `LocalMaximal`, `MassDerivative` |
+**Theorems in the statement file**: `extremalValue_le_sincCompetitor`, `extremalValue_le_selfCompetitor`, `tail_le_of_threshold`, `two_le_tailThreshold`, `tailEstimate_of_threshold`, `tailBound_of_tailEstimate`, `localMassConst_pos`, `localMassConst_le_one`, `threshold`, `localMass`, `tailEstimate`, `tailBound`, `tailEstimateUniform`.
 
 Definitions: `localMassConst`, `tailThreshold`, `tailConst`.
 
 ## `LocalMaximal` (group A)
 
-Imports: `Interfaces`, `Competitors`. 6 proved, 6 statements, 2 inputs, 1 other definitions. Guide: [modules/LocalMaximal.md](modules/LocalMaximal.md).
+Imports: `Interfaces`, `Competitors`. 6 theorems in the statement file, 6 statements, 2 inputs, 1 other definition. Guide: [modules/LocalMaximal.md](modules/LocalMaximal.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `peetre_of_bounded` | `PeetreBoundedStatement`, `PlancherelPolyaInput` |
-| `IsExtremal.exists_bound` | — |
-| `peetreIntegral_two_le` | — |
-| `localBound_of` | `PeetreBoundedStatement`, `TailBound` |
-| `bootstrap_key` | — |
-| `peetreBootstrap` | — |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `PeetreStatement` | Lemma 2.2, (2.2) | proved: `peetre_of_bounded` (from `PeetreBoundedStatement`, `PlancherelPolyaInput`) | — | — |
-| `PeetreBoundedStatement` | Lemma 2.2 | planned | M | Schwartz decay API, conditional on `ReproducingInput` |
-| `PeetreBootstrapStatement` | Lemma 2.2, tex lines 301–310 | proved: `peetreBootstrap` | — | — |
-| `PeetreHolderStatement` | Lemma 2.2 | planned | M | Hölder in Mathlib form |
-| `LocalBoundStatement` | (2.5) | planned | S | `LocalBound`; from `localBound_of`, `peetreBounded` (`ReproducingInput`) and `TailEstimate.tailBound` (`BernsteinInput`); needs an import of `TailEstimate` or a later home; S only after `peetreBounded` (review A, RC5) |
-| `LocalHolderStatement` | (2.6) | planned | M | from `LocalBound` only |
+| `PeetreStatement` | Lemma 2.2, (2.2) | proved | `peetre_of_bounded` (`LocalMaximal.lean`) (also `peetre`) | `PeetreBoundedStatement`, `PlancherelPolyaInput` |
+| `PeetreBoundedStatement` | Lemma 2.2 | proved | `peetreBounded` (`Proofs/LocalMaximal.lean`) | `ReproducingInput` |
+| `PeetreBootstrapStatement` | Lemma 2.2, tex lines 301–310 | proved | `peetreBootstrap` (`LocalMaximal.lean`) | — |
+| `PeetreHolderStatement` | Lemma 2.2 | proved | `peetreHolder` (`Proofs/LocalMaximal.lean`) | — |
+| `LocalBoundStatement` | (2.5) | proved | `localBound` (`Proofs/LocalMaximal.lean`) | `BernsteinInput`, `ReproducingInput` |
+| `LocalHolderStatement` | (2.6) | proved | `localHolder_of` (`Proofs/LocalMaximal.lean`) | `LocalBound` |
 
-**(iii) External inputs**
+**External inputs**: `ReproducingInput`, `PlancherelPolyaInput` (sources in "Literature inputs").
 
-| Input | Source | Used by (Lean or guide) |
-| --- | --- | --- |
-| `ReproducingInput` | reproducing formula `f = η ∗ f` of Paley–Wiener theory (Paley–Wiener–Schwartz theorem), tex line 297 | this module only |
-| `PlancherelPolyaInput` | Plancherel–Pólya, Comment. Math. Helv. 10 (1937) 110–163; Levin, *Lectures on entire functions*, Lecture 20 (locator unverified) | this module only |
+**Theorems in the statement file**: `peetre_of_bounded`, `IsExtremal.exists_bound`, `peetreIntegral_two_le`, `localBound_of`, `bootstrap_key`, `peetreBootstrap`.
 
 Definitions: `peetreIntegral`.
 
 ## `BetaIntegral` (group A)
 
-Imports: `Interfaces`. 2 proved, 8 statements, 0 inputs, 3 other definitions. Guide: [modules/BetaIntegral.md](modules/BetaIntegral.md).
+Imports: `Interfaces`. 2 theorems in the statement file, 8 statements, 0 inputs, 3 other definitions. Guide: [modules/BetaIntegral.md](modules/BetaIntegral.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `lt_half_of_mul_lt_one` | — |
-| `betaI_neg_of` | `BetaComparisonStatement`, `BetaTwoDiffStatement`, `RealBetaStrictAntiStatement` |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `BetaIntegrableStatement` | — | planned | M | continuity and tail bound |
-| `BetaComparisonStatement` | tex lines 366–369 | planned | S | given `BetaIntegrableStatement` |
-| `BetaTwoFormulaStatement` | tex line 372 | planned | L | two substitutions and Tonelli on a triangle |
-| `BetaTwoDiffStatement` | — | planned | M | cpow/rpow bookkeeping |
-| `RealBetaStrictAntiStatement` | — | planned | M | integrability of the Beta integrands |
-| `RealBetaGammaStatement` | — | planned | M | cpow/rpow bookkeeping |
-| `BetaTwoSecStatement` | tex line 373 | planned | M | secondary: only the sign is used |
-| `BetaNegStatement` | Lemma 2.3 | proved: `betaI_neg_of` (from `BetaComparisonStatement`, `BetaTwoDiffStatement`, `RealBetaStrictAntiStatement`) | — | — |
+| `BetaIntegrableStatement` | — | proved | `betaIntegrable` (`Proofs/BetaIntegral.lean`) | — |
+| `BetaComparisonStatement` | tex lines 366–369 | proved | `betaComparison` (`Proofs/BetaIntegral.lean`) | — |
+| `BetaTwoFormulaStatement` | tex line 372 | proved | `betaTwoFormula` (`Proofs/BetaIntegral.lean`) | — |
+| `BetaTwoDiffStatement` | — | proved | `betaTwoDiff` (`Proofs/BetaIntegral.lean`) | — |
+| `RealBetaStrictAntiStatement` | — | proved | `realBetaStrictAnti` (`Proofs/BetaIntegral.lean`) | — |
+| `RealBetaGammaStatement` | — | proved | `realBetaGamma` (`Proofs/BetaIntegral.lean`) | — |
+| `BetaTwoSecStatement` | tex line 373 | proved | `betaTwoSec` (`Proofs/BetaIntegral.lean`) | — |
+| `BetaNegStatement` | Lemma 2.3 | proved | `betaNeg` (`Proofs/BetaIntegral.lean`) (also `betaI_neg_of`) | — |
+
+**Theorems in the statement file**: `lt_half_of_mul_lt_one`, `betaI_neg_of`.
 
 Definitions: `betaIntegrand`, `betaI`, `realBeta`.
 
 ## `SimpleZeros` (group A)
 
-Imports: `Interfaces`, `Competitors`, `BetaIntegral`. 12 proved, 8 statements, 2 inputs, 4 other definitions. Guide: [modules/SimpleZeros.md](modules/SimpleZeros.md).
+Imports: `Interfaces`, `Competitors`, `BetaIntegral`. 12 theorems in the statement file, 8 statements, 2 inputs, 4 other definitions. Guide: [modules/SimpleZeros.md](modules/SimpleZeros.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `ZeroEnumerationExistsStatement.reflect` | `ZeroEnumerationExistsStatement` |
-| `ZeroEnumeration.tendsto_atTop` | — |
-| `ZeroEnumeration.exists_mem_Ioo` | — |
-| `dslope_dslope_of_ne` | — |
-| `differentiable_zeroSplit` | — |
-| `zeroSplit_eq` | — |
-| `zeroSplit_zero` | — |
-| `zeroSplitAdmissible_of_mem` | `ZeroSplitMemStatement` |
-| `zeroSplit_ofReal_add` | — |
-| `simpleZeros_of` | `MultiplicityBoundInput`, `RealZerosStatement`, `ZeroOrderStatement`, `ZeroSplitDecreaseStatement` |
-| `zeroDensity_of` | `CartwrightLevinsonInput`, `SimpleZerosStatement` |
-| `zeroOrder` | — |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `RealZerosStatement` | Lemma 2.3 (first part); [BCOS, Lemma 3.2] | planned | M | identity theorem and a strict integral inequality |
-| `ZeroOrderStatement` | Lemma 2.3 | proved: `zeroOrder` | — | — |
-| `ZeroSplitMemStatement` | tex line 341 | planned | M | integrability glue (`zeroSplitMem`); the admissible form follows by `zeroSplitAdmissible_of_mem` |
-| `ZeroSplitAdmissibleStatement` | tex line 341 | proved: `zeroSplitAdmissible_of_mem` (from `ZeroSplitMemStatement`) | — | — |
-| `ZeroSplitDecreaseStatement` | Lemma 2.3, tex lines 344–374 | planned | L | dominated convergence, two cases; needs `BetaNegStatement` |
-| `SimpleZerosStatement` | Lemma 2.3 | proved: `simpleZeros_of` (from `MultiplicityBoundInput`, `RealZerosStatement`, `ZeroOrderStatement`, `ZeroSplitDecreaseStatement`) | — | `RealSimpleZeros` |
-| `ZeroDensityStatement` | Lemma 2.3, (2.7) | proved: `zeroDensity_of` (from `CartwrightLevinsonInput`, `SimpleZerosStatement`) | — | — |
-| `ZeroEnumerationExistsStatement` | tex line 192, (2.7) | planned | M | `zeroEnumerationExists_of` from `ZeroDensityStatement` and the identity theorem (enumeration of a discrete subset of `ℝ`; review A, RC1) |
+| `RealZerosStatement` | Lemma 2.3 (first part); [BCOS, Lemma 3.2] | proved | `realZeros` (`Proofs/SimpleZeros.lean`) | — |
+| `ZeroOrderStatement` | Lemma 2.3 | proved | `zeroOrder` (`SimpleZeros.lean`) | — |
+| `ZeroSplitMemStatement` | tex line 341 | proved | `zeroSplitMem` (`Proofs/SimpleZeros.lean`) | — |
+| `ZeroSplitAdmissibleStatement` | tex line 341 | proved | `zeroSplitAdmissible_of_mem` (`SimpleZeros.lean`) | `ZeroSplitMemStatement` |
+| `ZeroSplitDecreaseStatement` | Lemma 2.3, tex lines 344–374 | proved | `zeroSplitDecrease` (`Proofs/SimpleZeros.lean`) | `BetaNegStatement` |
+| `SimpleZerosStatement` | Lemma 2.3 | proved | `simpleZeros` (`Proofs/SimpleZeros.lean`) (also `simpleZeros_of`) | `MultiplicityBoundInput` |
+| `ZeroDensityStatement` | Lemma 2.3, (2.7) | proved | `zeroDensity` (`Proofs/SimpleZeros.lean`) (also `zeroDensity_of`) | `CartwrightLevinsonInput`, `MultiplicityBoundInput` |
+| `ZeroEnumerationExistsStatement` | tex line 192, (2.7) | proved | `zeroEnumerationExists_of` (`Proofs/SimpleZeros.lean`) (also `MainAssemblyAux.zeroEnumerationExists`) | `ZeroDensityStatement` |
 
-**(iii) External inputs**
+**External inputs**: `MultiplicityBoundInput`, `CartwrightLevinsonInput` (sources in "Literature inputs").
 
-| Input | Source | Used by (Lean or guide) |
-| --- | --- | --- |
-| `MultiplicityBoundInput` | [BCOS, Lemma 3.2] (corrected; proof via [BCOS, Lemma 3.1]) | this module only |
-| `CartwrightLevinsonInput` | Cartwright–Levinson: Levin, *Lectures on entire functions*, AMS 1996, Lecture 17 (the paper's [Levin, p. 129]) | `Competitors`, `DifferentialEquation` |
+**Theorems in the statement file**: `ZeroEnumerationExistsStatement.reflect`, `ZeroEnumeration.tendsto_atTop`, `ZeroEnumeration.exists_mem_Ioo`, `dslope_dslope_of_ne`, `differentiable_zeroSplit`, `zeroSplit_eq`, `zeroSplit_zero`, `zeroSplitAdmissible_of_mem`, `zeroSplit_ofReal_add`, `simpleZeros_of`, `zeroDensity_of`, `zeroOrder`.
 
 Predicates (`Prop`-valued, neither statement nor input): `HasZeroOfOrder`.
 
@@ -362,421 +425,244 @@ Definitions: `zeroSplit`, `zeroCountPos`, `zeroCountNeg`.
 
 ## `CauchyTransform` (group B)
 
-Imports: `Interfaces`, `Competitors`. 12 proved, 7 statements, 1 inputs, 1 other definitions. Guide: [modules/CauchyTransform.md](modules/CauchyTransform.md).
+Imports: `Interfaces`, `Competitors`. 12 theorems in the statement file, 7 statements, 1 input, 1 other definition. Guide: [modules/CauchyTransform.md](modules/CauchyTransform.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `continuous_comp_ofReal_of_mem_PW` | — |
-| `continuous_norm_rpow_of_mem_PW` | — |
-| `ofReal_sub_ne_zero` | — |
-| `im_le_norm_ofReal_sub` | — |
-| `norm_inv_ofReal_sub_le` | — |
-| `continuous_inv_ofReal_sub` | — |
-| `integrable_massCauchy_integrand` | — |
-| `integrable_cauchyG_integrand` | — |
-| `cauchyG_eq_mass_add` | — |
-| `im_mul_cauchyG_integrand` | — |
-| `im_cauchyG` | — |
-| `im_cauchyG_pos` | — |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `CauchyDerivStatement` | (3.3) | planned | M | differentiation under the integral sign |
-| `CauchyGrowthStatement` | Lemma 3.3, (3.10), Lemma 2.1 | planned | M | from `CauchyGrowthExplicitStatement` and `TailBound` |
-| `CauchyGrowthExplicitStatement` | Lemma 3.3 | planned | M | splitting of the integral (Lemma 3.3) |
-| `CauchyNearZeroStatement` | Lemma 3.3 | planned | M | from `SegmentContinuationStatement` |
-| `SegmentContinuationStatement` | Lemmas 3.2–3.4 | planned | L | Plemelj continuation of Cauchy integrals; about 300 lines |
-| `CauchyContinuationStatement` | Lemma 3.4 | planned | M | from `SegmentContinuationStatement` |
-| `OrthogonalityIntegrableStatement` | (1.2) | planned | M | local integrability at the zeros |
+| `CauchyDerivStatement` | (3.3) | proved | `hasDerivAt_cauchyG` (`Proofs/CauchyTransform.lean`) | — |
+| `CauchyGrowthStatement` | Lemma 3.3, (3.10), Lemma 2.1 | proved | `cauchyGrowth` (`Proofs/CauchyTransform.lean`) | `TailBound` |
+| `CauchyGrowthExplicitStatement` | Lemma 3.3 | proved | `cauchyGrowthExplicit` (`Proofs/CauchyTransform.lean`) | — |
+| `CauchyNearZeroStatement` | Lemma 3.3 | proved | `cauchyNearZero` (`Proofs/CauchyTransform.lean`) | — |
+| `SegmentContinuationStatement` | Lemmas 3.2–3.4 | proved | `segmentContinuation` (`Proofs/CauchyTransform.lean`) | — |
+| `CauchyContinuationStatement` | Lemma 3.4 | proved | `cauchyContinuation` (`Proofs/CauchyTransform.lean`) | — |
+| `OrthogonalityIntegrableStatement` | (1.2) | proved | `orthogonalityIntegrable` (`Proofs/CauchyTransform.lean`) | — |
 
-**(iii) External inputs**
+**External inputs**: `OrthogonalityInput` (sources in "Literature inputs").
 
-| Input | Source | Used by (Lean or guide) |
-| --- | --- | --- |
-| `OrthogonalityInput` | [BCOS, Lemma 3.3(a)], from the first-variation lemma [BCOS, Lemma 3.1] (the paper cites "[BCOS, Lemma 3.1]"); orthogonality relation (1.2) | `DifferentialEquation`, `LocalCauchy`, `PowerIdentity` |
+**Theorems in the statement file**: `continuous_comp_ofReal_of_mem_PW`, `continuous_norm_rpow_of_mem_PW`, `ofReal_sub_ne_zero`, `im_le_norm_ofReal_sub`, `norm_inv_ofReal_sub_le`, `continuous_inv_ofReal_sub`, `integrable_massCauchy_integrand`, `integrable_cauchyG_integrand`, `cauchyG_eq_mass_add`, `im_mul_cauchyG_integrand`, `im_cauchyG`, `im_cauchyG_pos`.
 
 Definitions: `massCauchy`.
 
 ## `DifferentialEquation` (group B)
 
-Imports: `CauchyTransform`, `SimpleZeros`. 5 proved, 6 statements, 1 inputs, 0 other definitions. Guide: [modules/DifferentialEquation.md](modules/DifferentialEquation.md).
+Imports: `CauchyTransform`, `SimpleZeros`. 5 theorems in the statement file, 6 statements, 1 input, 0 other definitions. Guide: [modules/DifferentialEquation.md](modules/DifferentialEquation.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `deriv_div_eq_of_differentialEquation` | `DifferentialEquationStatement` |
-| `one_div_mul_sub_eq` | — |
-| `one_div_sub_add_one_div` | — |
-| `orthogonality_shift_identity` | — |
-| `div_sub_eq_one_add` | — |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `LinearZeroCountStatement` | (2.7), Lemma 2.3 | predicate | — | hypothesis predicate; supplied by `LinearZeroCountOfDensityStatement` |
-| `LinearZeroCountOfDensityStatement` | Lemma 2.3, (2.7) | planned | S | `LinearZeroCountStatement`, `ZeroDensityStatement`; bridge from (2.7); plan in the guide §5 |
-| `IntegrationByPartsStatement` | (3.4) | planned | L | local absolute continuity of `\|φ\|^p` at the zeros, given `HadamardPartialFractionInput` |
-| `PartialFractionSummabilityStatement` | (3.5), (3.4) | planned | L | dyadic summation |
-| `ZeroTermIdentityStatement` | (1.2), Lemma 3.1 | planned | M | two uses of (1.2) (`OrthogonalityInput`) |
-| `DifferentialEquationStatement` | Lemma 3.1, (1.4), (3.2) | planned | M | assembly of the three statements above |
+| `LinearZeroCountStatement` | (2.7), Lemma 2.3 | predicate | — | supplied by `LinearZeroCountOfDensityStatement` |
+| `LinearZeroCountOfDensityStatement` | Lemma 2.3, (2.7) | proved | `linearZeroCountOfDensity` (`Proofs/DifferentialEquation.lean`) | — |
+| `IntegrationByPartsStatement` | (3.4) | proved | `integrationByParts` (`Proofs/DifferentialEquation.lean`) | `HadamardPartialFractionInput`, `LinearZeroCountStatement`, `LocalBound`, `RealSimpleZeros` |
+| `PartialFractionSummabilityStatement` | (3.5), (3.4) | proved | `partialFractionSummability` (`Proofs/DifferentialEquation.lean`) | `LinearZeroCountStatement`, `LocalBound` |
+| `ZeroTermIdentityStatement` | (1.2), Lemma 3.1 | proved | `zeroTermIdentity` (`Proofs/DifferentialEquation.lean`) | `OrthogonalityInput` |
+| `DifferentialEquationStatement` | Lemma 3.1, (1.4), (3.2) | proved | `differentialEquation` (`Proofs/DifferentialEquation.lean`) (also `DifferentialEquationAux.differentialEquation_of_statements`) | `HadamardPartialFractionInput`, `LinearZeroCountStatement`, `LocalBound`, `OrthogonalityInput`, `RealSimpleZeros` |
 
-**(iii) External inputs**
+**External inputs**: `HadamardPartialFractionInput` (sources in "Literature inputs").
 
-| Input | Source | Used by (Lean or guide) |
-| --- | --- | --- |
-| `HadamardPartialFractionInput` | Hadamard factorization: [Levin, Ch. I, §10] or Boas, *Entire functions*, Ch. 2 (references to be checked) | `PowerIdentity` |
+**Theorems in the statement file**: `deriv_div_eq_of_differentialEquation`, `one_div_mul_sub_eq`, `one_div_sub_add_one_div`, `orthogonality_shift_identity`, `div_sub_eq_one_add`.
 
 ## `LocalCauchy` (group B)
 
-Imports: `CauchyTransform`. 3 proved, 11 statements, 0 inputs, 5 other definitions. Guide: [modules/LocalCauchy.md](modules/LocalCauchy.md).
+Imports: `CauchyTransform`. 3 theorems in the statement file, 11 statements, 0 inputs, 5 other definitions. Guide: [modules/LocalCauchy.md](modules/LocalCauchy.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `localConstantA_pos` | — |
-| `localConstSmall_pos` | — |
-| `localConstOne_pos` | — |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `LocalConstLargePosStatement` | — | planned | M | with `VerticalLimitStatement` |
-| `LocalIntegralAStatement` | — | planned | M | a Mellin transform not in Mathlib (Beta/Gamma are) |
-| `LocalJSmallStatement` | Lemma 3.2 | planned | L | homogeneity argument; the `q = 0` case is moderate |
-| `LocalJOneStatement` | — | planned | M | logarithmic case |
-| `LocalJDivisionStatement` | — | planned | S | division of the integrand |
-| `VerticalLimitStatement` | (3.9), (1.2) | planned | M | (1.2) at `τ` and dominated convergence |
-| `LocalZeroLimitStatement` | — | planned | S | from each of the three expansions |
-| `LocalExpansionSmallStatement` | (3.6) | planned | L | bookkeeping of holomorphic remainders |
-| `LocalExpansionOneStatement` | (3.7) | planned | L | bookkeeping of holomorphic remainders |
-| `LocalExpansionLargeStatement` | (3.8) | planned | L | bookkeeping of holomorphic remainders |
-| `CauchyBoundaryContinuityStatement` | — | planned | M | from the expansions and `CauchyContinuationStatement` |
+| `LocalConstLargePosStatement` | — | proved | `localConstLarge_pos` (`Proofs/LocalCauchy.lean`) | — |
+| `LocalIntegralAStatement` | — | proved | `localIntegralA` (`Proofs/LocalCauchy.lean`) | — |
+| `LocalJSmallStatement` | Lemma 3.2 | proved | `localJSmall` (`Proofs/LocalCauchy.lean`) | — |
+| `LocalJOneStatement` | — | proved | `localJOne` (`Proofs/LocalCauchy.lean`) | — |
+| `LocalJDivisionStatement` | — | proved | `localJDivision` (`Proofs/LocalCauchy.lean`) | — |
+| `VerticalLimitStatement` | (3.9), (1.2) | proved | `verticalLimit` (`Proofs/LocalCauchy.lean`) | `OrthogonalityInput` |
+| `LocalZeroLimitStatement` | — | proved | `localZeroLimit` (`Proofs/LocalCauchy.lean`) | `OrthogonalityInput`, `RealSimpleZeros` |
+| `LocalExpansionSmallStatement` | (3.6) | proved | `localExpansionSmall` (`Proofs/LocalCauchy.lean`) | `OrthogonalityInput`, `RealSimpleZeros` |
+| `LocalExpansionOneStatement` | (3.7) | proved | `localExpansionOne` (`Proofs/LocalCauchy.lean`) | `OrthogonalityInput`, `RealSimpleZeros` |
+| `LocalExpansionLargeStatement` | (3.8) | proved | `localExpansionLarge` (`Proofs/LocalCauchy.lean`) | `OrthogonalityInput`, `RealSimpleZeros` |
+| `CauchyBoundaryContinuityStatement` | — | proved | `cauchyBoundaryContinuity` (`Proofs/LocalCauchy.lean`) (also `cauchyBoundaryContinuity_of`) | `OrthogonalityInput`, `RealSimpleZeros` |
+
+**Theorems in the statement file**: `localConstantA_pos`, `localConstSmall_pos`, `localConstOne_pos`.
 
 Definitions: `localConstantA`, `localConstSmall`, `localConstOne`, `localConstLarge`, `localJ`.
 
 ## `Univalence` (group B)
 
-Imports: `Interfaces`. 5 proved, 0 statements, 0 inputs, 0 other definitions. Guide: [modules/Univalence.md](modules/Univalence.md).
+Imports: `Interfaces`. 5 theorems in the statement file, 0 statements, 0 inputs, 0 other definitions. Guide: [modules/Univalence.md](modules/Univalence.md).
 
-**(i) Proved theorems**
-
-| Theorem | Conditional on |
-| --- | --- |
-| `injOn_of_re_mul_deriv_pos` | — |
-| `injOn_of_im_deriv_neg` | — |
-| `im_ofReal_div_neg` | — |
-| `IsNormalizedPrimitive.injOn` | — |
-| `IsPeriodicPrimitive.injOn` | — |
+**Theorems in the statement file**: `injOn_of_re_mul_deriv_pos`, `injOn_of_im_deriv_neg`, `im_ofReal_div_neg`, `IsNormalizedPrimitive.injOn`, `IsPeriodicPrimitive.injOn`.
 
 ## `PowerIdentity` (group B)
 
-Imports: `CauchyTransform`, `DifferentialEquation`, `LocalCauchy`, `Univalence`. 2 proved, 15 statements, 0 inputs, 4 other definitions. Guide: [modules/PowerIdentity.md](modules/PowerIdentity.md).
+Imports: `CauchyTransform`, `DifferentialEquation`, `LocalCauchy`, `Univalence`. 2 theorems in the statement file, 15 statements, 0 inputs, 4 other definitions. Guide: [modules/PowerIdentity.md](modules/PowerIdentity.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `IsNormalizedPrimitive.eqOn` | — |
-| `powerIdentity_of_logFormula` | `IsLogBranch`, `LogFormulaStatement` |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `UpperHalfPlanePrimitiveStatement` | — | planned | M | exhaustion of `ℍ` by discs (`DifferentiableOn.isExactOn_ball`) |
-| `NormalizedPrimitiveExistsStatement` | (3.13) | planned | M | from `UpperHalfPlanePrimitiveStatement` and `CauchyNearZeroStatement` |
-| `NormalizedPrimitiveBigOStatement` | (3.13) | planned | M | from `CauchyNearZeroStatement` |
-| `LogBranchExistsStatement` | — | planned | M | `IsLogBranch`; real zeros and `φ(0) = 1` |
-| `LogFormulaStatement` | (3.14), (4.3) | planned | M | branch bookkeeping, given the ODE |
-| `PrimitiveContinuationStatement` | Lemma 3.4 | planned | M | from `CauchyContinuationStatement` |
-| `BoundaryRelationStatement` | Lemma 3.4, (3.15) | planned | M | `Im G_p(x + i0) = π x² \|φ(x)\|^p` |
-| `AroundZeroStatement` | (3.16) | planned | M | from `CauchyNearZeroStatement` |
-| `PositiveIntervalStatement` | (3.17)–(3.18), Lemma 3.5 | planned | L | jump of `Im L` at the zeros, induction |
-| `NegativeIntervalStatement` | — | planned | L | jump of `Im L` at the zeros, induction |
-| `ZeroArgLimitStatement` | Lemma 3.5 | planned | L | from the local expansions of `LocalCauchy` |
-| `ZeroImWLimitStatement` | Lemma 3.5 | planned | L | from the local expansions of `LocalCauchy` |
-| `ZeroLimitExistsStatement` | (3.6) | planned | M | from `LocalExpansionSmallStatement` (Lemma 3.2, (3.6)): `W_p'` is integrable near a zero for `p < 1` |
-| `ZeroCornerLimitStatement` | — | planned | M | from `ZeroLimitExistsStatement`, `ZeroImWLimitStatement`, `BoundaryRelationStatement` and `ZeroArgLimitStatement` (review B, R1) |
-| `BoundaryCurveStatement` | (3.17)–(3.18) | planned | L | from the interval statements and Lemma 3.5 |
+| `UpperHalfPlanePrimitiveStatement` | — | proved | `upperHalfPlanePrimitive` (`Proofs/PowerIdentity.lean`) | — |
+| `NormalizedPrimitiveExistsStatement` | (3.13) | proved | `normalizedPrimitiveExists` (`Proofs/PowerIdentity.lean`) | `CauchyDerivStatement`, `CauchyNearZeroStatement` |
+| `NormalizedPrimitiveBigOStatement` | (3.13) | proved | `IsNormalizedPrimitive.bigO` (`Proofs/PowerIdentity.lean`) | `CauchyNearZeroStatement` |
+| `LogBranchExistsStatement` | — | proved | `logBranchExists` (`Proofs/PowerIdentity.lean`) | `RealSimpleZeros` |
+| `LogFormulaStatement` | (3.14), (4.3) | proved | `logFormula` (`Proofs/PowerIdentity.lean`) | `CauchyNearZeroStatement`, `DifferentialEquationStatement`, `IsLogBranch` |
+| `PrimitiveContinuationStatement` | Lemma 3.4 | proved | `primitiveContinuation` (`Proofs/PowerIdentity.lean`) (also `PowerIdentityAux.primitiveContinuation_aux`) | `CauchyContinuationStatement` |
+| `BoundaryRelationStatement` | Lemma 3.4, (3.15) | proved | `boundaryRelation` (`Proofs/PowerIdentity.lean`) | `CauchyContinuationStatement`, `IsLogBranch`, `LogFormulaStatement` |
+| `AroundZeroStatement` | (3.16) | proved | `aroundZero` (`Proofs/PowerIdentity.lean`) | `CauchyContinuationStatement`, `CauchyNearZeroStatement` |
+| `PositiveIntervalStatement` | (3.17)–(3.18), Lemma 3.5 | proved | `positiveInterval` (`Proofs/PowerIdentity.lean`) | `CauchyContinuationStatement`, `IsLogBranch`, `LogFormulaStatement`, `RealSimpleZeros` |
+| `NegativeIntervalStatement` | — | proved | `negativeInterval` (`Proofs/PowerIdentity.lean`) | `CauchyContinuationStatement`, `IsLogBranch`, `LogFormulaStatement`, `RealSimpleZeros` |
+| `ZeroArgLimitStatement` | Lemma 3.5 | proved | `zeroArgLimit` (`Proofs/PowerIdentity.lean`) | `CauchyContinuationStatement`, `LocalExpansionLargeStatement`, `LocalExpansionOneStatement`, `LocalExpansionSmallStatement`, `RealSimpleZeros` |
+| `ZeroImWLimitStatement` | Lemma 3.5 | proved | `zeroImWLimit` (`Proofs/PowerIdentity.lean`) | `NegativeIntervalStatement`, `PositiveIntervalStatement`, `ZeroArgLimitStatement` |
+| `ZeroLimitExistsStatement` | (3.6) | proved | `zeroLimitExists` (`Proofs/PowerIdentity.lean`) | `LocalExpansionSmallStatement`, `RealSimpleZeros` |
+| `ZeroCornerLimitStatement` | — | proved | `zeroCornerLimit` (`Proofs/PowerIdentity.lean`) | `BoundaryRelationStatement`, `ZeroArgLimitStatement`, `ZeroImWLimitStatement`, `ZeroLimitExistsStatement` |
+| `BoundaryCurveStatement` | (3.17)–(3.18) | proved | `boundaryCurve` (`Proofs/PowerIdentity.lean`) | `AroundZeroStatement`, `BoundaryRelationStatement`, `NegativeIntervalStatement`, `PositiveIntervalStatement`, `ZeroArgLimitStatement` |
+
+**Theorems in the statement file**: `IsNormalizedPrimitive.eqOn`, `powerIdentity_of_logFormula`.
 
 Definitions: `vPlus`, `vMinus`, `arcStart`, `boundaryArc`.
 
 ## `ImageDomain` (group C)
 
-Imports: `Interfaces`. 57 proved, 1 statements, 0 inputs, 4 other definitions. Guide: [modules/ImageDomain.md](modules/ImageDomain.md).
+Imports: `Interfaces`. 57 theorems in the statement file, 1 statement, 0 inputs, 4 other definitions. Guide: [modules/ImageDomain.md](modules/ImageDomain.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `reflectHalf_re` | — |
-| `reflectHalf_im` | — |
-| `reflectHalf_reflectHalf` | — |
-| `continuous_reflectHalf` | — |
-| `sin_pos_of_mem_strip` | — |
-| `mem_pocketPlus_iff_exp` | — |
-| `pocketPlus_eq_closed` | — |
-| `isClosed_pocketPlus` | — |
-| `re_nonpos_of_mem_pocketPlus` | — |
-| `mem_pocketPlus_of_add` | — |
-| `mem_pocketPlus_succ_iff` | — |
-| `mem_pocketPlus_reflect_center` | — |
-| `mem_pocketMinus_iff` | — |
-| `pocketMinus_eq_preimage` | — |
-| `isClosed_pocketMinus` | — |
-| `re_nonpos_of_mem_pocketMinus` | — |
-| `pocketMinus_eq_pocketPlus` | — |
-| `mem_imageDomain` | — |
-| `mem_periodicDomain` | — |
-| `imageDomain_reflect` | — |
-| `mem_imageDomain_of_re_pos` | — |
-| `mem_periodicDomain_of_re_pos` | — |
-| `add_ofReal_mem_imageDomain` | — |
-| `add_ofReal_mem_periodicDomain` | — |
-| `sub_period_mem_periodicDomain` | — |
-| `strip_subset_imageDomain` | — |
-| `tip_mem_pocketMinus_zero` | — |
-| `eq_pi_div_two_of_sin_eq_one` | — |
-| `periodicDomain_subset_imageDomain_iff` | — |
-| `imageDomain_two` | — |
-| `locallyFinite_pocketPlus` | — |
-| `isClosed_iUnion_pocketPlus` | — |
-| `isOpen_periodicDomain` | — |
-| `isOpen_imageDomain` | — |
-| `imageDomain_ne_univ` | — |
-| `isSimplyConnected_of_add_ofReal_mem` | — |
-| `isSimplyConnected_imageDomain` | — |
-| `isSimplyConnected_periodicDomain` | — |
-| `isPathConnected_imageDomain` | — |
-| `arcPoint_re` | — |
-| `arcPoint_im` | — |
-| `arcPoint_mem_pocketPlus` | — |
-| `arcPoint_pi_div_two` | — |
-| `tip_mem_pocketPlus` | — |
-| `periodicDomain_ne_univ` | — |
-| `arcRange_subset` | — |
-| `sin_le_sin_of_abs_le` | — |
-| `arcPoint_add_mem_periodicDomain` | — |
-| `arcPoint_mem_frontier_periodicDomain` | — |
-| `arcPoint_add_mem_imageDomain` | — |
-| `arcPoint_mem_frontier` | — |
-| `reflectHalf_arcPoint_mem_frontier` | — |
-| `arcPoint_corner` | — |
-| `corner_mem_pocketPlus` | — |
-| `pocketPlus_inter_succ_nonempty` | — |
-| `corner_mem_frontier` | — |
-| `pocketPlus_disjoint` | — |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `FrontierImageDomainStatement` | (3.17)–(3.18), Lemma 3.5 | planned | M | elementary geometry of the pockets, about 120 lines |
+| `FrontierImageDomainStatement` | (3.17)–(3.18), Lemma 3.5 | proved | `frontierImageDomain` (`Proofs/ImageDomain.lean`) | — |
+
+**Theorems in the statement file**: `reflectHalf_re`, `reflectHalf_im`, `reflectHalf_reflectHalf`, `continuous_reflectHalf`, `sin_pos_of_mem_strip`, `mem_pocketPlus_iff_exp`, `pocketPlus_eq_closed`, `isClosed_pocketPlus`, `re_nonpos_of_mem_pocketPlus`, `mem_pocketPlus_of_add`, `mem_pocketPlus_succ_iff`, `mem_pocketPlus_reflect_center`, `mem_pocketMinus_iff`, `pocketMinus_eq_preimage`, `isClosed_pocketMinus`, `re_nonpos_of_mem_pocketMinus`, `pocketMinus_eq_pocketPlus`, `mem_imageDomain`, `mem_periodicDomain`, `imageDomain_reflect`, `mem_imageDomain_of_re_pos`, `mem_periodicDomain_of_re_pos`, `add_ofReal_mem_imageDomain`, `add_ofReal_mem_periodicDomain`, `sub_period_mem_periodicDomain`, `strip_subset_imageDomain`, `tip_mem_pocketMinus_zero`, `eq_pi_div_two_of_sin_eq_one`, `periodicDomain_subset_imageDomain_iff`, `imageDomain_two`, `locallyFinite_pocketPlus`, `isClosed_iUnion_pocketPlus`, `isOpen_periodicDomain`, `isOpen_imageDomain`, `imageDomain_ne_univ`, `isSimplyConnected_of_add_ofReal_mem`, `isSimplyConnected_imageDomain`, `isSimplyConnected_periodicDomain`, `isPathConnected_imageDomain`, `arcPoint_re`, `arcPoint_im`, `arcPoint_mem_pocketPlus`, `arcPoint_pi_div_two`, `tip_mem_pocketPlus`, `periodicDomain_ne_univ`, `arcRange_subset`, `sin_le_sin_of_abs_le`, `arcPoint_add_mem_periodicDomain`, `arcPoint_mem_frontier_periodicDomain`, `arcPoint_add_mem_imageDomain`, `arcPoint_mem_frontier`, `reflectHalf_arcPoint_mem_frontier`, `arcPoint_corner`, `corner_mem_pocketPlus`, `pocketPlus_inter_succ_nonempty`, `corner_mem_frontier`, `pocketPlus_disjoint`.
 
 Definitions: `reflectHalf`, `arcPoint`, `arcRange`, `periodicArcRange`.
 
 ## `BoundarySurjectivity` (group C)
 
-Imports: `Interfaces`. 2 proved, 1 statements, 3 inputs, 1 other definitions. Guide: [modules/BoundarySurjectivity.md](modules/BoundarySurjectivity.md).
+Imports: `Interfaces`. 2 theorems in the statement file, 1 statement, 3 inputs, 1 other definition. Guide: [modules/BoundarySurjectivity.md](modules/BoundarySurjectivity.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `coeff_eq_zero_of_hasSum` | — |
-| `eq_mul_of_hasSum` | — |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `BoundarySurjectivityStatement` | Lemma 3.7 | planned | L | from `RiemannMappingInput`, `UnimodularParsevalInput`, `AreaInequalityInput` and `coeff_eq_zero_of_hasSum`; about 450–600 lines (review C) |
+| `BoundarySurjectivityStatement` | Lemma 3.7 | proved | `boundarySurjectivity` (`Proofs/BoundarySurjectivity.lean`) | `AreaInequalityInput`, `RiemannMappingInput`, `UnimodularParsevalInput` |
 
-**(iii) External inputs**
+**External inputs**: `RiemannMappingInput`, `UnimodularParsevalInput`, `AreaInequalityInput` (sources in "Literature inputs").
 
-| Input | Source | Used by (Lean or guide) |
-| --- | --- | --- |
-| `RiemannMappingInput` | Ahlfors, *Complex Analysis*, Ch. 6, Thm. 1 | this module only |
-| `UnimodularParsevalInput` | Garnett, *Bounded analytic functions*, Ch. II; Duren, *Theory of H^p spaces*, §1.1 and §2.4 (sections to be checked) | this module only |
-| `AreaInequalityInput` | Duren, *Univalent functions*, Ch. 2; Pommerenke, *Univalent functions*, §1.3 (sections to be checked) | this module only |
+**Theorems in the statement file**: `coeff_eq_zero_of_hasSum`, `eq_mul_of_hasSum`.
 
 Definitions: `taylorCoeff`.
 
 ## `ConformalImage` (group C)
 
-Imports: `ImageDomain`, `BoundarySurjectivity`, `PowerIdentity`. 7 proved, 4 statements, 0 inputs, 0 other definitions. Guide: [modules/ConformalImage.md](modules/ConformalImage.md).
+Imports: `ImageDomain`, `BoundarySurjectivity`, `PowerIdentity`. 7 theorems in the statement file, 4 statements, 0 inputs, 0 other definitions. Guide: [modules/ConformalImage.md](modules/ConformalImage.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `boundaryArc_eq` | — |
-| `arcPoint_corner_eq` | — |
-| `ZeroCornerLimitStatement.tendsto_shiftedMap` | `ZeroCornerLimitStatement` |
-| `IsNormalizedPrimitive.tendsto_im_I_mul` | — |
-| `notMem_image_of_mapClusterPt` | — |
-| `mapsTo_imageDomain` | `FrontierClusterStatement` |
-| `conformalImage_of_boundary` | `BoundaryLimitStatement`, `BoundarySurjectivityStatement`, `FrontierClusterStatement` |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `BoundaryLimitStatement` | Lemma 3.7 | planned | M | hypothesis of Lemma 3.7 for `Ψ_p`; from `BoundaryArcStatement` and `FrontierImageDomainStatement` |
-| `FrontierClusterStatement` | — | planned | M | from `BoundaryArcStatement` and `FrontierImageDomainStatement` |
-| `BoundaryArcStatement` | (3.16)–(3.18), Lemma 3.5, tex line 550, Theorem 3.6 | planned | M | assembly of `PowerIdentity` boundary statements (`BoundaryCurveStatement`, Lemma 3.5) through `boundaryArc_eq`; the corner limits for `p < 1` are `ZeroCornerLimitStatement` (`PowerIdentity`), translated by `ZeroCornerLimitStatement.tendsto_shiftedMap` |
-| `ShiftedMapBoundaryCorrespondenceStatement` | — | planned | XL | `ConformalImage`, `HasBoundaryCorrespondence`; Carathéodory-type boundary correspondence for `Ψ_p` (prime ends; guide §4); no detailed proof route yet. Unsupplied hypothesis of the chains of Theorems 1.2 and 1.4 |
+| `BoundaryLimitStatement` | Lemma 3.7 | proved | `boundaryLimit_of_boundaryArc` (`Proofs/ConformalImage.lean`) | `BoundaryArcStatement` |
+| `FrontierClusterStatement` | — | proved | `frontierCluster_of_boundaryArc` (`Proofs/ConformalImage.lean`) | `BoundaryArcStatement`, `FrontierImageDomainStatement` |
+| `BoundaryArcStatement` | (3.16)–(3.18), Lemma 3.5, tex line 550, Theorem 3.6 | proved | `boundaryArc_of_boundaryCurve` (`Proofs/ConformalImage.lean`) (also `MainAssemblyAux.boundaryArc_of_inputs`) | `BoundaryCurveStatement`, `BoundaryRelationStatement` |
+| `ShiftedMapBoundaryCorrespondenceStatement` | — | proved | `shiftedMapBoundaryCorrespondence` (`Proofs/ShiftedBoundary.lean`) | — |
+
+**Theorems in the statement file**: `boundaryArc_eq`, `arcPoint_corner_eq`, `ZeroCornerLimitStatement.tendsto_shiftedMap`, `IsNormalizedPrimitive.tendsto_im_I_mul`, `notMem_image_of_mapClusterPt`, `mapsTo_imageDomain`, `conformalImage_of_boundary`.
 
 ## `Uniqueness` (group C)
 
-Imports: `ConformalImage`, `Competitors`. 20 proved, 5 statements, 4 inputs, 1 other definitions. Guide: [modules/Uniqueness.md](modules/Uniqueness.md).
+Imports: `ConformalImage`, `Competitors`. 20 theorems in the statement file, 5 statements, 4 inputs, 1 other definition. Guide: [modules/Uniqueness.md](modules/Uniqueness.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `mobius_im` | — |
-| `mobius_denom_ne_zero` | — |
-| `mobius_mem` | — |
-| `mobius_mobius_inv` | — |
-| `mobius_inv_near` | — |
-| `boundaryExtension_of_boundaryArc` | `BoundaryArcStatement`, `ZeroLimitExistsStatement` |
-| `exists_eventually_le_im` | `BoundaryExtensionStatement` |
-| `exists_norm_gt_im_lt` | `BoundaryExtensionStatement`, `ConformalImage` |
-| `tendsto_re_shiftedMap_I_mul` | — |
-| `eqOn_of_conformalImage` | `BoundaryExtensionStatement`, `ConformalEquivalenceInput`, `ConformalImage` |
-| `eq_of_eqOn_normalizedPrimitive` | `PowerIdentity` |
-| `uniqueExtremal_of_inputs` | `ConformalDataStatement`, `ConformalEquivalenceInput`, `ExtremalExistenceInput`, `UniquenessOneLeInput` |
-| `cauchyG_neg_conj` | — |
-| `conj_log_neg_conj` | — |
-| `normalizedPrimitive_neg_conj` | — |
-| `shiftedMap_neg_conj` | — |
-| `im_shiftedMap_I_mul` | — |
-| `imagAxisPhase_of_even` | — |
-| `pairedProduct_of_hadamard` | `HadamardEvenInput`, `RealSimpleZeros` |
-| `firstQuadrant_of_conformalImage` | `ConformalImage` |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `BoundaryExtensionStatement` | Lemma 3.4, Lemma 3.2, (3.6) | proved: `boundaryExtension_of_boundaryArc` (from `BoundaryArcStatement`, `ZeroLimitExistsStatement`) | — | — |
-| `ConformalDataStatement` | §3, (3.13), (3.14), Theorem 3.6 | planned | M | `BoundaryExtensionStatement`, `ConformalImage`, `PowerIdentity`; assembled from Group B's statements, `conformalImage_of_boundary`, and `boundaryExtension_of_boundaryArc` applied to `BoundaryArcStatement` and `ZeroLimitExistsStatement` (review C, R2) |
-| `PairedProductStatement` | (4.1) | proved: `pairedProduct_of_hadamard` (from `HadamardEvenInput`, `RealSimpleZeros`) | — | — |
-| `CauchyGExpansionStatement` | (4.2), Lemma 3.3 | planned | M | continuation of Lemma 3.3 and evenness |
-| `FirstQuadrantStatement` | (4.4), Theorem 3.6, (4.2) | proved: `firstQuadrant_of_conformalImage` (from `ConformalImage`) | — | — |
+| `BoundaryExtensionStatement` | Lemma 3.4, Lemma 3.2, (3.6) | proved | `boundaryExtension_of_boundaryArc` (`Uniqueness.lean`) | `BoundaryArcStatement`, `ZeroLimitExistsStatement` |
+| `ConformalDataStatement` | §3, (3.13), (3.14), Theorem 3.6 | proved | `conformalData_of_boundaryArc` (`Proofs/Uniqueness.lean`) (also `Theorem11Aux.conformalData`, `conformalData_of_boundaryCurve`) | `BoundaryArcStatement`, `BoundarySurjectivityStatement`, `PowerIdentity`, `ZeroLimitExistsStatement` |
+| `PairedProductStatement` | (4.1) | proved | `pairedProduct_of_hadamard` (`Uniqueness.lean`) | `HadamardEvenInput`, `RealSimpleZeros` |
+| `CauchyGExpansionStatement` | (4.2), Lemma 3.3 | proved | `cauchyGExpansion` (`Proofs/Uniqueness.lean`) | `CauchyContinuationStatement`, `CauchyNearZeroStatement` |
+| `FirstQuadrantStatement` | (4.4), Theorem 3.6, (4.2) | proved | `firstQuadrant_of_conformalImage` (`Uniqueness.lean`) | `ConformalImage` |
 
-**(iii) External inputs**
+**External inputs**: `ConformalEquivalenceInput`, `ExtremalExistenceInput`, `UniquenessOneLeInput`, `HadamardEvenInput` (sources in "Literature inputs").
 
-| Input | Source | Used by (Lean or guide) |
-| --- | --- | --- |
-| `ConformalEquivalenceInput` | Ahlfors, *Complex Analysis*, Ch. 4, §3 (Schwarz lemma) and Ch. 6; Rudin, *Real and Complex Analysis*, Thm. 12.6 (automorphisms of the disc), transported by a Cayley map | this module only |
-| `ExtremalExistenceInput` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)]; [BCOS, §2] (locator to be checked) | this module only |
-| `UniquenessOneLeInput` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)] (strict convexity for `p > 1`; locator to be checked) | this module only |
-| `HadamardEvenInput` | Levin, *Lectures on entire functions*, Lecture 4; Boas, *Entire functions*, Thm. 2.10.1 | this module only |
+**Theorems in the statement file**: `mobius_im`, `mobius_denom_ne_zero`, `mobius_mem`, `mobius_mobius_inv`, `mobius_inv_near`, `boundaryExtension_of_boundaryArc`, `exists_eventually_le_im`, `exists_norm_gt_im_lt`, `tendsto_re_shiftedMap_I_mul`, `eqOn_of_conformalImage`, `eq_of_eqOn_normalizedPrimitive`, `uniqueExtremal_of_inputs`, `cauchyG_neg_conj`, `conj_log_neg_conj`, `normalizedPrimitive_neg_conj`, `shiftedMap_neg_conj`, `im_shiftedMap_I_mul`, `imagAxisPhase_of_even`, `pairedProduct_of_hadamard`, `firstQuadrant_of_conformalImage`.
 
 Definitions: `mobius`.
 
 ## `PeriodicMap` (group D)
 
-Imports: `Interfaces`, `BoundarySurjectivity`, `ImageDomain`. 5 proved, 22 statements, 0 inputs, 3 other definitions. Guide: [modules/PeriodicMap.md](modules/PeriodicMap.md).
+Imports: `Interfaces`, `BoundarySurjectivity`, `ImageDomain`. 5 theorems in the statement file, 22 statements, 0 inputs, 3 other definitions. Guide: [modules/PeriodicMap.md](modules/PeriodicMap.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `ellP_pos` | — |
-| `logSinPi_add_one` | — |
-| `IsPeriodicPrimitive.eqOn` | — |
-| `periodicImage_of_boundary` | `BoundarySurjectivityStatement` |
-| `periodicImageStatement_of` | `BoundarySurjectivityStatement`, `PeriodicBoundaryFrontierStatement`, `PeriodicMapsToStatement`, `UpsilonInjOnStatement` |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `PeriodizationStatement` | Lemma 6.1 | planned | L | periodization of `H_p` (P3), about 150 lines |
-| `PeriodicHDifferentiableStatement` | — | planned | M | differentiation under the integral sign (P2) |
-| `PeriodicHImPosStatement` | — | planned | M | as for `G_p` (P1) |
-| `PeriodicHPeriodicStatement` | — | planned | S | from the periodization (P4) |
-| `PeriodicHReflectStatement` | — | planned | M | substitution `x ↦ -x` (P5) |
-| `PeriodicODEStatement` | Lemma 6.1, (6.1) | planned | M | about 120 lines (P6) |
-| `PeriodicHAsymptoticStatement` | — | planned | M | Fourier expansion of the periodization (P15) |
-| `LogSinPiStatement` | — | planned | S | P7 |
-| `UpsilonExistsStatement` | (6.1) | planned | S | given P1–P7 (P8) |
-| `UpsilonEqOnStatement` | (6.2) | planned | S | `UpsilonExistsStatement` and `IsPeriodicPrimitive.eqOn` (P8) |
-| `PeriodicPowerIdentityStatement` | (6.3) | planned | S | P10 |
-| `UpsilonInjOnStatement` | Lemma 6.2 | planned | S | `IsPeriodicPrimitive.injOn` of `Univalence` (P11) |
-| `UpsilonQuasiPeriodicStatement` | — | planned | S | P12 |
-| `UpsilonImHalfLineStatement` | §8 | planned | S | P13 |
-| `UpsilonImAxisStatement` | (8.1) | planned | S | P13 |
-| `UpsilonMonotoneStatement` | — | planned | M | P14 |
-| `UpsilonAsymptoticStatement` | — | planned | M | P15 |
-| `PeriodicBoundaryArcStatement` | Lemma 6.2, (6.4), tex lines 974–976 | planned | L | contour deformation and local analysis at the integers (P16) |
-| `PeriodicBoundaryFrontierStatement` | — | planned | M | from P16 and the geometry of `ImageDomain` (P17) |
-| `PeriodicMapsToStatement` | — | planned | L | gap of the source; P16 and a local inverse (P18) |
-| `PeriodicImageStatement` | Theorem 3.6, tex line 977, Lemma 3.7 | proved: `periodicImageStatement_of` (from `BoundarySurjectivityStatement`, `PeriodicBoundaryFrontierStatement`, `PeriodicMapsToStatement`, `UpsilonInjOnStatement`) | — | `PeriodicImage` |
-| `PeriodicBoundaryCorrespondenceStatement` | — | planned | XL | `HasBoundaryCorrespondence`, `PeriodicImage`; Carathéodory-type boundary correspondence for `Υ_p` (arcs and corners of `∂Σ_p`); no detailed proof route yet. Unsupplied hypothesis of `IntegerCaseHerglotzStatement` |
+| `PeriodizationStatement` | Lemma 6.1 | proved | `periodization` (`Proofs/PeriodicMap.lean`) | — |
+| `PeriodicHDifferentiableStatement` | — | proved | `periodicHDifferentiable` (`Proofs/PeriodicMap.lean`) | — |
+| `PeriodicHImPosStatement` | — | proved | `periodicHImPos` (`Proofs/PeriodicMap.lean`) | — |
+| `PeriodicHPeriodicStatement` | — | proved | `periodicHPeriodic` (`Proofs/PeriodicMap.lean`) | — |
+| `PeriodicHReflectStatement` | — | proved | `periodicHReflect` (`Proofs/PeriodicMap.lean`) | — |
+| `PeriodicODEStatement` | Lemma 6.1, (6.1) | proved | `periodicODE` (`Proofs/PeriodicMap.lean`) | — |
+| `PeriodicHAsymptoticStatement` | — | proved | `periodicHAsymptotic` (`Proofs/PeriodicMap.lean`) | — |
+| `LogSinPiStatement` | — | proved | `logSinPi_spec` (`Proofs/PeriodicMap.lean`) | — |
+| `UpsilonExistsStatement` | (6.1) | proved | `upsilonExists` (`Proofs/PeriodicMap.lean`) | — |
+| `UpsilonEqOnStatement` | (6.2) | proved | `upsilonEqOn` (`Proofs/PeriodicMap.lean`) | — |
+| `PeriodicPowerIdentityStatement` | (6.3) | proved | `periodicPowerIdentity` (`Proofs/PeriodicMap.lean`) | — |
+| `UpsilonInjOnStatement` | Lemma 6.2 | proved | `upsilonInjOn` (`Proofs/PeriodicMap.lean`) | — |
+| `UpsilonQuasiPeriodicStatement` | — | proved | `upsilonQuasiPeriodic` (`Proofs/PeriodicMap.lean`) | — |
+| `UpsilonImHalfLineStatement` | §8 | proved | `upsilonImHalfLine` (`Proofs/PeriodicMap.lean`) | — |
+| `UpsilonImAxisStatement` | (8.1) | proved | `upsilonImAxis` (`Proofs/PeriodicMap.lean`) | — |
+| `UpsilonMonotoneStatement` | — | proved | `upsilonMonotone` (`Proofs/PeriodicMap.lean`) | — |
+| `UpsilonAsymptoticStatement` | — | proved | `upsilonAsymptotic` (`Proofs/PeriodicMap.lean`) | — |
+| `PeriodicBoundaryArcStatement` | Lemma 6.2, (6.4), tex lines 974–976 | proved | `periodicBoundaryArc` (`Proofs/PeriodicBoundary.lean`) | — |
+| `PeriodicBoundaryFrontierStatement` | — | proved | `periodicBoundaryFrontier` (`Proofs/PeriodicBoundary.lean`) (also `PeriodicMapAux.periodicBoundaryFrontier_of_arc`) | — |
+| `PeriodicMapsToStatement` | — | proved | `periodicMapsTo` (`Proofs/PeriodicBoundary.lean`) | — |
+| `PeriodicImageStatement` | Theorem 3.6, tex line 977, Lemma 3.7 | proved | `periodicImage` (`Proofs/PeriodicBoundary.lean`) (also `periodicImageStatement_of`, `PeriodicBoundaryAux.periodicImage_of_inputs`, `PeriodicMapAux.periodicImageStatement_of_arc`) | `BoundarySurjectivityStatement` |
+| `PeriodicBoundaryCorrespondenceStatement` | — | proved | `periodicBoundaryCorrespondence` (`Proofs/PeriodicBoundary.lean`) | — |
+
+**Theorems in the statement file**: `ellP_pos`, `logSinPi_add_one`, `IsPeriodicPrimitive.eqOn`, `periodicImage_of_boundary`, `periodicImageStatement_of`.
 
 Definitions: `logSinPi`, `periodicUpsilon`, `upsilonConst`.
 
 ## `CorrectionLimit` (group D)
 
-Imports: `Interfaces`, `DifferentialEquation`. 0 proved, 4 statements, 0 inputs, 0 other definitions. Guide: [modules/CorrectionLimit.md](modules/CorrectionLimit.md).
+Imports: `Interfaces`, `DifferentialEquation`. 0 theorems in the statement file, 4 statements, 0 inputs, 0 other definitions. Guide: [modules/CorrectionLimit.md](modules/CorrectionLimit.md).
 
-**(ii) Statements**
+**Statements**
 
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `UpperGrowthStatement` | proofs of Lemma 5.2 (tex line 805) and Lemma 5.1 (tex line 759) | planned | M | Phragmén–Lindelöf: `PhragmenLindelof.right_half_plane_of_bounded_on_real` applied to `f(±iu) e^{-(π+ε)u}`; replaces the former input `ExpTypeBoundInput` (review D, R8) |
-| `ImaginaryAxisLogStatement` | Lemma 5.2, §5.2, §2 | planned | L | `IsLogBranch`, `LogAxisGrowth`; steps C3–C8 of the guide, from `HerglotzRepresentationInput` |
-| `CorrectionLimitComplexStatement` | Lemma 5.2 | planned | S | `DifferentialEquationStatement`, `IsLogBranch`; given `ImaginaryAxisLogStatement` and C1, C2, C9 |
-| `CorrectionLimitStatement` | Lemma 5.2 | planned | S | `CorrectionLimit`, `DifferentialEquationStatement`, `IsLogBranch`; imaginary part of the complex form |
+| `UpperGrowthStatement` | proofs of Lemma 5.2 (tex line 805) and Lemma 5.1 (tex line 759) | proved | `upperGrowth` (`Proofs/CorrectionLimit.lean`) | — |
+| `ImaginaryAxisLogStatement` | Lemma 5.2, §5.2, §2 | proved | `imaginaryAxisLog` (`Proofs/CorrectionLimit.lean`) | `HerglotzRepresentationInput` |
+| `CorrectionLimitComplexStatement` | Lemma 5.2 | proved | `correctionLimitComplex` (`Proofs/CorrectionLimit.lean`) | `HerglotzRepresentationInput` |
+| `CorrectionLimitStatement` | Lemma 5.2 | proved | `correctionLimit` (`Proofs/CorrectionLimit.lean`) | `HerglotzRepresentationInput` |
 
 ## `PhaseMap` (group D)
 
-Imports: `PeriodicMap`, `ImageDomain`. 5 proved, 18 statements, 0 inputs, 9 other definitions. Guide: [modules/PhaseMap.md](modules/PhaseMap.md).
+Imports: `PeriodicMap`, `ImageDomain`. 5 theorems in the statement file, 18 statements, 0 inputs, 9 other definitions. Guide: [modules/PhaseMap.md](modules/PhaseMap.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `isPhaseMap_phaseMap` | `PeriodicImage` |
-| `isOpen_phaseDomain` | — |
-| `laplaceCosineStatement` | — |
-| `LaplaceRepresentation.phaseRealOnRay` | `LaplaceRepresentation` |
-| `LaplaceEntire.laplaceRepresentation` | — |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `PhaseMapHolomorphicStatement` | §7.1 | planned | M | `IsPhaseMap`, `PeriodicImage`; openness is `isOpen_phaseDomain` (proved); holomorphy from the inverse function theorem for the univalent `Υ_p` (review E, RC2) |
-| `PhaseDomainThreeHalvesStatement` | Lemma 6.3, (4.4), Theorem 3.6 | planned | M | `ConformalImage`, `ImagAxisPhaseStatement`; monotonicity of `Im Ψ_p` on horizontal lines (Q3) |
-| `TipPreimageStatement` | Lemma 3.5 | planned | S | `ConformalImage`; `BoundaryArcStatement` with `n = 0`, `θ = π/2`, since `arcPoint p 0 (π/2) = -iπ/2` (review D, R6) |
-| `PhaseDomainQuadrantStatement` | Lemma 6.3 | planned | L | `ConformalImage`, `ImagAxisPhaseStatement`; boundary correspondence for `Ψ_p` (Q4) |
-| `PhaseDistortionStatement` | Lemma 6.4, Lemma 5.2, (4.4) | planned | M | `CorrectionLimit`, `ImagAxisPhaseStatement`, `IsPhaseMap`, `PeriodicImage`; given `PeriodicMap` P12–P15 (Q5) |
-| `PhaseRealBoundaryStatement` | tex line 993 | planned | L | `ConformalImage`, `CorrectionLimit`, `ImagAxisPhaseStatement`, `IsPhaseMap`, `PeriodicImage`; boundary correspondence for `Υ_p⁻¹`, `PeriodicBoundaryArcStatement`, Lemma 3.5 (Q6(a)) |
-| `PhaseSplittingStatement` | (6.5)–(6.6), Lemma 6.3 | planned | L | `ConformalImage`, `CorrectionLimit`, `ImagAxisPhaseStatement`, `IsPhaseMap`, `PeriodicImage`; `SchwarzReflectionInput` twice, boundary correspondence, Laurent series (Q6) |
-| `PhaseQuadrantAsymptoticStatement` | §8, §6, Lemma 6.3, Lemma 6.4 | planned | L | `ConformalImage`, `CorrectionLimit`, `ImagAxisPhaseStatement`, `IsPhaseMap`, `PeriodicImage`; **gap of the source** (used in §8, stated nowhere in §6): (6.5)–(6.6) on `{Re z ≥ 0, \|z\| > a_p}`, Cauchy integral of the real-analytic, exponentially decaying `ω` (review E, RC8) |
-| `LaplaceCosineStatement` | — | proved: `laplaceCosineStatement` | — | — |
-| `BorelLaplaceStatement` | — | planned | M | Q7 |
-| `OddLaurentStatement` | (6.6) | planned | M | Laurent expansion on annuli via circle integrals (Q7) |
-| `OddBorelStatement` | — | planned | M | Q7 |
-| `CosineTransformStatement` | — | planned | M | Q7 |
-| `LaplaceFromSplittingStatement` | (6.5)–(6.6), (6.7), Lemma 6.5 | planned | M | `LaplaceRepresentation`; the three statements above (Q7) |
-| `LaplaceRepresentationStatement` | Lemma 6.5, (6.7) | planned | S | `ConformalImage`, `CorrectionLimit`, `ImagAxisPhaseStatement`, `IsPhaseMap`, `LaplaceRepresentation`, `PeriodicImage`; given Q1–Q7 (Q8) |
-| `PhaseContinuationStatement` | §7, Lemma 6.3, Lemma 6.5 | planned | S | `ConformalImage`, `CorrectionLimit`, `ImagAxisPhaseStatement`, `IsPhaseMap`, `LaplaceRepresentation`, `PeriodicImage`; given Q1–Q7 (Q8) |
-| `PhaseAxisResonantStatement` | (6.5) | planned | S | `ImagAxisPhaseStatement`, `IsPhaseMap`; given P12–P14 (Q9) |
-| `LaplaceRepresentationResonantStatement` | Lemma 6.5 | planned | S | `ConformalImage`, `CorrectionLimit`, `ImagAxisPhaseStatement`, `IsPhaseMap`, `PeriodicImage`; given Q8, Q9; the interface follows by `LaplaceEntire.laplaceRepresentation` (proved) |
+| `PhaseMapHolomorphicStatement` | §7.1 | proved | `phaseMapHolomorphic` (`Proofs/PhaseMap.lean`) (also `phaseMapHolomorphic_of`) | — |
+| `PhaseDomainThreeHalvesStatement` | Lemma 6.3, (4.4), Theorem 3.6 | proved | `phaseDomainThreeHalves` (`Proofs/PhaseMap.lean`) | — |
+| `TipPreimageStatement` | Lemma 3.5 | proved | `tipPreimage_of_boundaryArc` (`Proofs/PhaseMap.lean`) (also `MainAssemblyAux.tipPreimage_of_inputs`) | `BoundaryArcStatement`, `ConformalImage` |
+| `PhaseDomainQuadrantStatement` | Lemma 6.3 | proved | `phaseDomainQuadrant` (`Proofs/PhaseQuadrant.lean`) | — |
+| `PhaseDistortionStatement` | Lemma 6.4, Lemma 5.2, (4.4) | proved | `phaseDistortion` (`Proofs/PhaseMap.lean`) (also `phaseDistortion_of`) | — |
+| `PhaseRealBoundaryStatement` | tex line 993 | proved | `phaseRealBoundary_of_inputs` (`Proofs/PhaseRealBoundary.lean`) (also `phaseRealBoundary_of_sectionThree`) | `AreaInequalityInput`, `BernsteinInput`, `CartwrightLevinsonInput`, `HadamardPartialFractionInput`, `HerglotzRepresentationInput`, `MultiplicityBoundInput`, `OrthogonalityInput`, `ReproducingInput`, `RiemannMappingInput`, `UnimodularParsevalInput` |
+| `PhaseSplittingStatement` | (6.5)–(6.6), Lemma 6.3 | proved | `phaseSplitting_of_zeroEnumeration` (`Proofs/PhaseSplitting.lean`) (also `MainAssemblyAux.phaseSplitting_of_inputs`) | `PhaseDomainQuadrantStatement`, `PhaseRealBoundaryStatement`, `SchwarzReflectionInput`, `ZeroEnumerationExistsStatement` |
+| `PhaseQuadrantAsymptoticStatement` | §8, §6, Lemma 6.3, Lemma 6.4 | **open** | — | Diff. L; **gap of the source** (used in §8, stated nowhere in §6): (6.5)–(6.6) on `{Re z ≥ 0, \|z\| > a_p}`, Cauchy integral of the real-analytic, exponentially decaying `ω` (review E, RC8) |
+| `LaplaceCosineStatement` | — | proved | `laplaceCosineStatement` (`PhaseMap.lean`) | — |
+| `BorelLaplaceStatement` | — | proved | `borelLaplace` (`Proofs/PhaseMap.lean`) | — |
+| `OddLaurentStatement` | (6.6) | proved | `oddLaurent` (`Proofs/PhaseMap.lean`) | — |
+| `OddBorelStatement` | — | proved | `oddBorelStatement` (`Proofs/PhaseMap.lean`) | — |
+| `CosineTransformStatement` | — | proved | `cosineTransform` (`Proofs/PhaseMap.lean`) | — |
+| `LaplaceFromSplittingStatement` | (6.5)–(6.6), (6.7), Lemma 6.5 | proved | `laplaceFromSplitting` (`Proofs/PhaseMap.lean`) | — |
+| `LaplaceRepresentationStatement` | Lemma 6.5, (6.7) | proved | `laplaceRepresentation_of_splitting` (`Proofs/PhaseMap.lean`) (also `laplaceRepresentation_of_zeroEnumeration`) | `PhaseSplittingStatement`, `TipPreimageStatement` |
+| `PhaseContinuationStatement` | §7, Lemma 6.3, Lemma 6.5 | proved | `phaseContinuation_of_splitting` (`Proofs/PhaseMap.lean`) (also `phaseContinuation`) | `PhaseDomainQuadrantStatement`, `PhaseRealBoundaryStatement`, `PhaseSplittingStatement`, `TipPreimageStatement` |
+| `PhaseAxisResonantStatement` | (6.5) | proved | `phaseAxisResonant` (`Proofs/PhaseMap.lean`) (also `phaseAxisResonant_of`) | — |
+| `LaplaceRepresentationResonantStatement` | Lemma 6.5 | proved | `laplaceRepresentationResonant_of_splitting` (`Proofs/PhaseMap.lean`) (also `laplaceRepresentationResonant_of_zeroEnumeration`) | `PhaseAxisResonantStatement`, `PhaseDomainQuadrantStatement`, `PhaseSplittingStatement`, `TipPreimageStatement` |
+
+**Theorems in the statement file**: `isPhaseMap_phaseMap`, `isOpen_phaseDomain`, `laplaceCosineStatement`, `LaplaceRepresentation.phaseRealOnRay`, `LaplaceEntire.laplaceRepresentation`.
 
 Predicates (`Prop`-valued, neither statement nor input): `PhaseSplitting`, `PhaseRealOnRay`, `PhaseInterpolation`, `LaplaceEntire`.
 
@@ -784,46 +670,20 @@ Definitions: `phaseDomain`, `phaseMap`, `phaseCorrectionK`, `phaseCosineTransfor
 
 ## `Amplitudes` (group E)
 
-Imports: `Interfaces`. 23 proved, 6 statements, 0 inputs, 13 other definitions. Guide: [modules/Amplitudes.md](modules/Amplitudes.md).
+Imports: `Interfaces`. 23 theorems in the statement file, 6 statements, 0 inputs, 13 other definitions. Guide: [modules/Amplitudes.md](modules/Amplitudes.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `laplaceRepresentation_of_isLaplaceKernel` | — |
-| `LaplaceRepresentation.exists_isLaplaceKernel` | `LaplaceRepresentation` |
-| `envelopeBound_of_realAmplitude` | `RealAmplitudeStatement` |
-| `segConv_neg` | — |
-| `convPow_neg_of_even` | — |
-| `kernelOne_neg` | — |
-| `convPow_kernelOne_neg` | — |
-| `expSeries_neg` | — |
-| `binomSeries_neg` | — |
-| `ampKernel_neg` | — |
-| `ampT_neg` | — |
-| `ampT_zero` | — |
-| `conj_intervalIntegral_zero_one` | — |
-| `segConv_conj` | — |
-| `convPow_conj` | — |
-| `kernelOne_conj` | — |
-| `expSeries_conj` | — |
-| `binomSeries_conj` | — |
-| `ampKernel_conj` | — |
-| `ampT_conj` | — |
-| `ampT_imaginaryAxis_im` | — |
-| `norm_convPow_le` | — |
-| `norm_convPow_le_of_linear` | — |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `AmplitudeIdentityStatement` | (7.2) | planned | M | interior derivation from (4.3) `LogFormulaStatement`, (6.2) `UpsilonEqOnStatement` + `LogSinPiStatement` and `PhaseMapHolomorphicStatement` (guide §4.1) |
-| `AmplitudeRepresentationStatement` | (7.4) | planned | M | from `AmplitudeIdentityStatement`, Lemma 6.3 and the Laplace kernel |
-| `RealAmplitudeStatement` | (7.2) | planned | M | from `AmplitudeRepresentationStatement` and the reality of the kernel; `ϱ_p'(x) = 1 + 𝓛B₁(x) ∈ (1/2, 3/2)` for large `x`. Gives `EnvelopeBound` (`envelopeBound_of_realAmplitude`) |
-| `AmplitudeLaplaceStatement` | Lemma 7.1, (7.5) | planned | L | Gamma integral with complex rate, Laplace convolution theorem, series bookkeeping |
-| `AmpTRegularStatement` | Lemma 7.1 | planned | L | holomorphy of the convolution series; bounds (7.8) (proved) |
-| `AmpTEntireStatement` | §7.3 | planned | M | reuse of the regularity proof on all of `ℂ` |
+| `AmplitudeIdentityStatement` | (7.2) | proved | `amplitudeIdentity` (`Proofs/Amplitudes.lean`) (also `AmplitudesIdentity.amplitudeIdentity'`) | `IsLogBranch`, `IsPhaseMap`, `LogFormulaStatement`, `LogSinPiStatement`, `UpsilonEqOnStatement` |
+| `AmplitudeRepresentationStatement` | (7.4) | proved | `amplitudeRepresentation` (`Proofs/Amplitudes.lean`) (also `AmplitudesLaplace.amplitudeRepresentation'`, `MainAssemblyAux.amplitudeRepresentation_of_phaseMap`) | `AmplitudeIdentityStatement` |
+| `RealAmplitudeStatement` | (7.2) | proved | `realAmplitude` (`Proofs/Amplitudes.lean`) (also `AmplitudesLaplace.realAmplitude'`) | `AmplitudeRepresentationStatement` |
+| `AmplitudeLaplaceStatement` | Lemma 7.1, (7.5) | proved | `amplitudeLaplace` (`Proofs/Amplitudes.lean`) (also `AmplitudesConvolution.amplitudeLaplace_of`) | — |
+| `AmpTRegularStatement` | Lemma 7.1 | proved | `ampTRegular` (`Proofs/Amplitudes.lean`) (also `AmplitudesRegular.ampTRegular'`) | — |
+| `AmpTEntireStatement` | §7.3 | proved | `ampTEntire` (`Proofs/Amplitudes.lean`) (also `AmplitudesRegular.ampTEntire'`) | — |
+
+**Theorems in the statement file**: `laplaceRepresentation_of_isLaplaceKernel`, `LaplaceRepresentation.exists_isLaplaceKernel`, `envelopeBound_of_realAmplitude`, `segConv_neg`, `convPow_neg_of_even`, `kernelOne_neg`, `convPow_kernelOne_neg`, `expSeries_neg`, `binomSeries_neg`, `ampKernel_neg`, `ampT_neg`, `ampT_zero`, `conj_intervalIntegral_zero_one`, `segConv_conj`, `convPow_conj`, `kernelOne_conj`, `expSeries_conj`, `binomSeries_conj`, `ampKernel_conj`, `ampT_conj`, `ampT_imaginaryAxis_im`, `norm_convPow_le`, `norm_convPow_le_of_linear`.
 
 Predicates (`Prop`-valued, neither statement nor input): `IsLaplaceKernel`, `IsSegmentStar`.
 
@@ -831,24 +691,19 @@ Definitions: `alphaP`, `horizontalStrip`, `laplacePhase`, `segConv`, `convPow`, 
 
 ## `FourierContinuation` (group E)
 
-Imports: `Amplitudes`. 2 proved, 5 statements, 0 inputs, 4 other definitions. Guide: [modules/FourierContinuation.md](modules/FourierContinuation.md).
+Imports: `Amplitudes`. 2 theorems in the statement file, 5 statements, 0 inputs, 4 other definitions. Guide: [modules/FourierContinuation.md](modules/FourierContinuation.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `fourierDensity_neg` | — |
-| `fourierFormula_of_exactCosine` | `ExactCosineStatement` |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `ExactCosineStatement` | Lemma 7.2, (7.12) | planned | L | contour shift, Phragmén–Lindelöf and Liouville, given `Amplitudes` |
-| `FourierFormulaStatement` | (7.13) | proved: `fourierFormula_of_exactCosine` (from `ExactCosineStatement`) | — | — |
-| `RemainderVanishesStatement` | §7.3 | planned | M | Laplace injectivity (`laplace_eq_zero`, from Fourier inversion); needs `α_p ≠ 0`, i.e. `0 < 𝓜_p` and `0 < ℓ_p` |
-| `ReflectionStatement` | (7.14) | planned | M | identity theorem on the strip |
-| `AnalyticityStatement` | Theorem 1.3 | planned | M | assembly, given the statements above and the kernel data of `PhaseMap` |
+| `ExactCosineStatement` | Lemma 7.2, (7.12) | proved | `exactCosine` (`Proofs/FourierContinuation.lean`) (also `FourierContour.exactCosine_of`) | `AmplitudeRepresentationStatement` |
+| `FourierFormulaStatement` | (7.13) | proved | `fourierFormula_of_exactCosine` (`FourierContinuation.lean`) | `ExactCosineStatement` |
+| `RemainderVanishesStatement` | §7.3 | proved | `remainderVanishes` (`Proofs/FourierContinuation.lean`) (also `FourierContour.remainderVanishes_of`) | `AmplitudeRepresentationStatement` |
+| `ReflectionStatement` | (7.14) | proved | `reflection` (`Proofs/FourierContinuation.lean`) (also `FourierReflection.reflection_of`) | `RemainderVanishesStatement` |
+| `AnalyticityStatement` | Theorem 1.3 | proved | `analyticity` (`Proofs/FourierContinuation.lean`) (also `FourierReflection.analyticity_of`, `MainAssemblyAux.analyticity_of_inputs`) | `AmplitudeRepresentationStatement` |
+
+**Theorems in the statement file**: `fourierDensity_neg`, `fourierFormula_of_exactCosine`.
 
 Predicates (`Prop`-valued, neither statement nor input): `CosineRepresentation`.
 
@@ -856,28 +711,19 @@ Definitions: `cosineIntegral`, `remainderKernel`, `fourierDensity`.
 
 ## `Positivity` (group E)
 
-Imports: `Amplitudes`, `FourierContinuation`, `PeriodicMap`, `PhaseMap`. 6 proved, 5 statements, 0 inputs, 4 other definitions. Guide: [modules/Positivity.md](modules/Positivity.md).
+Imports: `Amplitudes`, `FourierContinuation`, `PeriodicMap`, `PhaseMap`. 6 theorems in the statement file, 5 statements, 0 inputs, 4 other definitions. Guide: [modules/Positivity.md](modules/Positivity.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `re_exp_mul_I_div_sin` | — |
-| `re_exp_mul_I_div_sin_pos` | — |
-| `re_mem_Ioo_of_im_strictAnti` | — |
-| `phaseStrip` | `ImagAxisPhaseStatement`, `IsPhaseMap`, `UpsilonImAxisStatement`, `UpsilonImHalfLineStatement` |
-| `imaginaryAxis_real_pos` | — |
-| `re_jFun_pos` | `AmplitudeIdentityStatement` |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `ContourKernelStatement` | §8, §4.4 | planned | L | `AmplitudeIdentityStatement`, `ConformalImage`, `CorrectionLimit`, `ImagAxisPhaseStatement`, `IsPhaseMap`, `PeriodicImage`; **gap in §8**: not proved correctly in the source; plan in the guide §4.4, which needs `PhaseQuadrantAsymptoticStatement` (also a gap) |
-| `PhaseStripStatement` | (8.2) | proved: `phaseStrip` (from `ImagAxisPhaseStatement`, `IsPhaseMap`, `UpsilonImAxisStatement`, `UpsilonImHalfLineStatement`) | — | — |
-| `ContourIdentityStatement` | §8 | planned | L | Cauchy on rectangles and three limits |
-| `PositiveIntegralStatement` | (1.7) | planned | M | given `IsContourKernel` and the data of §3 |
-| `AbsolutelyMonotoneStatement` | (1.7) | planned | M | differentiation under the integral sign |
+| `ContourKernelStatement` | §8, §4.4 | **open** | — | Diff. L; **gap in §8**: not proved correctly in the source; plan in the guide §4.4, which needs `PhaseQuadrantAsymptoticStatement` (also a gap) |
+| `PhaseStripStatement` | (8.2) | proved | `phaseStrip` (`Positivity.lean`) | `ImagAxisPhaseStatement`, `IsPhaseMap`, `UpsilonImAxisStatement`, `UpsilonImHalfLineStatement` |
+| `ContourIdentityStatement` | §8 | conditional | `contourIdentity` (`Proofs/Positivity.lean`) | open: `ContourKernelStatement` |
+| `PositiveIntegralStatement` | (1.7) | conditional | `positiveIntegral` (`Proofs/Positivity.lean`) | open: `ContourKernelStatement` |
+| `AbsolutelyMonotoneStatement` | (1.7) | proved | `absolutelyMonotone` (`Proofs/Positivity.lean`) | — |
+
+**Theorems in the statement file**: `re_exp_mul_I_div_sin`, `re_exp_mul_I_div_sin_pos`, `re_mem_Ioo_of_im_strictAnti`, `phaseStrip`, `imaginaryAxis_real_pos`, `re_jFun_pos`.
 
 Predicates (`Prop`-valued, neither statement nor input): `IsContourKernel`.
 
@@ -885,31 +731,22 @@ Definitions: `closedQuadrant`, `jFun`, `coshTransform`.
 
 ## `ZeroExpansion` (group F)
 
-Imports: `Interfaces`, `PhaseMap`. 6 proved, 8 statements, 0 inputs, 6 other definitions. Guide: [modules/ZeroExpansion.md](modules/ZeroExpansion.md).
+Imports: `Interfaces`, `PhaseMap`. 6 theorems in the statement file, 8 statements, 0 inputs, 6 other definitions. Guide: [modules/ZeroExpansion.md](modules/ZeroExpansion.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `ZeroExpansion.eventually_referenceZero_pos` | — |
-| `ZeroExpansion.inv_isBigO_inv_referenceZero` | — |
-| `ZeroExpansion.inv_pow_add_two_isLittleO` | — |
-| `ZeroExpansion.hasZeroExpansion_unique` | — |
-| `ZeroExpansion.herglotzCoeff_pos` | — |
-| `ZeroExpansion.exists_int_of_periodicDomain_symm` | — |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `ZeroExpansionStatement` | Theorem 1.4, (1.8) | planned | M | assembly from the statements below and the data of `PhaseMap` |
-| `IntegerCaseHerglotzStatement` | Theorem 1.4, Lemma 6.5 | planned | XL | `ConformalImage`, `HasBoundaryCorrespondence`, `HerglotzRepresentationInput`, `PeriodicBoundaryArcStatement`, `PeriodicImage`, `SchwarzReflectionInput`, `StieltjesInversionInput`, `UniqueExtremal`; derived statement, not a literature input: the integer case of Theorem 1.4 is conditional on it. Hypothesis list still open: `μ_p(s_n) = τ_n` for every `n ≥ 1` and `μ_p(z) - z → 0` are not listed (review F, RC4) |
-| `EndpointIntegrabilityStatement` | — | planned | XL | gap of the source; needs a local boundary analysis |
-| `HerglotzExpansionStatement` | (1.8) | planned | M | about 150 lines |
-| `HerglotzRadiusStatement` | — | planned | M | about 250 lines |
-| `LaplaceExpansionStatement` | (1.8) | planned | L | `LaplaceRepresentation`; Watson lemma and reversion; about 500 lines |
-| `LaplaceRadiusStatement` | — | planned | L | `LaplaceRepresentation`; about 300 lines |
-| `PhaseNotAnalyticStatement` | (4.4), §6.2, Lemma 6.3 | planned | L | `ConformalImage`, `ImagAxisPhaseStatement`, `IsPhaseMap`, `LaplaceRepresentation`, `PeriodicImage`; symmetry argument; about 400 lines |
+| `ZeroExpansionStatement` | Theorem 1.4, (1.8) | conditional | `zeroExpansion` (`Proofs/ZeroExpansion.lean`) (also `MainAssemblyAux.zeroExpansion_of_inputs`, `zeroExpansion_of_data`) | open: `EndpointIntegrabilityStatement`, `IntegerCaseHerglotzStatement` |
+| `IntegerCaseHerglotzStatement` | Theorem 1.4, Lemma 6.5 | **open** | — | Diff. XL; derived statement, not a literature input: the integer case of Theorem 1.4 is conditional on it. Hypothesis list still open: `μ_p(s_n) = τ_n` for every `n ≥ 1` and `μ_p(z) - z → 0` are not listed (review F, RC4) |
+| `EndpointIntegrabilityStatement` | — | **open** | — | Diff. XL; gap of the source; needs a local boundary analysis |
+| `HerglotzExpansionStatement` | (1.8) | proved | `herglotzExpansion` (`Proofs/ZeroExpansion.lean`) | — |
+| `HerglotzRadiusStatement` | — | proved | `herglotzRadius` (`Proofs/ZeroExpansion.lean`) | — |
+| `LaplaceExpansionStatement` | (1.8) | proved | `laplaceExpansion` (`Proofs/ZeroExpansion.lean`) | — |
+| `LaplaceRadiusStatement` | — | proved | `laplaceRadius` (`Proofs/ZeroExpansion.lean`) | — |
+| `PhaseNotAnalyticStatement` | (4.4), §6.2, Lemma 6.3 | proved | `phaseNotAnalytic` (`Proofs/ZeroExpansion.lean`) | — |
+
+**Theorems in the statement file**: `ZeroExpansion.eventually_referenceZero_pos`, `ZeroExpansion.inv_isBigO_inv_referenceZero`, `ZeroExpansion.inv_pow_add_two_isLittleO`, `ZeroExpansion.hasZeroExpansion_unique`, `ZeroExpansion.herglotzCoeff_pos`, `ZeroExpansion.exists_int_of_periodicDomain_symm`.
 
 Predicates (`Prop`-valued, neither statement nor input): `HasZeroExpansion`, `HerglotzZeroData`, `NotAnalyticAtInfinity`.
 
@@ -917,37 +754,22 @@ Definitions: `oddExpansionPartial`, `herglotzHalfWidth`, `herglotzCoeff`.
 
 ## `MassDerivative` (group F)
 
-Imports: `Interfaces`, `TailEstimate`, `CorrectionLimit`. 8 proved, 6 statements, 1 inputs, 2 other definitions. Guide: [modules/MassDerivative.md](modules/MassDerivative.md).
+Imports: `Interfaces`, `TailEstimate`, `CorrectionLimit`. 8 theorems in the statement file, 6 statements, 1 input, 2 other definitions. Guide: [modules/MassDerivative.md](modules/MassDerivative.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `MassDerivative.rpow_mul_log_le_rpow_sub_rpow` | — |
-| `MassDerivative.rpow_sub_rpow_le_rpow_mul_log` | — |
-| `MassDerivative.integrable_rpow_of_le` | — |
-| `MassDerivative.rpow_sub_rpow_eq_integral` | — |
-| `MassDerivative.sandwich` | — |
-| `MassDerivative.hasDerivAt_extremalValue_of_tendsto` | — |
-| `MassDerivative.contDiffOn_one_of_hasDerivAt` | — |
-| `MassDerivative.massDerivative_of_exponentRegularity` | — |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `MassDerivativeStatement` | Lemma 5.1, (5.1), Theorem 1.1 | planned | S | assembly with `massDerivative_of_exponentRegularity` |
-| `ExtremalContinuityStatement` | Lemma 5.1 | predicate | — | predicate on the family `φ`; supplied by `ExtremalContinuityOfInputsStatement` |
-| `LebesgueRangeStatement` | Lemma 5.1, Lemma 2.1 | predicate | — | predicate on `(p, φ)`; supplied by `LebesgueRangeOfTailStatement` |
-| `ExtremalContinuityOfInputsStatement` | Lemma 5.1, Lemma 2.1 | planned | L | `ExtremalContinuityStatement`, `MontelInput`, `TailBound`, `UniqueExtremal`, `UpperGrowthStatement`; Montel, Fatou, uniqueness; about 300 lines (review F, RC9) |
-| `LebesgueRangeOfTailStatement` | Lemma 2.1 | planned | M | `LebesgueRangeStatement`, `TailBound`; dyadic Hölder from `TailBound` and `‖φ‖ ≤ 1`; about 200 lines (review F, RC9) |
-| `ExponentRegularityStatement` | — | planned | L | `ExtremalContinuityStatement`, `TailEstimateUniformStatement`; uniform tails, dominated convergence; about 400 lines |
+| `MassDerivativeStatement` | Lemma 5.1, (5.1), Theorem 1.1 | proved | `massDerivative` (`Proofs/MassDerivative.lean`) (also `massDerivative_of_bernstein`) | `MontelInput`, `TailEstimateUniformStatement`, `UniqueExtremal`, `UpperGrowthStatement` |
+| `ExtremalContinuityStatement` | Lemma 5.1 | predicate | — | supplied by `ExtremalContinuityOfInputsStatement` |
+| `LebesgueRangeStatement` | Lemma 5.1, Lemma 2.1 | predicate | — | supplied by `LebesgueRangeOfTailStatement` |
+| `ExtremalContinuityOfInputsStatement` | Lemma 5.1, Lemma 2.1 | proved | `extremalContinuityOfInputs` (`Proofs/MassDerivative.lean`) | — |
+| `LebesgueRangeOfTailStatement` | Lemma 2.1 | proved | `lebesgueRangeOfTail` (`Proofs/MassDerivative.lean`) | — |
+| `ExponentRegularityStatement` | — | proved | `exponentRegularity` (`Proofs/MassDerivative.lean`) | — |
 
-**(iii) External inputs**
+**External inputs**: `MontelInput` (sources in "Literature inputs").
 
-| Input | Source | Used by (Lean or guide) |
-| --- | --- | --- |
-| `MontelInput` | Montel: Conway, *Functions of One Complex Variable I*, 2nd ed., Thm VII.2.9; Rudin, *Real and Complex Analysis*, 3rd ed., Thm 14.6 (reference to be checked) | this module only |
+**Theorems in the statement file**: `MassDerivative.rpow_mul_log_le_rpow_sub_rpow`, `MassDerivative.rpow_sub_rpow_le_rpow_mul_log`, `MassDerivative.integrable_rpow_of_le`, `MassDerivative.rpow_sub_rpow_eq_integral`, `MassDerivative.sandwich`, `MassDerivative.hasDerivAt_extremalValue_of_tendsto`, `MassDerivative.contDiffOn_one_of_hasDerivAt`, `MassDerivative.massDerivative_of_exponentRegularity`.
 
 Predicates (`Prop`-valued, neither statement nor input): `ExponentRegularity`.
 
@@ -955,41 +777,33 @@ Definitions: `logMoment`.
 
 ## `Monotonicity` (group F)
 
-Imports: `MassDerivative`, `ConformalImage`. 6 proved, 8 statements, 4 inputs, 14 other definitions. Guide: [modules/Monotonicity.md](modules/Monotonicity.md).
+Imports: `MassDerivative`, `ConformalImage`. 6 theorems in the statement file, 8 statements, 4 inputs, 14 other definitions. Guide: [modules/Monotonicity.md](modules/Monotonicity.md).
 
-**(i) Proved theorems**
+**Statements**
 
-| Theorem | Conditional on |
-| --- | --- |
-| `Monotonicity.tendsto_poissonWeight` | — |
-| `Monotonicity.poissonWeight_mem` | — |
-| `Monotonicity.bridgeLimit_of_regularizedIdentity` | `CorrectionLimit`, `LogAxisGrowth` |
-| `Monotonicity.hasDerivAt_one_div_mul` | — |
-| `Monotonicity.strictMonoOn_mul` | — |
-| `Monotonicity.monotonicity_of_massDerivative` | `EntropyPositivityStatement`, `MassDerivativeStatement` |
-
-**(ii) Statements**
-
-| Statement | Paper | Status | Diff. | Uses (in its type) and plan |
+| Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `MonotonicityStatement` | Theorem 1.2, (1.6) | proved: `Monotonicity.monotonicity_of_massDerivative` (from `EntropyPositivityStatement`, `MassDerivativeStatement`) | — | — |
-| `EntropyPositivityStatement` | (1.6), (5.6) | planned | S | assembly of the chain of §5.2–5.3; integrability from `MassDerivativeStatement` |
-| `RegularizedIdentityStatement` | (5.5), (5.4) | planned | XL | `EnvelopeBound`, `HardyPoissonInput`, `IsLogBranch`, `RealSimpleZeros`, `UniqueExtremal`; conditional on `HardyPoissonInput` and `F ∈ H²`; about 600 lines |
-| `CorrectionInHardyStatement` | §5.2, tex lines 774–775 | planned | XL | `BoundedImaginaryPartInput`, `EnvelopeBound`, `IsLogBranch`, `RealSimpleZeros`, `UniqueExtremal`; gap of the source; hypothesis list open |
-| `ArgBoundaryValuesStatement` | — | planned | M | `BoundaryArcStatement`, `ConformalImage`, `FrontierImageDomainStatement`, `HasBoundaryCorrespondence`, `ZeroCornerLimitStatement`; frontier points with `Im w < 0` are arc points or corners over `x > 0` (`FrontierImageDomainStatement`), then boundary correspondence; uses the uniqueness of zero enumerations (review F, RC2) |
-| `KeyInequalityStatement` | Lemma 5.3, §5.3, (5.8), (5.7) | planned | XL | `ConformalImage`, `ExtendedMinimumPrincipleInput`, `HasBoundaryCorrespondence`, `HopfLemmaInput`, `PowerIdentity`, `RealSimpleZeros`, `UniqueExtremal`; Hopf lemma, extended minimum principle and boundary regularity; about 800 lines. `ArgBoundaryValues` from `ArgBoundaryValuesStatement`, `HasBoundaryCorrespondence` from `ShiftedMapBoundaryCorrespondenceStatement` |
-| `IntervalPositivityStatement` | §5.3 | planned | L | substitution `θ = arg g`; about 400 lines |
-| `BridgePositivityStatement` | (5.6) | planned | M | about 250 lines |
+| `MonotonicityStatement` | Theorem 1.2, (1.6) | conditional | `Monotonicity.monotonicity_of_massDerivative` (`Monotonicity.lean`) (also `monotonicity_of_chain`) | open: `KeyInequalityStatement`, `RegularizedIdentityStatement` |
+| `EntropyPositivityStatement` | (1.6), (5.6) | conditional | `entropyPositivity_of_chain` (`Proofs/Monotonicity.lean`) | open: `KeyInequalityStatement`, `RegularizedIdentityStatement` |
+| `RegularizedIdentityStatement` | (5.5), (5.4) | **open** | — | Diff. XL; conditional on `HardyPoissonInput` and `F ∈ H²`; about 600 lines |
+| `CorrectionInHardyStatement` | §5.2, tex lines 774–775 | **open** | — | Diff. XL; gap of the source; hypothesis list open |
+| `ArgBoundaryValuesStatement` | — | proved | `argBoundaryValues` (`Proofs/Monotonicity.lean`) | — |
+| `KeyInequalityStatement` | Lemma 5.3, §5.3, (5.8), (5.7) | **open** | — | Diff. XL; Hopf lemma, extended minimum principle and boundary regularity; about 800 lines. `ArgBoundaryValues` from `ArgBoundaryValuesStatement`, `HasBoundaryCorrespondence` from `ShiftedMapBoundaryCorrespondenceStatement` |
+| `IntervalPositivityStatement` | §5.3 | proved | `intervalPositivity` (`Proofs/Monotonicity.lean`) | — |
+| `BridgePositivityStatement` | (5.6) | proved | `bridgePositivity` (`Proofs/Monotonicity.lean`) | — |
 
-**(iii) External inputs**
+**External inputs**: `HardyPoissonInput`, `BoundedImaginaryPartInput`, `HopfLemmaInput`, `ExtendedMinimumPrincipleInput` (sources in "Literature inputs").
 
-| Input | Source | Used by (Lean or guide) |
-| --- | --- | --- |
-| `HardyPoissonInput` | Garnett, *Bounded Analytic Functions*, Ch. II (chapter-level reference) | this module only |
-| `BoundedImaginaryPartInput` | corollary of M. Riesz / Zygmund, Garnett, *Bounded Analytic Functions*, Ch. III (not in this form in the literature; derivation in the docstring) | this module only |
-| `HopfLemmaInput` | lower Harnack inequality: Ransford, *Potential Theory in the Complex Plane*, §1.3 (reference to be checked); Hopf lemma: Gilbarg–Trudinger, Lemma 3.4 | this module only |
-| `ExtendedMinimumPrincipleInput` | Ransford, *Potential Theory in the Complex Plane*, Thm 3.6.9 (theorem number to be checked) | this module only |
+**Theorems in the statement file**: `Monotonicity.tendsto_poissonWeight`, `Monotonicity.poissonWeight_mem`, `Monotonicity.bridgeLimit_of_regularizedIdentity`, `Monotonicity.hasDerivAt_one_div_mul`, `Monotonicity.strictMonoOn_mul`, `Monotonicity.monotonicity_of_massDerivative`.
 
 Predicates (`Prop`-valued, neither statement nor input): `IsVerticalBoundaryValue`, `InHardyTwo`, `RegularizedIdentity`, `BridgeLimit`, `BoundaryArgumentData`, `KeyInequality`, `AnalyticContinuationAcross`, `ArcBoundaryValues`, `ArgBoundaryValues`, `IntervalPositivity`.
 
 Definitions: `entropyIntegral`, `zeroCount`, `poissonWeight`, `correctionF`.
+
+## `MainTheorems` (assembly)
+
+Imports: `Uniqueness`, `Monotonicity`, `FourierContinuation`, `ZeroExpansion`. 2 theorems in the statement file, 0 statements, 0 inputs, 4 other definitions.
+
+**Theorems in the statement file**: `theorem11_of_inputs`, `theorem12_of_statements`.
+
+Predicates (`Prop`-valued, neither statement nor input): `Theorem11`, `Theorem12`, `Theorem13`, `Theorem14`.

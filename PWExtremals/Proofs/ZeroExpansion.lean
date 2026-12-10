@@ -591,13 +591,13 @@ theorem laplaceRadius : LaplaceRadiusStatement := by
 open ZeroExpansionAux in
 /-- `PhaseNotAnalyticStatement` (§9, case `2/p ∉ ℤ`, "by lack of symmetry"). Suppose
 `ϱ(x) = x + 1/2 - 1/p + ∑ ℓ_k x^{-k-1}` on a ray, the series converging for `|z| > R`, and let
-`ϱ̃` be the right-hand side, holomorphic on `|z| > R`. Comparing with Watson's expansion of the
+`ϱ₁` be the right-hand side, holomorphic on `|z| > R`. Comparing with Watson's expansion of the
 Laplace integral gives `ℓ_k = B^{(k)}(0)`: real, and zero for odd `k`
-(`coeff_eq_of_laplace_eq_tsum`), so `Re ϱ̃(iy) = 1/2 - 1/p` (`re_laurentTail_I_mul`).
-`ϱ` is holomorphic on `Re z > a` (`AmplitudesLaplace.differentiableOn_of_laplace`), so `ϱ = ϱ̃`
-on `Re z > max(a, R)`; `ϱ̃` maps `D = {Im z > R'}` into `ℍ` (`R' ≥ ∑ ‖ℓ_k‖ R^{-k-1}`), and
-`Υ_p ∘ ϱ̃ = Ψ_p` on `D` (identity theorem from the quadrant, where `Υ_p ∘ ϱ = Ψ_p`). The points
-`ϱ̃(iy)`, distinct since `Ψ_p` is injective, lie on `Re z = 1/2 - 1/p` and are mapped by `Υ_p`
+(`coeff_eq_of_laplace_eq_tsum`), so `Re ϱ₁(iy) = 1/2 - 1/p` (`re_laurentTail_I_mul`).
+`ϱ` is holomorphic on `Re z > a` (`AmplitudesLaplace.differentiableOn_of_laplace`), so `ϱ = ϱ₁`
+on `Re z > max(a, R)`; `ϱ₁` maps `D = {Im z > R'}` into `ℍ` (`R' ≥ ∑ ‖ℓ_k‖ R^{-k-1}`), and
+`Υ_p ∘ ϱ₁ = Ψ_p` on `D` (identity theorem from the quadrant, where `Υ_p ∘ ϱ = Ψ_p`). The points
+`ϱ₁(iy)`, distinct since `Ψ_p` is injective, lie on `Re z = 1/2 - 1/p` and are mapped by `Υ_p`
 into `Im w = π/2` (equation (4.4)); hence `Σ_p` is symmetric about `v = π/2`
 (`periodicDomain_symm_of_frequently`) and `2/p ∈ ℤ`
 (`ZeroExpansion.exists_int_of_periodicDomain_symm`), a contradiction. The hypothesis

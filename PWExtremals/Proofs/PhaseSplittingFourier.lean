@@ -11,7 +11,7 @@ public import PWExtremals.Basic
 # Vanishing of Laurent coefficients from a one-sided bound on `Im R`
 
 Step Q6(f) of `blueprint/modules/PhaseMap.md` (NB-071 of `blueprint/NOTEBOOK.md`). Let `R` be
-holomorphic in `|z| > a`, with `R(z̄) = conj R(z)`, `R(-z̄) = -conj R(z)` and
+holomorphic in `|z| > a`, with `R(conj z) = conj R(z)`, `R(-conj z) = -conj R(z)` and
 `Im R(z) ≥ -Im z - C (Re z) ^ (-1/2)` in the open first quadrant outside the disc. Then the
 Laurent coefficients `D_n = (2πi)⁻¹ ∮ R(z) z^(-(n+1)) dz` vanish for `n ≥ 2`
 (`circleIntegral_inv_pow_mul_eq_zero_of_im_ge`).
@@ -231,7 +231,7 @@ theorem fourier_sine_identity {a : ℝ} (ha : 0 ≤ a) {R : ℂ → ℂ}
       ((hcm.pow _).mul hc))).intervalIntegrable _ _
 
 /-- Reality of the sine coefficients: `∫₀^{2π} sin(mθ) Re R(ρe^{iθ}) dθ = 0`, from
-`R(z̄) = conj R(z)`. -/
+`R(conj z) = conj R(z)`. -/
 theorem fourier_integral_sin_mul_re_eq_zero {a : ℝ} (ha : 0 ≤ a) {R : ℂ → ℂ}
     (h1 : ∀ z : ℂ, a < ‖z‖ → R (starRingEnd ℂ z) = starRingEnd ℂ (R z)) {ρ : ℝ} (hρ : a < ρ)
     (m : ℕ) :
@@ -402,7 +402,7 @@ theorem fourier_eq_zero_of_sq_mul_le {x M ρ₀ : ℝ} (hx : 0 ≤ x)
   linarith [le_abs_self M]
 
 /-- Vanishing of the Laurent coefficients `D_n`, `n ≥ 2`, of a phase-type map. Let `R` be
-holomorphic in `|z| > a`, with `R(z̄) = conj R(z)`, `R(-z̄) = -conj R(z)` and
+holomorphic in `|z| > a`, with `R(conj z) = conj R(z)`, `R(-conj z) = -conj R(z)` and
 `Im R(z) ≥ -Im z - C (Re z) ^ (-1/2)` in the open first quadrant outside the disc. Then
 `∮_{|z| = r} R(z) / z^(n+1) dz = 0` for every `r > a` and `n ≥ 2`.
 

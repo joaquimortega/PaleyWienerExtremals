@@ -642,11 +642,8 @@ theorem exists_isLeast_zero_gt {φ : ℂ → ℂ} (hφ : Differentiable ℂ φ) 
 /-- Existence of the enumeration `τ_1 < τ_2 < ⋯` of the positive zeros of an extremal function
 (tex line 192), from the density statement (2.7) (infinitely many positive zeros) and the
 finiteness of the zeros on bounded intervals. -/
-theorem zeroEnumerationExists_of {p : ℝ} (hp : 0 < p) (hD : ZeroDensityStatement p) :
+theorem zeroEnumerationExists_of {p : ℝ} (hD : ZeroDensityStatement p) :
     ZeroEnumerationExistsStatement p := by
-  -- The construction does not need `0 < p` (the planned signature carries it); it is recorded
-  -- in the proof term so that the hypothesis is not reported as unused.
-  have := hp
   intro φ h
   have hφ : Differentiable ℂ φ := h.1.1.1.1
   have h0 : φ 0 ≠ 0 := by rw [h.1.2]; exact one_ne_zero

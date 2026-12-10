@@ -129,9 +129,8 @@ theorem sectionThree {p : ℝ} (hp : 0 < p) (hI : LiteratureInputs p) {φ W : �
   have hreal : ∀ x : ℝ, (φ x).im = 0 := hφ.im_eq_zero hp
   have hO := hI.orthogonality φ hφ
   have hZ : RealSimpleZeros φ := realSimpleZeros hp hI.multiplicity hφ
-  have hd : CauchyDerivStatement p φ := hasDerivAt_cauchyG hφ
-  have h0 : CauchyNearZeroStatement p φ := cauchyNearZero hp hφ hreal
-  have hc : CauchyContinuationStatement p φ := cauchyContinuation hp hφ hreal
+  have h0 : CauchyNearZeroStatement p φ := cauchyNearZero hφ hreal
+  have hc : CauchyContinuationStatement p φ := cauchyContinuation hφ hreal
   have hcount : LinearZeroCountStatement φ :=
     linearZeroCountOfDensity (zeroDensity hp hI.multiplicity hI.cartwrightLevinson) φ hφ
       (Theorem11Aux.finite_zeros_abs_le hφ.1.1.1.1 (by rw [hφ.1.2]; exact one_ne_zero))
@@ -139,10 +138,10 @@ theorem sectionThree {p : ℝ} (hp : 0 < p) (hI : LiteratureInputs p) {φ W : �
     differentialEquation hp hφ hreal (hφ.deriv_zero hp) hZ
       (localBound hp hI.reproducing hI.bernstein φ hφ) hcount hO hI.hadamard
   have harg : ∀ t : ℝ, φ t = 0 → ZeroArgLimitStatement p φ t := fun _ ht ↦
-    zeroArgLimit hp hφ hreal hZ ht (localExpansions hp hφ hreal hZ hO ht) hc
+    zeroArgLimit hp hφ hZ ht (localExpansions hp hφ hreal hZ hO ht) hc
   obtain ⟨L, hL⟩ := logBranchExists hφ.1.1 hφ.1.2 hZ
-  have hF : LogFormulaStatement p φ W L := logFormula hp hφ hW hL hd hode h0
-  have hrel : BoundaryRelationStatement p φ W := boundaryRelation hp hφ hreal hZ hW hL hF hc
+  have hF : LogFormulaStatement p φ W L := logFormula hp hφ hW hL hode h0
+  have hrel : BoundaryRelationStatement p φ W := boundaryRelation hp hφ hreal hW hL hF hc
   exact
     { real := hreal
       simpleZeros := hZ
@@ -152,22 +151,22 @@ theorem sectionThree {p : ℝ} (hp : 0 < p) (hI : LiteratureInputs p) {φ W : �
       powerIdentity := powerIdentity_of_logFormula hL hF (hφ.extremalValue_pos hp)
         fun _ hz ↦ PowerIdentityAux.cauchyG_ne_zero hp hφ hz
       relation := hrel
-      positive := fun _ hτ ↦ positiveInterval hp hφ hreal hZ hτ hW hL hF hc
-      negative := fun _ hσ ↦ negativeInterval hp hφ hreal hZ hσ hW hL hF hc
+      positive := fun _ hτ ↦ positiveInterval hφ hreal hZ hτ hW hL hF hc
+      negative := fun _ hσ ↦ negativeInterval hφ hreal hZ hσ hW hL hF hc
       zeroArg := harg
       curve := fun _ _ hτ hσ ↦ boundaryCurve hp hφ hτ hσ hrel (aroundZero hp hφ hW h0 hc)
-        (positiveInterval hp hφ hreal hZ hτ hW hL hF hc)
-        (negativeInterval hp hφ hreal hZ hσ hW hL hF hc) harg }
+        (positiveInterval hφ hreal hZ hτ hW hL hF hc)
+        (negativeInterval hφ hreal hZ hσ hW hL hF hc) harg }
 
 /-- A normalized primitive `W_p` exists. -/
 theorem exists_normalizedPrimitive {p : ℝ} (hp : 0 < p) {φ : ℂ → ℂ} (hφ : IsExtremal p φ) :
     ∃ W : ℂ → ℂ, IsNormalizedPrimitive p φ W :=
-  normalizedPrimitiveExists hp hφ (hasDerivAt_cauchyG hφ) (cauchyNearZero hp hφ (hφ.im_eq_zero hp))
+  normalizedPrimitiveExists hp hφ (hasDerivAt_cauchyG hφ) (cauchyNearZero hφ (hφ.im_eq_zero hp))
 
 /-- The zeros of an extremal function can be enumerated (from (2.7)). -/
 theorem zeroEnumerationExists {p : ℝ} (hp : 0 < p) (hI : LiteratureInputs p) :
     ZeroEnumerationExistsStatement p :=
-  zeroEnumerationExists_of hp (zeroDensity hp hI.multiplicity hI.cartwrightLevinson)
+  zeroEnumerationExists_of (zeroDensity hp hI.multiplicity hI.cartwrightLevinson)
 
 /-- The boundary arcs of `Ψ_p` (Lemma 3.5 in the coordinates of `ImageDomain`). -/
 theorem boundaryArc_of_inputs {p : ℝ} (hp : 0 < p) (hI : LiteratureInputs p) {φ W : ℂ → ℂ}
@@ -248,7 +247,7 @@ theorem amplitudeRepresentation_of_phaseMap {p a : ℝ} (hp : 0 < p) (hI : Liter
   obtain ⟨L, hL, hF⟩ := D.logBranch
   have hΥ := upsilonExists p hp
   obtain ⟨hΩ, hρd⟩ := phaseMapHolomorphic p hp φ W _ ρ hW hΥ (periodicImage_upsilon hp hI) hρ
-  exact amplitudeRepresentation hp hφ.1.1.1.1 hB hρB
+  exact amplitudeRepresentation hφ.1.1.1.1 hB hρB
     (amplitudeIdentity hp (hφ.extremalValue_pos hp) (ellP_pos hp) hW hΥ hL hF (upsilonEqOn p)
       logSinPi_spec hρ hΩ hρd (fun _ hz ↦ im_cauchyG_pos hp hφ hz) (periodicHImPos p hp)) hR
 
@@ -304,7 +303,7 @@ theorem envelopeBound_of_inputs {p : ℝ} (hp : 0 < p) (hI : LiteratureInputs p)
     {φ : ℂ → ℂ} (hφ : IsExtremal p φ) : EnvelopeBound p φ := by
   obtain ⟨a, ρ, B, hB, hρB, hA, -⟩ := amplitudeData hp hI hS hRB hU hφ
   exact envelopeBound_of_realAmplitude hp (hφ.norm_le_one hp) (hU.even hφ)
-    (realAmplitude hp hB hρB hA)
+    (realAmplitude hB hρB hA)
 
 /-! ### Section 9 -/
 

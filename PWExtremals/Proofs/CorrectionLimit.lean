@@ -238,7 +238,7 @@ theorem correctionLimit_of_tendsto {p : ℝ} {φ : ℂ → ℂ}
 
 /-! ### The Herglotz representation of `π z - i L(z)` -/
 
-/-- An entire function real on `ℝ` satisfies `f(z̄) = conj (f z)` (identity theorem applied to
+/-- An entire function real on `ℝ` satisfies `f(conj z) = conj (f z)` (identity theorem applied to
 `z ↦ conj (f (conj z))`). -/
 theorem apply_conj_of_real {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     (hreal : ∀ x : ℝ, (f x).im = 0) (z : ℂ) :

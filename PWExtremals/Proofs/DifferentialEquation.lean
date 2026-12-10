@@ -520,9 +520,9 @@ theorem linearZeroCountOfDensity {p : ℝ} : LinearZeroCountOfDensityStatement p
 /-- The Tonelli bound displayed after (3.5): for `z ∈ ℍ`, each
 `x ↦ |φ(x)|^p |x / (t (x - t))| / |x - z|` is integrable, with integral `O((1 + |t|)^{-3/2})`,
 and these integrals are summable over the real zeros (dyadic blocks and the linear zero count).
-The simplicity of the zeros (`_hZ`, kept from the planned signature) is not needed. -/
+-/
 theorem partialFractionSummability {p : ℝ} {φ : ℂ → ℂ} (hp : 0 < p) (hφ : IsExtremal p φ)
-    (_hZ : RealSimpleZeros φ) (hloc : LocalBound p φ) (hcount : LinearZeroCountStatement φ) :
+    (hloc : LocalBound p φ) (hcount : LinearZeroCountStatement φ) :
     PartialFractionSummabilityStatement p φ := by
   intro z hz
   have hzim : 0 < z.im := hz
@@ -605,7 +605,7 @@ theorem integrationByParts {p : ℝ} {φ : ℂ → ℂ} (hp : 0 < p) (hφ : IsEx
   have hzim : 0 < z.im := hz
   have hZc := countable_zeroSet_of_linearZeroCount hcount
   have : Countable {t : ℝ // φ t = 0} := hZc.to_subtype
-  obtain ⟨hSi, hSs⟩ := partialFractionSummability hp hφ hZ hloc hcount z hz
+  obtain ⟨hSi, hSs⟩ := partialFractionSummability hp hφ hloc hcount z hz
   have hφd : Differentiable ℂ φ := hφ.1.1.1.1
   have hφm : Measurable fun x : ℝ ↦ φ x := (hφd.continuous.comp continuous_ofReal).measurable
   set W : ℝ → ℂ := fun x ↦ ((‖φ x‖ ^ p : ℝ) : ℂ) with hW
@@ -833,7 +833,7 @@ theorem differentialEquation {p : ℝ} {φ : ℂ → ℂ} (hp : 0 < p) (hφ : Is
     (hortho : OrthogonalityInput p φ) (hhad : HadamardPartialFractionInput) :
     DifferentialEquationStatement p φ :=
   differentialEquation_of_statements hφ hφ0 hZ hcount hhad
-    (partialFractionSummability hp hφ hZ hloc hcount)
+    (partialFractionSummability hp hφ hloc hcount)
     (integrationByParts hp hφ hreal hφ0 hZ hloc hcount hhad)
     (zeroTermIdentity hp hφ hortho)
 

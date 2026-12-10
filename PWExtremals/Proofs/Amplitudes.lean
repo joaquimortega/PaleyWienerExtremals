@@ -41,22 +41,20 @@ theorem amplitudeIdentity {p : ℝ} (hp : 0 < p) {φ W Υ ρ L : ℂ → ℂ} {�
     AmplitudeIdentityStatement p φ ρ Ω :=
   AmplitudesIdentity.amplitudeIdentity' hp hM hℓ hW hΥ hL hF hU hS hρ hΩ hρd hG hH
 
-/-- The amplitude representation (7.4) on a right half-plane. The hypothesis `0 < p` of the
-planned signature is not needed (binder `_hp`). -/
-theorem amplitudeRepresentation {p a : ℝ} (_hp : 0 < p) {φ ρ B : ℂ → ℂ} {Ω : Set ℂ}
+/-- The amplitude representation (7.4) on a right half-plane. -/
+theorem amplitudeRepresentation {p a : ℝ} {φ ρ B : ℂ → ℂ} {Ω : Set ℂ}
     (hφ : Differentiable ℂ φ) (hB : IsLaplaceKernel a B)
     (hρ : ∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z)
     (hA : AmplitudeIdentityStatement p φ ρ Ω)
     (hΩ : ∃ R : ℝ, {z : ℂ | R < z.re ∧ 0 < z.im} ⊆ Ω) :
     AmplitudeRepresentationStatement p φ ρ :=
-  AmplitudesLaplace.amplitudeRepresentation' _hp hφ hB hρ hA hΩ
+  AmplitudesLaplace.amplitudeRepresentation' hφ hB hρ hA hΩ
 
-/-- The real form of the amplitude identity, with `ϱ_p'(x) > 1/2` for large `x`. The hypothesis
-`0 < p` of the planned signature is not needed (binder `_hp`). -/
-theorem realAmplitude {p a : ℝ} (_hp : 0 < p) {φ ρ B : ℂ → ℂ} (hB : IsLaplaceKernel a B)
+/-- The real form of the amplitude identity, with `ϱ_p'(x) > 1/2` for large `x`. -/
+theorem realAmplitude {p a : ℝ} {φ ρ B : ℂ → ℂ} (hB : IsLaplaceKernel a B)
     (hρ : ∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z)
     (hA : AmplitudeRepresentationStatement p φ ρ) : RealAmplitudeStatement p φ ρ :=
-  AmplitudesLaplace.realAmplitude' _hp hB hρ hA
+  AmplitudesLaplace.realAmplitude' hB hρ hA
 
 /-- The Gamma integral with complex rate: `∫₀^∞ e^{-zξ} ξ^{r-1} dξ = Γ(r) z^{-r}` for `Re z > 0`
 (the Gamma step of the proof of Lemma 7.1). -/

@@ -2,75 +2,110 @@
 
 HEADER = """# Implementation ledger
 
-This file records, for every module of `PWExtremals/`, what is proved and what remains. The
-declaration lists are generated mechanically from the Lean files by `python3 scripts/mkstatus.py`
-(scaffold of 9 December 2026, after the independent reviews of groups A–F in `reviews/`;
-`lake build` clean, no `sorry`, no `axiom`); the difficulty and plan columns are condensed from
-§5 ("Implementation plan") of the module guides in `blueprint/modules/` and are kept in
-`scripts/status_data.py`.
+This file records, for every `...Statement` of `PWExtremals/`, whether it is proved, by which
+theorem and in which file (the proofs are in `PWExtremals/Proofs/`), and which statements and
+literature inputs remain. It is generated from the Lean files by `python3 scripts/mkstatus.py`;
+the manual notes, sources and plan notes are kept in `scripts/status_data.py`. Do not edit it by
+hand.
+
+<<MAIN>>
 
 ## Conventions
 
-Every public declaration of a module is of one of the following kinds.
+The ledger is computed syntactically from the signatures of the theorems (`lake build` checks
+that every theorem is proved; `bash verification/quality.sh` checks that no `sorry` and no axiom
+beyond `propext`, `Classical.choice` and `Quot.sound` is used).
 
-- **(i) Proved theorem** (`theorem`/`lemma`). "Conditional on" lists the named `...Input`,
-  `...Statement` and interface propositions among its hypotheses; a theorem with no such
-  hypothesis is unconditional. Hypotheses that are ordinary data or facts (`0 < p`,
-  `IsExtremal p φ`, ...) are not listed.
-- **(ii) `...Statement`**: a `Prop` stating a result of the paper (or a step of its proof) that is
-  to be proved in the implementation phase. *Status* is `proved: ...` when a theorem of the
-  scaffold already concludes it (from the propositions in parentheses), `predicate` when the
-  statement is a hypothesis predicate supplied elsewhere rather than a result, and `planned`
-  otherwise. *Diff.* estimates the implementation effort once its inputs are available:
-  **S** a few dozen lines or an assembly of existing results; **M** up to about 250 lines with
-  existing Mathlib; **L** several hundred lines, or delicate analysis (contour shifts, boundary
-  behaviour, dominated convergence with uniformity); **XL** large missing theory (Hardy spaces,
-  boundary regularity of conformal maps) or a gap of the source whose hypothesis list is still
-  open. *Uses* lists the named propositions occurring in the statement itself, followed by the
-  plan of the guide.
+- A theorem **concludes** a statement when the conclusion of its signature is that statement,
+  possibly applied to arguments (`theorem foo … : FooStatement p`). Its **hypotheses** are the
+  named propositions among its binders: `...Input`, `...Statement`, the interface propositions
+  of `Interfaces.lean` and result predicates such as `RegularizedIdentity` or `IsContourKernel`;
+  bundles such as `MainAssemblyAux.LiteratureInputs` are expanded. Hypotheses that are ordinary
+  data or facts (`0 < p`, `IsExtremal p φ`, `ZeroEnumeration φ τ`, `IsNormalizedPrimitive p φ W`,
+  ...) are not listed. Quantifier ranges (`∀ p, 0 < p → …`) are ignored by this analysis; the
+  main theorems above give them exactly.
+- **Status of a statement.** *proved*: some theorem concludes it and each of its hypotheses is a
+  literature input or is itself proved, recursively (the column names one such theorem and its
+  hypotheses). *conditional*: theorems conclude it, but each of them depends, recursively, on an
+  open statement; the open statements reached are listed. *open*: no theorem concludes it.
+  *predicate*: a hypothesis predicate used inside other statements rather than a result; "supplied
+  by" names the statement that provides it.
 - **(iii) `...Input`**: an external result (from the literature or classical theory missing from
-  Mathlib), never assumed globally: theorems and statements that need it take it as an explicit
-  hypothesis. *Used by* lists the other modules whose Lean file or guide mentions it. Locators
-  marked "to be checked" or "unverified" have not been confirmed against the book.
-
-Other definitions are listed at the end of each module section; `Prop`-valued ones that are
-neither statements nor inputs (predicates such as `IsExtremal`, interface propositions,
-hypothesis packages) are listed separately.
+  Mathlib), never assumed globally: theorems that need it take it as an explicit hypothesis.
+  Locators marked "to be checked" or "unverified" have not been confirmed against the book.
 
 {totals}
 """
 
-NOTES = """## Gaps, conditional results and unsupplied hypotheses
+# The section "Main theorems" at the top of STATUS.md. `<<hyps:NAME>>` is replaced by the binder
+# types of the theorem `NAME` read from its signature (verified with `#check`).
+MAIN = """## Main theorems
 
-- **Gaps of the source** (statements the source uses without a correct proof):
-  `ContourKernelStatement` (`Positivity`, §8) and the uniform asymptotics it needs,
-  `PhaseQuadrantAsymptoticStatement` (`PhaseMap`); `CorrectionInHardyStatement`
-  (`Monotonicity`, §5.2); `IntegerCaseHerglotzStatement` and `EndpointIntegrabilityStatement`
-  (`ZeroExpansion`, §9); `PeriodicMapsToStatement` (`PeriodicMap`, §6.1). See the guides, §6.
-- **Boundary correspondence (unsupplied hypothesis).** The interface `HasBoundaryCorrespondence`
-  is a hypothesis of `KeyInequalityStatement`, `ArgBoundaryValuesStatement` (Theorem 1.2) and
-  `IntegerCaseHerglotzStatement` (Theorem 1.4). Its suppliers are the planned Carathéodory-type
-  statements `ShiftedMapBoundaryCorrespondenceStatement` (`ConformalImage`, for `Ψ_p`) and
-  `PeriodicBoundaryCorrespondenceStatement` (`PeriodicMap`, for `Υ_p`); no detailed proof route
-  (prime ends) is planned yet.
-- **Theorem 1.4, integer case `2/p ∈ ℤ`.** Conditional on `IntegerCaseHerglotzStatement`, a
-  derived statement (not a literature input) whose hypotheses list the Herglotz representation,
-  Schwarz reflection, Stieltjes inversion (`StieltjesInversionInput`), the boundary arcs of
-  `Υ_p` and both boundary correspondences. The list is still open: the boundary identity
-  `μ_p(s_n) = τ_n` for every `n ≥ 1` and the normalization `μ_p(z) - z → 0` are not hypotheses
-  yet. The closed disc also needs `EndpointIntegrabilityStatement`.
+The four main results are the frozen propositions `Theorem11`–`Theorem14` of
+`PWExtremals/MainTheorems.lean`. Each is proved as a Lean theorem whose hypotheses are literature
+inputs (`...Input`, sources in the table "Literature inputs" below) and, for Theorems 1.2 and 1.4,
+open formalization targets (`...Statement` that nothing proves yet). All four depend only on the
+axioms `propext`, `Classical.choice` and `Quot.sound` (`#print axioms`).
+
+| Result | Lean theorem | File | Status |
+| --- | --- | --- | --- |
+| Theorem 1.1 (uniqueness) | `theorem11_of_literature` | `Proofs/Theorem11.lean` | conditional only on literature inputs |
+| Theorem 1.3 (analyticity of `φ̂_p`) | `theorem13_of_literature'` | `Proofs/PhaseRealBoundary.lean` | conditional only on literature inputs |
+| Theorem 1.4 (zero expansion) | `theorem14_of_literature'` | `Proofs/PhaseRealBoundary.lean` | literature inputs and the open targets `IntegerCaseHerglotzStatement`, `EndpointIntegrabilityStatement` (needed only when `2/p ∈ ℕ`) |
+| Theorem 1.2 (monotonicity) | `theorem12_of_literature'` | `Proofs/PhaseRealBoundary.lean` | literature inputs and the open targets `RegularizedIdentityStatement`, `CorrectionInHardyStatement`, `KeyInequalityStatement` |
+
+**Caveat.** The docstrings of `CorrectionInHardyStatement` and `IntegerCaseHerglotzStatement`
+say that their hypothesis lists may be incomplete. If either is false as stated, the conditional
+theorem that assumes it (Theorem 1.2, resp. the integer case of Theorem 1.4) is vacuous. The
+same review applies to `RegularizedIdentityStatement`, which lacks the hypothesis
+`Im g(x) = π x² |φ(x)|^p`. `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem that
+is not stated in this form in the literature (derivation in its docstring). Formula (1.7) of
+Theorem 1.3 (`PositiveIntegralStatement`, `Positivity`) is not part of `Theorem13`; it is
+conditional on the open `ContourKernelStatement`.
+
+**Hypotheses**, read from the signatures (confirmed with `#check`).
+
+*Theorem 1.1*, `theorem11_of_literature`:
+<<hyps:theorem11_of_literature>>
+
+*Theorem 1.3*, `theorem13_of_literature'`:
+<<hyps:theorem13_of_literature'>>
+
+*Theorem 1.4*, `theorem14_of_literature'`:
+<<hyps:theorem14_of_literature'>>
+
+*Theorem 1.2*, `theorem12_of_literature'`:
+<<hyps:theorem12_of_literature'>>"""
+
+NOTES = """## Notes on the open statements and the statement hypotheses
+
+- **Gaps of the source** among the open statements: `ContourKernelStatement` (`Positivity`, §8)
+  and the uniform asymptotics `PhaseQuadrantAsymptoticStatement` (`PhaseMap`) that its planned
+  proof needs; `CorrectionInHardyStatement` (`Monotonicity`, §5.2); `IntegerCaseHerglotzStatement`
+  and `EndpointIntegrabilityStatement` (`ZeroExpansion`, §9). `RegularizedIdentityStatement` and
+  `KeyInequalityStatement` (`Monotonicity`, §5.2–5.3) need Hardy-space theory, the Hopf lemma and
+  boundary regularity. See §6 of the guides and `blueprint/NOTEBOOK.md`.
+- **Possibly incomplete hypothesis lists.** `IntegerCaseHerglotzStatement` (the boundary identity
+  `μ_p(s_n) = τ_n` for every `n ≥ 1` and the normalization `μ_p(z) - z → 0` are not hypotheses)
+  and `CorrectionInHardyStatement` (hypothesis list of a gap of the source). If false as stated,
+  every theorem assuming them is vacuous. `RegularizedIdentityStatement` lacks the hypothesis
+  `Im g(x) = π x² |φ(x)|^p` (which would come from `CauchyContinuationStatement`).
+- **Unused premises of frozen statements.** Some statements carry premises their proofs do not
+  use (they are frozen, so the premises stay): `PhaseDomainThreeHalvesStatement` (evenness),
+  `PhaseDistortionStatement` (`PeriodicImage`), `TipPreimageStatement`,
+  `ArgBoundaryValuesStatement`, `PeriodicBoundaryCorrespondenceStatement` (`PeriodicImage`),
+  `ExponentRegularityStatement` (`|φ_q| ≤ 1`), `BridgePositivityStatement` (`0 < p`).
+- **Variants with an extra hypothesis.** `PhaseSplittingStatement`, `LaplaceRepresentationStatement`
+  and `LaplaceRepresentationResonantStatement` quantify over a zero enumeration that the
+  statement does not provide; they are proved through the `*_of_zeroEnumeration` variants, with
+  `ZeroEnumerationExistsStatement`.
 - **Theorem 1.2.** `MassDerivativeStatement` and `MonotonicityStatement` quantify over a family
-  of extremal functions; its existence is `ExtremalExistenceInput p` for every `p > 0`
-  (`Uniqueness`).
-- **Suppliers settled by the reviews.** `EnvelopeBound` by `envelopeBound_of_realAmplitude`
-  (`Amplitudes`, from `RealAmplitudeStatement`); `ArgBoundaryValues` by
-  `ArgBoundaryValuesStatement` (`Monotonicity`); the holomorphy of `ϱ_p` on `Ω_p` by
-  `PhaseMapHolomorphicStatement` and the point `a_p` by `TipPreimageStatement` (`PhaseMap`); (4.4)
-  by `imagAxisPhase_of_even` (`Uniqueness`); `Tendsto τ atTop atTop` by
-  `ZeroEnumeration.tendsto_atTop` (`SimpleZeros`); the existence of zero enumerations by
-  `ZeroEnumerationExistsStatement` (`SimpleZeros`).
-- **Inputs removed by the reviews.** `ExpTypeBoundInput` (`MassDerivative`) is the provable
-  Phragmén–Lindelöf bound `UpperGrowthStatement` (`CorrectionLimit`).
+  of extremal functions; its existence is `ExtremalExistenceInput p` for every `p > 0`.
+  `CorrectionInHardyStatement` supplies the premise `InHardyTwo (correctionF p φ L)` of
+  `RegularizedIdentityStatement`; the ledger does not follow premises inside an open statement, so
+  the rows of `MonotonicityStatement` and `EntropyPositivityStatement` below list only
+  `RegularizedIdentityStatement` and `KeyInequalityStatement`, while `theorem12_of_literature'`
+  assumes all three open statements.
 """
 
 # Source column of the input tables (overrides the citations found in the docstrings).
@@ -279,4 +314,35 @@ D = {
 'ExtremalContinuityOfInputsStatement': ('L', 'Montel, Fatou, uniqueness; about 300 lines (review F, RC9)'),
 'LebesgueRangeOfTailStatement': ('M', 'dyadic Hölder from `TailBound` and `‖φ‖ ≤ 1`; about 200 lines (review F, RC9)'),
 'ArgBoundaryValuesStatement': ('M', 'frontier points with `Im w < 0` are arc points or corners over `x > 0` (`FrontierImageDomainStatement`), then boundary correspondence; uses the uniqueness of zero enumerations (review F, RC2)'),
+}
+
+# Hypothesis predicates whose supply is a statement (or a theorem) rather than a theorem with that
+# predicate as conclusion; merged with the notes "supplied by `X`" of `D`.
+SUPPLIERS = {
+ 'IsLogBranch': 'LogBranchExistsStatement',
+ 'LogAxisGrowth': 'ImaginaryAxisLogStatement',
+ 'RegularizedIdentity': 'RegularizedIdentityStatement',
+ 'KeyInequality': 'KeyInequalityStatement',
+ 'IsContourKernel': 'ContourKernelStatement',
+}
+
+# Prop-valued bundles expanded into their fields when they occur among the hypotheses.
+EXPAND = {'LiteratureInputs', 'SectionThree'}
+
+# Prop-valued predicates on the data of a theorem (chosen objects), never listed as hypotheses.
+DATA_PREDICATES = {'IsExtremal', 'IsNormalizedPrimitive', 'IsPeriodicPrimitive', 'ZeroEnumeration',
+                   'IsLaplaceKernel', 'IsSegmentStar', 'HasExpTypeLE'}
+
+# Extra text for the generated "Implementation status" paragraph of the guides.
+GUIDE_NOTES = {
+ 'Amplitudes': 'The hypothesis `0 < p` of the planned signatures of `amplitudeRepresentation` and `realAmplitude` was unused and has been dropped.',
+ 'CauchyTransform': 'The hypothesis `0 < p` of the planned signatures of `cauchyContinuation` and `cauchyNearZero` was unused and has been dropped.',
+ 'DifferentialEquation': 'The hypothesis `RealSimpleZeros φ` of the planned signature of `partialFractionSummability` was unused and has been dropped.',
+ 'LocalCauchy': 'The hypothesis `0 < r` of the planned signature of `localJDivision` was unused and has been dropped (`r` is now explicit).',
+ 'PowerIdentity': 'Unused hypotheses of the planned signatures have been dropped: `CauchyDerivStatement` from `logFormula`; `0 < p` and `IsExtremal p φ` from `primitiveContinuation`; `0 < p` from `positiveInterval` and `negativeInterval`; `RealSimpleZeros φ` from `boundaryRelation`; the reality of `φ` on `ℝ` from `zeroArgLimit`.',
+ 'SimpleZeros': 'The hypothesis `0 < p` of the planned signature of `zeroEnumerationExists_of` was unused and has been dropped.',
+ 'Monotonicity': '`CorrectionInHardyStatement` supplies the premise `InHardyTwo (correctionF p φ L)` of `RegularizedIdentityStatement`. Theorem 1.2 (`theorem12_of_literature\'`, `Proofs/PhaseRealBoundary.lean`) assumes the three open statements for every `p > 0`, besides literature inputs.',
+ 'ZeroExpansion': 'Theorem 1.4 (`theorem14_of_literature\'`, `Proofs/PhaseRealBoundary.lean`) assumes the two open statements only for `2/p ∈ ℕ`, besides literature inputs.',
+ 'Positivity': 'Formula (1.7) (`PositiveIntegralStatement`) is not part of `Theorem13`; it is conditional on the open `ContourKernelStatement`, a gap of §8.',
+ 'PhaseMap': '`PhaseQuadrantAsymptoticStatement` is used by no theorem; it is the input of the planned proof of `ContourKernelStatement` (`Positivity`). Lemma 6.3 is `phaseDomainQuadrant` (`Proofs/PhaseQuadrant.lean`), the real boundary values of `ϱ_p` are `phaseRealBoundary_of_inputs` (`Proofs/PhaseRealBoundary.lean`).',
 }

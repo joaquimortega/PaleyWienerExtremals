@@ -86,12 +86,9 @@ theorem localJ_division_integrand (p : ℝ) (k : ℕ) {η : ℂ} (hη : η ∈ u
   simp_rw [mul_assoc (((|t| ^ (p - 2 * k) : ℝ) : ℂ)), ← Finset.mul_sum]
   linear_combination -(((|t| ^ (p - 2 * k) : ℝ) : ℂ)) * hgeom
 
-/-- The polynomial division step for `p > 1` (`LocalJDivisionStatement`). The hypothesis
-`r > 0` is not needed. -/
-theorem localJDivision {p r : ℝ} {k : ℕ} (hr : 0 < r) (hk : -1 < p - 2 * k) :
+/-- The polynomial division step for `p > 1` (`LocalJDivisionStatement`), for every `r`. -/
+theorem localJDivision {p : ℝ} (r : ℝ) {k : ℕ} (hk : -1 < p - 2 * k) :
     LocalJDivisionStatement p r k := by
-  -- `hr` is not needed: the identity holds for every `r`.
-  have _ := hr
   intro η hη
   set q : ℝ := p - 2 * k
   have hI := intervalIntegrable_ofReal_abs_rpow hk (-r) r
@@ -967,7 +964,7 @@ theorem ofReal_mem_closedBall_of_mem_Ioc {r ρ' t : ℝ} (hr : r ≤ ρ') (ht : 
   exact (abs_le.2 ⟨ht.1.le, ht.2⟩).trans hr
 
 /-- Holomorphy of the regular part on `ℍ ∩ B(0, ρ'/2)`, with a derivative bound uniform in `η`.
-Here `f` is holomorphic on `B(0, ρ)`, `r ≤ ρ' < ρ` and `‖f'‖ ≤ M` on `B̄(0, ρ')`. -/
+Here `f` is holomorphic on `B(0, ρ)`, `r ≤ ρ' < ρ` and `‖f'‖ ≤ M` on `closedBall 0 ρ'`. -/
 theorem hasDerivAt_regularPart {q r ρ ρ' M : ℝ} {f : ℂ → ℂ} (hq : -1 < q) (hr : 0 < r)
     (hrρ' : r ≤ ρ') (hρ' : ρ' < ρ) (hf : DifferentiableOn ℂ f (Metric.ball 0 ρ))
     (hM : ∀ z ∈ Metric.closedBall (0 : ℂ) ρ', ‖deriv f z‖ ≤ M) {η₀ : ℂ}
@@ -1170,7 +1167,7 @@ theorem integrableOn_farPart {F : ℝ → ℂ} {τ r : ℝ} (hr : 0 < r)
     calc ‖F x‖ = 2 * (‖F x‖ / |x - τ|) * (|x - τ| / 2) := by field_simp
       _ ≤ 2 * (‖F x‖ / |x - τ|) * ‖(x : ℂ) - ((τ : ℂ) + η)‖ := by gcongr
 
-/-- The far part is Lipschitz on `B̄(0, r/2)`. -/
+/-- The far part is Lipschitz on `closedBall 0 (r/2)`. -/
 theorem norm_farPart_sub_le {F : ℝ → ℂ} {τ r : ℝ} (hr : 0 < r)
     (hFm : AEStronglyMeasurable F volume)
     (hF : IntegrableOn (fun x : ℝ ↦ F x / ((x : ℂ) - τ)) (Ioc (τ - r) (τ + r))ᶜ) {η η' : ℂ}
@@ -1318,7 +1315,7 @@ theorem tendsto_mul_localJ_aux {r : ℝ} (hr : 0 < r) (n : ℕ) :
       have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
       push_cast
       linarith
-    have hdiv := localJDivision hr hq2
+    have hdiv := localJDivision r hq2
     have hih := ih (q - 2 * ((1 : ℕ) : ℝ)) hq2 (by push_cast at hqn ⊢; linarith)
     set c : ℕ → ℂ := fun j ↦ ∫ t in (-r)..r,
       ((|t| ^ (q - 2 * ((1 : ℕ) : ℝ)) : ℝ) : ℂ) * (t : ℂ) ^ (2 * 1 - 1 - j)
@@ -1929,7 +1926,7 @@ theorem cauchyBoundaryContinuity_of {p : ℝ} {φ : ℂ → ℂ} (hC : CauchyCon
 theorem cauchyBoundaryContinuity {p : ℝ} {φ : ℂ → ℂ} (hp : 0 < p) (hφ : IsExtremal p φ)
     (hreal : ∀ x : ℝ, (φ x).im = 0) (hZ : RealSimpleZeros φ) (hortho : OrthogonalityInput p φ) :
     CauchyBoundaryContinuityStatement p φ :=
-  cauchyBoundaryContinuity_of (cauchyContinuation hp hφ hreal)
+  cauchyBoundaryContinuity_of (cauchyContinuation hφ hreal)
     fun _ hτ ↦ localZeroLimit hp hφ hreal hZ hortho hτ
 
 end PWExtremals

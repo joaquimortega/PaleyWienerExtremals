@@ -24,7 +24,7 @@ disc), `g(z) = g(0) + h₁(0) z + h₂(0) z² + z³ h₃(z)` and `h₃` is bound
 coefficients are identified as follows.
 
 * `g(0) = 0` and `h₁(0) = 𝓜_p`, from `G_p(z) = 𝓜_p z + O(z²)` in `ℍ`.
-* `Re h₂(0) = 0`: by evenness `G_p(-z̄) = -conj G_p(z)` (`cauchyG_neg_conj`), so `G_p` is
+* `Re h₂(0) = 0`: by evenness `G_p(-conj z) = -conj G_p(z)` (`cauchyG_neg_conj`), so `G_p` is
   purely imaginary on the imaginary axis; there `g(iy) = i 𝓜_p y - y² h₂(iy)`.
 * `Im h₂(0) = π`: on the real axis `Im g(x) = x² Im h₂(x)` and `Im g(x) = π x² |φ(x)|^p`,
   with `|φ(0)|^p = 1`.

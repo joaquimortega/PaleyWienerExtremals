@@ -741,7 +741,7 @@ theorem not_notAnalyticAtInfinity_of_coeff_le {p a : ℝ} {ρ : ℂ → ℂ} {B 
   apply hNA
   have hcoef : ∀ k, ‖P.coeff k‖ ≤ C * q ^ k / k.factorial := fun k ↦ by
     rw [le_div_iff₀ (by positivity)]; exact hC k
-  -- `B̃ = P.sum` is entire
+  -- the sum `P.sum` of the series is entire
   have hrad : P.radius = ⊤ := by
     refine P.radius_eq_top_of_summable_norm fun r ↦ ?_
     refine Summable.of_nonneg_of_le (fun n ↦ by positivity) (fun n ↦ ?_)

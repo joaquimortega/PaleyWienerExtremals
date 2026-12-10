@@ -345,7 +345,7 @@ theorem eventually_exists_tendsto_ne (hp : 0 < p) (hφ : IsExtremal p φ)
     {t : ℝ} (ht : t ≠ 0) (hφt : φ t ≠ 0) (w : ℂ) :
     ∀ᶠ s : ℝ in 𝓝[≠] t, ∃ v, v ≠ w ∧
       Tendsto (shiftedMap p W) (𝓝[upperHalfPlane] (s : ℂ)) (𝓝 v) := by
-  have hc := cauchyContinuation hp hφ (hφ.im_eq_zero hp)
+  have hc := cauchyContinuation hφ (hφ.im_eq_zero hp)
   obtain ⟨r, hr, g, hg, hgW⟩ := PowerIdentityAux.primitiveContinuation_aux hW hc t ht hφt
   set κ : ℂ := (Real.log (extremalValue p / Real.pi) : ℂ)
   have hlim : ∀ s : ℝ, (s : ℂ) ∈ ball (t : ℂ) r →

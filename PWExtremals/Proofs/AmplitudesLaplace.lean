@@ -21,8 +21,8 @@ Helper results for the planned statements of `PWExtremals.Amplitudes` (guide
   bound `‖𝓛B₁(z)‖ ≤ η` on a right half-plane (`exists_norm_laplace_kernelOne_le`);
 * reality of `laplacePhase p B` and of `𝓛B₁` on the real axis;
 * `amplitudeRepresentation'` ((7.4) on a right half-plane) and `realAmplitude'` (the real form
-  of the amplitude identity), with exactly the planned signatures of `amplitudeRepresentation`
-  and `realAmplitude`.
+  of the amplitude identity), with the signatures of `amplitudeRepresentation` and
+  `realAmplitude`.
 -/
 
 @[expose] public noncomputable section
@@ -358,8 +358,8 @@ theorem sub_le_re_one_add {w : ℂ} {η : ℝ} (hw : ‖w‖ ≤ η) : 1 - η �
 /-- The half-plane form (7.4) of the amplitude identity (planned theorem
 `amplitudeRepresentation`): on `Re z > σ` both `φ` and `α_p z^{-2/p} ρ'^{-1/p} sin(πρ)` are
 holomorphic (there `ρ' = 1 + 𝓛B₁` lies in the disc `|w - 1| ≤ 1/2`), and they agree on the
-quadrant `{Re z > R, Im z > 0} ⊆ Ω`. The hypothesis `0 < p` is not needed. -/
-theorem amplitudeRepresentation' {p a : ℝ} (_hp : 0 < p) {φ ρ B : ℂ → ℂ} {Ω : Set ℂ}
+quadrant `{Re z > R, Im z > 0} ⊆ Ω`. -/
+theorem amplitudeRepresentation' {p a : ℝ} {φ ρ B : ℂ → ℂ} {Ω : Set ℂ}
     (hφ : Differentiable ℂ φ) (hB : IsLaplaceKernel a B)
     (hρ : ∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z)
     (hA : AmplitudeIdentityStatement p φ ρ Ω)
@@ -408,9 +408,8 @@ theorem amplitudeRepresentation' {p a : ℝ} (_hp : 0 < p) {φ ρ B : ℂ → �
 
 /-- The real form of the amplitude identity with the sign claim (planned theorem
 `realAmplitude`): for large real `x`, `ρ(x)` and `ρ'(x) = 1 + 𝓛B₁(x)` are real,
-`ρ'(x) ≥ 3/4 > 1/2`, and (7.4) reduces to `φ(x) = α_p x^{-2/p} ρ'(x)^{-1/p} sin(πρ(x))`.
-The hypothesis `0 < p` is not needed. -/
-theorem realAmplitude' {p a : ℝ} (_hp : 0 < p) {φ ρ B : ℂ → ℂ} (hB : IsLaplaceKernel a B)
+`ρ'(x) ≥ 3/4 > 1/2`, and (7.4) reduces to `φ(x) = α_p x^{-2/p} ρ'(x)^{-1/p} sin(πρ(x))`. -/
+theorem realAmplitude' {p a : ℝ} {φ ρ B : ℂ → ℂ} (hB : IsLaplaceKernel a B)
     (hρ : ∀ z : ℂ, a < z.re → ρ z = laplacePhase p B z)
     (hA : AmplitudeRepresentationStatement p φ ρ) : RealAmplitudeStatement p φ ρ := by
   obtain ⟨σ₀, hσ₀⟩ := hA

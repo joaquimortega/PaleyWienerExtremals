@@ -445,10 +445,9 @@ theorem logBranchExists (hφ : φ ∈ PW p) (hφ0 : φ 0 = 1) (hZ : RealSimpleZe
 /-- The logarithmic form of the power identity:
 `W_p = p L + 2 log z - log G_p + log 𝓜_p` on `ℍ`. -/
 theorem logFormula (hp : 0 < p) (hφ : IsExtremal p φ) (hW : IsNormalizedPrimitive p φ W)
-    (hL : IsLogBranch φ L) (hd : CauchyDerivStatement p φ)
-    (hode : DifferentialEquationStatement p φ) (h0 : CauchyNearZeroStatement p φ) :
+    (hL : IsLogBranch φ L) (hode : DifferentialEquationStatement p φ)
+    (h0 : CauchyNearZeroStatement p φ) :
     LogFormulaStatement p φ W L := by
-  have _ := hd
   have := nhdsWithin_upperHalfPlane_zero_neBot
   have hdφ : Differentiable ℂ φ := hφ.1.1.1.1
   have hM := hφ.extremalValue_pos hp
@@ -912,7 +911,8 @@ theorem exists_local_W (hW : IsNormalizedPrimitive p φ W) (hc : CauchyContinuat
     (fun z hz ↦ by simp only [hgG hz])
   exact ⟨r, hr, g, H₁, hg, hgG, hgH, hH₁, hH₁W⟩
 
-/-- Continuation of `W_p` (`primitiveContinuation` without the unused hypotheses). -/
+/-- Continuation of `W_p` across the real points that are neither `0` nor zeros of `φ` (the
+proof of `primitiveContinuation`). -/
 theorem primitiveContinuation_aux (hW : IsNormalizedPrimitive p φ W)
     (hc : CauchyContinuationStatement p φ) : PrimitiveContinuationStatement φ W := by
   intro x₀ hx₀ hφx₀
@@ -931,12 +931,9 @@ end PowerIdentityAux
 
 /-- Lemma 3.4: `W_p` continues analytically across every real point that is neither `0` nor a
 zero of `φ`. -/
-theorem primitiveContinuation (hp : 0 < p) (hφ : IsExtremal p φ)
-    (hW : IsNormalizedPrimitive p φ W) (hc : CauchyContinuationStatement p φ) :
-    PrimitiveContinuationStatement φ W := by
-  have _ := hp
-  have _ := hφ
-  exact primitiveContinuation_aux hW hc
+theorem primitiveContinuation (hW : IsNormalizedPrimitive p φ W)
+    (hc : CauchyContinuationStatement p φ) : PrimitiveContinuationStatement φ W :=
+  primitiveContinuation_aux hW hc
 
 /-- (3.16) `eq:aroundzero`, corrected: `θ⁺(0) = V⁺(0) = 0` and `θ⁻(0) = V⁻(0) = π`. -/
 theorem aroundZero (hp : 0 < p) (hφ : IsExtremal p φ) (hW : IsNormalizedPrimitive p φ W)
@@ -1591,11 +1588,10 @@ theorem im_boundaryValue_logBranch_neg (hφ : φ ∈ PW p) (hφ0 : φ 0 = 1)
 end PowerIdentityAux
 
 /-- `V_p + θ_p = -πpn` on `(τ_n, τ_{n+1})`. -/
-theorem positiveInterval (hp : 0 < p) (hφ : IsExtremal p φ) (hreal : ∀ x : ℝ, (φ x).im = 0)
+theorem positiveInterval (hφ : IsExtremal p φ) (hreal : ∀ x : ℝ, (φ x).im = 0)
     (hZ : RealSimpleZeros φ) (hτ : ZeroEnumeration φ τ) (hW : IsNormalizedPrimitive p φ W)
     (hL : IsLogBranch φ L) (hF : LogFormulaStatement p φ W L)
     (hc : CauchyContinuationStatement p φ) : PositiveIntervalStatement p φ W τ := by
-  have _ := hp
   intro n x hx
   obtain ⟨hx0, hφx⟩ := pos_interval_facts hτ hx
   rw [im_boundaryValue_W hφ hW hL hF hc hx0 hφx,
@@ -1604,11 +1600,10 @@ theorem positiveInterval (hp : 0 < p) (hφ : IsExtremal p φ) (hreal : ∀ x : �
   ring
 
 /-- `V_p + θ_p = π(2 + pn)` on `(τ_{-n-1}, τ_{-n})`. -/
-theorem negativeInterval (hp : 0 < p) (hφ : IsExtremal p φ) (hreal : ∀ x : ℝ, (φ x).im = 0)
+theorem negativeInterval (hφ : IsExtremal p φ) (hreal : ∀ x : ℝ, (φ x).im = 0)
     (hZ : RealSimpleZeros φ) (hσ : ZeroEnumeration (fun z ↦ φ (-z)) σ)
     (hW : IsNormalizedPrimitive p φ W) (hL : IsLogBranch φ L) (hF : LogFormulaStatement p φ W L)
     (hc : CauchyContinuationStatement p φ) : NegativeIntervalStatement p φ W σ := by
-  have _ := hp
   intro n x hx
   obtain ⟨hx0, hφx⟩ := neg_interval_facts hσ hx
   rw [im_boundaryValue_W hφ hW hL hF hc hx0.ne hφx,
@@ -1618,10 +1613,9 @@ theorem negativeInterval (hp : 0 < p) (hφ : IsExtremal p φ) (hreal : ∀ x : �
 /-- Lemma 3.4, boundary relations (3.15): `e^{U_p} = (𝓜_p/π) sin θ_p`, `0 < θ_p < π` and
 `V_p' = Im(𝓜_p / G_p(x + i0)) = -θ_p' < 0` at real points that are neither `0` nor zeros. -/
 theorem boundaryRelation (hp : 0 < p) (hφ : IsExtremal p φ) (hreal : ∀ x : ℝ, (φ x).im = 0)
-    (hZ : RealSimpleZeros φ) (hW : IsNormalizedPrimitive p φ W) (hL : IsLogBranch φ L)
+    (hW : IsNormalizedPrimitive p φ W) (hL : IsLogBranch φ L)
     (hF : LogFormulaStatement p φ W L) (hc : CauchyContinuationStatement p φ) :
     BoundaryRelationStatement p φ W := by
-  have _ := hZ
   have hdφ : Differentiable ℂ φ := hφ.1.1.1.1
   have hM := hφ.extremalValue_pos hp
   intro x hx hφx
@@ -1916,12 +1910,11 @@ end PowerIdentityAux
 
 /-- Lemma 3.5, first assertion: `θ⁺(τ) = (π/2)(1 - min(1, p))` and
 `θ⁻(τ) = (π/2)(1 + min(1, p))` at a real zero `τ`. -/
-theorem zeroArgLimit (hp : 0 < p) (hφ : IsExtremal p φ) (hreal : ∀ x : ℝ, (φ x).im = 0)
-    (hZ : RealSimpleZeros φ) (ht : φ τ₀ = 0)
+theorem zeroArgLimit (hp : 0 < p) (hφ : IsExtremal p φ) (hZ : RealSimpleZeros φ)
+    (ht : φ τ₀ = 0)
     (hexp : (p < 1 → LocalExpansionSmallStatement p φ τ₀) ∧
       (p = 1 → LocalExpansionOneStatement φ τ₀) ∧ (1 < p → LocalExpansionLargeStatement p φ τ₀))
     (hc : CauchyContinuationStatement p φ) : ZeroArgLimitStatement p φ τ₀ := by
-  have _ := hreal
   have hdφ : Differentiable ℂ φ := hφ.1.1.1.1
   have hτ₀ : τ₀ ≠ 0 := by
     rintro rfl

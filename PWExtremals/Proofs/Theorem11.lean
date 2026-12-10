@@ -80,8 +80,8 @@ theorem exists_normalizedPrimitive_data {p : ℝ} (hp : 0 < p) (hp1 : p < 1)
   have hreal : ∀ x : ℝ, (φ x).im = 0 := hφ.im_eq_zero hp
   have hZ : RealSimpleZeros φ := realSimpleZeros hp hM hφ
   have hd : CauchyDerivStatement p φ := hasDerivAt_cauchyG hφ
-  have h0 : CauchyNearZeroStatement p φ := cauchyNearZero hp hφ hreal
-  have hc : CauchyContinuationStatement p φ := cauchyContinuation hp hφ hreal
+  have h0 : CauchyNearZeroStatement p φ := cauchyNearZero hφ hreal
+  have hc : CauchyContinuationStatement p φ := cauchyContinuation hφ hreal
   have hcount : LinearZeroCountStatement φ :=
     linearZeroCountOfDensity (zeroDensity hp hM hCL) φ hφ
       (finite_zeros_abs_le hφ.1.1.1.1 (by rw [hφ.1.2]; exact one_ne_zero))
@@ -91,17 +91,17 @@ theorem exists_normalizedPrimitive_data {p : ℝ} (hp : 0 < p) (hp1 : p < 1)
   have hexp : ∀ t : ℝ, φ t = 0 → LocalExpansionSmallStatement p φ t := fun _ ht ↦
     localExpansionSmall hp hp1 hφ hreal hZ hortho ht
   have harg : ∀ t : ℝ, φ t = 0 → ZeroArgLimitStatement p φ t := fun t ht ↦
-    zeroArgLimit hp hφ hreal hZ ht
+    zeroArgLimit hp hφ hZ ht
       ⟨fun _ ↦ hexp t ht, fun h ↦ (hp1.ne h).elim, fun h ↦ (lt_asymm hp1 h).elim⟩ hc
   obtain ⟨W, hW⟩ := normalizedPrimitiveExists hp hφ hd h0
   obtain ⟨L, hL⟩ := logBranchExists hφ.1.1 hφ.1.2 hZ
-  have hF : LogFormulaStatement p φ W L := logFormula hp hφ hW hL hd hode h0
-  have hrel : BoundaryRelationStatement p φ W := boundaryRelation hp hφ hreal hZ hW hL hF hc
+  have hF : LogFormulaStatement p φ W L := logFormula hp hφ hW hL hode h0
+  have hrel : BoundaryRelationStatement p φ W := boundaryRelation hp hφ hreal hW hL hF hc
   exact ⟨W, hW, powerIdentity_of_logFormula hL hF (hφ.extremalValue_pos hp)
       (fun _ hz ↦ PowerIdentityAux.cauchyG_ne_zero hp hφ hz), hrel,
     fun _ _ hτ hσ ↦ boundaryCurve hp hφ hτ hσ hrel (aroundZero hp hφ hW h0 hc)
-      (positiveInterval hp hφ hreal hZ hτ hW hL hF hc)
-      (negativeInterval hp hφ hreal hZ hσ hW hL hF hc) harg,
+      (positiveInterval hφ hreal hZ hτ hW hL hF hc)
+      (negativeInterval hφ hreal hZ hσ hW hL hF hc) harg,
     zeroLimitExists hp hp1 hφ hZ hW hexp⟩
 
 /-- The conformal data of §3 (`ConformalDataStatement p`, the hypothesis of Theorem 1.1 for
@@ -114,7 +114,7 @@ theorem conformalData {p : ℝ} (hp : 0 < p) (hp1 : p < 1) (hM : MultiplicityBou
     (hO : ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ) (hRM : RiemannMappingInput)
     (hUP : UnimodularParsevalInput) (hAI : AreaInequalityInput) : ConformalDataStatement p :=
   conformalData_of_boundaryCurve hp (boundarySurjectivity hRM hUP hAI)
-    (zeroEnumerationExists_of hp (zeroDensity hp hM hCL))
+    (zeroEnumerationExists_of (zeroDensity hp hM hCL))
     fun φ hφ ↦ exists_normalizedPrimitive_data hp hp1 hM hCL hR hB hhad hφ (hO φ hφ)
 
 end Theorem11Aux

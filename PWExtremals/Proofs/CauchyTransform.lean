@@ -683,10 +683,8 @@ theorem exists_massCauchy_continuation {p : ℝ} {φ : ℂ → ℂ} (hφ : φ �
 
 /-- `G_p` continues analytically across every real non-zero of `φ`, with
 `Im G_p(x + i0) = π x² |φ(x)|^p` (proof of Lemma 3.4). -/
-theorem cauchyContinuation {p : ℝ} {φ : ℂ → ℂ} (hp : 0 < p) (hφ : IsExtremal p φ)
+theorem cauchyContinuation {p : ℝ} {φ : ℂ → ℂ} (hφ : IsExtremal p φ)
     (hreal : ∀ x : ℝ, (φ x).im = 0) : CauchyContinuationStatement p φ := by
-  -- `hp` is not needed: realness on `ℝ` is the hypothesis `hreal`.
-  have _ := hp
   intro x₀ hx₀
   obtain ⟨r, hr, F, hFd, hFeq, hFim⟩ := exists_massCauchy_continuation hφ.1.1 hreal hx₀
   refine ⟨r, hr, fun z ↦ (extremalValue p : ℂ) * z + z ^ 2 * F z,
@@ -701,10 +699,8 @@ theorem cauchyContinuation {p : ℝ} {φ : ℂ → ℂ} (hp : 0 < p) (hφ : IsEx
 
 /-- Lemma 3.3, first assertion: `G_p` continues analytically across a segment around the origin,
 with `G_p(z) = 𝓜_p z + O(z²)`. -/
-theorem cauchyNearZero {p : ℝ} {φ : ℂ → ℂ} (hp : 0 < p) (hφ : IsExtremal p φ)
+theorem cauchyNearZero {p : ℝ} {φ : ℂ → ℂ} (hφ : IsExtremal p φ)
     (hreal : ∀ x : ℝ, (φ x).im = 0) : CauchyNearZeroStatement p φ := by
-  -- `hp` is not needed: realness on `ℝ` is the hypothesis `hreal`.
-  have _ := hp
   have h0 : φ ((0 : ℝ) : ℂ) ≠ 0 := by
     rw [ofReal_zero, hφ.1.2]
     exact one_ne_zero
