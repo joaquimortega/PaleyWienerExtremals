@@ -14,3 +14,5 @@
 - I9 gap (PhaseMap implementer) §6.2 Lemma 6.3 and def of ω (tex 983–1010): the bound |ω(t)| ≤ Ce^{−(2π−ε)t} for every t>a_p uses i a_p ∈ Ω_p, which Lemma 6.3 as stated (|z|>a_p) does not give; state it with |z| ≥ a_p (the proof already shows Re Ψ_p(i a_p)>0). For p=1, Ψ(ia) could be the tip iπ/2 of S_{−1}^+ otherwise.
 - STATEMENT FIX TODO: PhaseDomainQuadrantStatement should use |z| ≥ a (planned hypotheses of phaseSplitting insufficient otherwise); nothing proves it, users take it as hypothesis -> strengthening is safe.
 - UNUSED HYPS in frozen statements (PhaseMap): PhaseDomainThreeHalvesStatement (evenness), PhaseDistortionStatement (PeriodicImage), TipPreimageStatement (IsExtremal, evenness, IsNormalizedPrimitive, ConformalImage only forwarded).
+- I10 simplification (Amplitudes implementer) Lemma 7.1 tex1066,1087: real-axis bounds suffice for the sum–integral exchange; e_± fine for Re z>a+ε; for d the only condition is (1+1/p)C_ε<(Re z−a−ε)², which also gives ‖𝓛B_1‖<1; so (7.5) holds for Re z > a+ε+(1+1/p)C_ε+1; a_p+π not needed (complements E5).
+- CLEANUP: amplitudeRepresentation, realAmplitude have unused hp renamed _hp (Amplitudes proofs) — drop it.
