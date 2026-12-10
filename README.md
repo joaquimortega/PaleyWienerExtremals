@@ -137,8 +137,8 @@ and the non-integer case of Theorem 1.4 (`theorem14_nonInteger_of_literature`), 
 `theorem11_of_inputs` and `theorem12_of_statements`, and results across the modules), Comparator
 checks that the standalone file proves the same statements, that only `propext`,
 `Classical.choice` and `Quot.sound` are used, and that the Lean kernel accepts the proofs.
-Result (10 December 2026): all 40 theorems accepted ("Your solution is okay!"); the checked
-standalone file has SHA-256 `32f49fa82cff743464f05414e5ded5266cc2efc3fa9433db798aa9d2ce977a5c`.
+Result (10 December 2026): all 44 theorems accepted ("Your solution is okay!"); the checked
+standalone file has SHA-256 `818c820bc72a658ab4872f163e00fac4e891e92495c42365978ab846919e9a24`.
 Details in [`verification/README.md`](verification/README.md).
 
 ## Third-party code

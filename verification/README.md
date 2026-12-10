@@ -2,7 +2,7 @@
 
 The modular development `PWExtremals` and the generated Mathlib-only source
 `PWExtremalsStandalone.lean` both build on Lean and Mathlib v4.36.0, with warnings as errors.
-[`comparator.json`](../comparator.json) compares 40 theorems of the modular development with
+[`comparator.json`](../comparator.json) compares 44 theorems of the modular development with
 their counterparts in the standalone source.
 
 ## The Comparator check
@@ -11,14 +11,14 @@ their counterparts in the standalone source.
   the single line `import PWExtremals`, that is, the modular development with its frozen
   statements (`PWExtremals/*.lean`) and proofs (`PWExtremals/Proofs/*.lean`).
 - **Solution** `PWExtremalsStandalone` ([`PWExtremalsStandalone.lean`](PWExtremalsStandalone.lean)):
-  one file generated from the 68 modules below the root `PWExtremals.lean` by
+  one file generated from the 76 modules below the root `PWExtremals.lean` by
   [`assemble.py`](assemble.py). It imports only Mathlib, plus the Lean core module
   `Lean.Meta.Match.Match` (as `meta import`) for the cache reset described below.
 - **Theorems**: the four main theorems from the literature inputs
   (`theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`,
   `theorem12_of_literature'`), the non-integer case of Theorem 1.4 from the literature inputs
   alone (`theorem14_nonInteger_of_literature`), the reductions `theorem11_of_inputs` and
-  `theorem12_of_statements`, and 33 results across the modules: the tail and local bounds
+  `theorem12_of_statements`, `theorem12_of_literature_only`, and results across the modules (including `regularizedIdentity`, `correctionInHardy`, `keyInequality`): the tail and local bounds
   (Lemmas 2.1–2.2), the beta-integral sign and the real simple zeros with their density
   (Lemma 2.3), the continuation of the Cauchy transform, the differential equation and the local
   expansions (§3), the boundary curve, the image domain and `Σ_p ⊆ Δ_p ↔ 2/p ∈ ℕ`, boundary
@@ -36,10 +36,10 @@ Comparator checks that every listed theorem of the solution proves the same stat
 challenge (the definitions it depends on included), that it uses no axiom outside the permitted
 list, and that the Lean kernel accepts it.
 
-**Result (10 December 2026).** Comparator accepted all 40 listed theorems: "Lean default kernel
-accepts the solution", "Your solution is okay!". The checked standalone file has 34,525 lines
+**Result (10 December 2026).** Comparator accepted all 44 listed theorems: "Lean default kernel
+accepts the solution", "Your solution is okay!". The checked standalone file has 37,979 lines
 and SHA-256 digest
-`32f49fa82cff743464f05414e5ded5266cc2efc3fa9433db798aa9d2ce977a5c`.
+`818c820bc72a658ab4872f163e00fac4e891e92495c42365978ab846919e9a24`.
 
 ## Running it
 
