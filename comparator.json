@@ -52,7 +52,21 @@
     "PWExtremals.positiveIntegral_of_literature",
     "PWExtremals.absolutelyMonotone_of_literature",
     "PWExtremals.phaseQuadrantAsymptotic_of_inputs",
-    "PWExtremals.contourKernel_of_inputs"
+    "PWExtremals.contourKernel_of_inputs",
+    "PWExtremals.theorem11_final",
+    "PWExtremals.theorem12_final",
+    "PWExtremals.theorem13_final",
+    "PWExtremals.theorem14_final",
+    "PWExtremals.positiveIntegral_final",
+    "PWExtremals.schwarzReflectionInput_holds",
+    "PWExtremals.riemannMappingInput_holds",
+    "PWExtremals.montelInput_holds",
+    "PWExtremals.hopfLemmaInput_holds",
+    "PWExtremals.conformalEquivalenceInput_holds",
+    "PWExtremals.hadamardPartialFractionInput_holds",
+    "PWExtremals.hadamardEvenInput_holds",
+    "PWExtremals.herglotzRepresentationInput_holds",
+    "PWExtremals.stieltjesInversionInput_holds"
   ],
   "permitted_axioms": [
     "propext",

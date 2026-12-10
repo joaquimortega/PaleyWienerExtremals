@@ -92,3 +92,13 @@ public import PWExtremals.Proofs.IntegerCaseHerglotzMeasure
 public import PWExtremals.Proofs.IntegerCaseHerglotzPeriodic
 public import PWExtremals.Proofs.PhaseQuadrantAsymptotic
 public import PWExtremals.Proofs.Theorem14
+public import PWExtremals.Literature.ConformalEquivalence
+public import PWExtremals.Literature.HadamardEven
+public import PWExtremals.Literature.HadamardPartialFraction
+public import PWExtremals.Literature.Herglotz
+public import PWExtremals.Literature.HopfLemma
+public import PWExtremals.Literature.Montel
+public import PWExtremals.Literature.RiemannMapping
+public import PWExtremals.Literature.SchwarzReflection
+public import PWExtremals.Literature.StieltjesInversion
+public import PWExtremals.Proofs.FinalTheorems
