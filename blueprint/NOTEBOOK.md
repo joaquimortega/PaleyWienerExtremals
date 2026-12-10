@@ -15,6 +15,14 @@ every candidate against the tex, often numerically, and gave a verdict for each
 changed kind), REFUTED, or UNCLEAR. The reviewers also proposed new candidates. Further detail comes
 from the "Source issues" sections (§6) of the module guides `blueprint/modules/*.md`.
 
+In the implementation phase, the Lean implementers reported twelve more candidates, I1–I12, in
+`blueprint/staging/impl.md`. They were merged as follows:
+- an I-entry that confirms or refines an existing entry was added to that entry's `Correction` and
+  `Verified` fields;
+- the others became new entries with suffixed numbers (NB-014a, NB-016a, NB-019a, NB-063a). This
+  keeps NB-001 to NB-092 unchanged; those numbers are cited in `fixed/README.md` and
+  `fixed/make_versions.py`.
+
 **What is included.**
 - Every CONFIRMED candidate, with the reviewer's refinements applied.
 - No reviewer returned UNCLEAR.
@@ -26,6 +34,8 @@ from the "Source issues" sections (§6) of the module guides `blueprint/modules/
   2. *new candidate proposed by a reviewer*: checked by that reviewer only, not counter-reviewed;
   3. *guide only* or *not reviewed*: details taken from a guide's §6, or noticed while compiling
      this notebook by grepping the tex. These are always marked as such.
+  4. *implementation phase*: "proved in Lean by the implementer (file …)" when the argument was
+     formalized, otherwise "implementer observation, not counter-reviewed".
 - Formalization-only remarks (Lean docstrings, citation locators inside Lean files, review change
   requests) are not entries. They appear only in the `Lean` lines.
 
@@ -40,7 +50,8 @@ Each entry has exactly one kind.
 
 **Conventions.**
 - *Order and placement.* Entries follow the paper: abstract and introduction, then §2, …, §9 and
-  the bibliography. An entry sits where its main tex change goes, and other locations are listed
+  the bibliography. A suffixed entry follows the entry with the same number. An entry sits where
+  its main tex change goes, and other locations are listed
   in its `Location` line. The pure typos of a section are grouped in one entry at the end of that
   section.
 - *Line numbers.* "tex N" is a line of the original source. All line numbers were re-checked by
@@ -322,7 +333,11 @@ cosmetic. The Comment. Math. Helv. reference was confirmed by reviewer A.
 - Keep it, delete "for $|x|\ge 2$," (tex 318), and cite (2.6) where it is used (§3, boundary
   continuity of $G_p$).
 
-**Lean.** `LocalMaximal.LocalHolderStatement` (stated for all $x$; no consumer).
+The implementation found a concrete use: the logarithm-free Tonelli bound after (3.5), given in
+NB-018 (I5). If that bound is adopted, keep (2.6) and drop "for $|x|\ge2$".
+
+**Lean.** `LocalMaximal.LocalHolderStatement` (stated for all $x$). It now has a consumer: the
+proof of `partialFractionSummability` uses it through `localHolder_of`.
 
 **Verified.** Staging A5, CONFIRMED by reviewer A. Merged with reviewer A's new candidate N2
 (grep: the label occurs only at tex 319 and 322).
@@ -407,6 +422,33 @@ proved).
 of $\|\varphi_{p,\varepsilon}\|_p^p-\|\varphi_p\|_p^p$ confirms the leading terms for $mp=0.6$,
 $0.75$ and $1$.
 
+## NB-014a. Lemma 2.3: an upper bound suffices for $\|\varphi_{p,\varepsilon}\|_p^p<\|\varphi_p\|_p^p$
+**Location.** Proof of Lemma 2.3, (2.9)–(2.11) and the two cases $mp=1$, $mp<1$, tex 344–374.
+
+**Kind.** simplification
+
+**Issue.** The proof computes $\|\varphi_{p,\varepsilon}\|_p^p-\|\varphi_p\|_p^p$ up to $O(\varepsilon^2)$
+in three regions, with the bookkeeping of NB-014. Only an upper bound is needed.
+- By (2.9), $\|\varphi_{p,\varepsilon}\|_p^p=(1-\varepsilon^2/t^2)^{-p}\int|1-\varepsilon^2/\xi^2|^p
+  |\varphi_p(t+\xi)|^p\,d\xi$.
+- For $|\xi|\ge\varepsilon$ the integrand of $\int(|1-\varepsilon^2/\xi^2|^p-1)|\varphi_p(t+\xi)|^p\,d\xi$
+  is $\le0$. So the region $|\xi|>1$ and the truncation error can be dropped, keeping only
+  $|\xi|\le\varepsilon L$.
+- After the rescaling $\xi=\varepsilon v$, this part is $\varepsilon^{mp+1}J(\varepsilon)$ with
+  $\limsup_{\varepsilon\to0}J(\varepsilon)<0$. This follows from $I(m,p)<0$ if $mp<1$, and from the
+  logarithmic divergence of the truncated integral if $mp=1$.
+- The prefactor satisfies $(1-\varepsilon^2/t^2)^{-p}\le(1-\varepsilon^2/t^2)^{-1}$ for $p\le1$.
+  It changes the total only by $O(\varepsilon^2)\|\varphi_p\|_p^p$.
+
+**Correction.** Optional. Replace the estimates (2.10)–(2.11) and the $O(\varepsilon^2)$ bookkeeping
+of tex 346–363 by the one-sided argument above. The conclusion (2.8) follows in one sentence.
+
+**Lean.** `SimpleZeros.ZeroSplitDecreaseStatement`, proved as `zeroSplitDecrease` in
+`PWExtremals/Proofs/SimpleZeros.lean`. The file's docstring describes this route.
+
+**Verified.** Implementation phase, I2 (`SimpleZeros` implementer): proved in Lean by the
+implementer (file `PWExtremals/Proofs/SimpleZeros.lean`); not counter-reviewed.
+
 ## NB-015. Lemma 2.3: convergence of $I(m,p)$ and the comparison with $I(2,p)$
 **Location.** Proof of Lemma 2.3, tex 362–367.
 
@@ -450,6 +492,34 @@ strictly decreasing". The closed form with $\sec\pi p$ can stay as a remark.
 **Verified.** Staging A10, CONFIRMED by reviewer A. It agrees with both printed closed forms to 13
 digits.
 
+## NB-016a. Lemma 2.3: how "the beta integral" gives $I(2,p)$
+**Location.** Proof of Lemma 2.3, case $mp<1$, tex 368–372 ("the beta integral and the reflection
+formula give").
+
+**Kind.** clarification
+
+**Issue.** Only the part $|v|<1$ of $I(2,p)=2\int_0^\infty(|v^2-1|^p-v^{2p})\,dv$ is a beta integral.
+- Substituting $v^2=s$ gives $\int_0^1((1-v^2)^p-v^{2p})\,dv=\frac12\mathrm B(\frac12,1+p)-
+  \frac1{2p+1}$.
+- For $v>1$ the substitution $v=s^{-1/2}$ gives $\frac12\int_0^1s^{-p-3/2}((1-s)^p-1)\,ds$.
+- Integrating by parts with the primitive $s^{-p-1/2}((1-s)^p-1)$ turns this into
+  $\frac1{2p+1}-\frac{p}{2p+1}\mathrm B(\frac12-p,p)$. The boundary term at $0$ vanishes because
+  $p<\frac12$.
+- Adding the two parts gives the first expression of the display. The reflection formula is used
+  only for the form with $\sec\pi p$.
+
+**Correction.** Tex 368: "Since \(0<p<1/2\), the beta integral and the reflection formula give"
+→ "Since \(0<p<1/2\), splitting the integral at $|v|=1$, substituting $v^2=s$ (resp. $v^{-2}=s$)
+and integrating by parts on $(0,1)$ (the boundary term vanishes as $p<\frac12$), the beta
+integral gives the first expression below; the reflection formula then gives the second:".
+If NB-016 is adopted, the reflection formula is not needed at all.
+
+**Lean.** `BetaIntegral.BetaTwoFormulaStatement`, proved as `betaTwoFormula` in
+`PWExtremals/Proofs/BetaIntegral.lean`, with the integration by parts on $(0,1)$.
+
+**Verified.** Implementation phase, I1 (`BetaIntegral` implementer): proved in Lean by the
+implementer (file `PWExtremals/Proofs/BetaIntegral.lean`); not counter-reviewed.
+
 ## NB-017. Typos in §2
 **Location.** Proof of Lemma 2.3, tex 347, 348 and 354.
 
@@ -491,13 +561,27 @@ tex 393–407.
   vanish, so the integration by parts is valid for every $p>0$."
 - In the bound, write $C=C(z)$.
 
-A direct estimate from (2.5) and the zero count is an alternative route to the integrability.
+A direct estimate from (2.5) and the zero count is an alternative route to the integrability. The
+implementer's version (I5) avoids logarithms:
+- near $t$, use (2.6): $|\varphi_p(x)|^p\le C|x-t|^{\min(p,1)}/(1+|t|)$;
+- away from $t$, use $\frac1{ab}\le2T^{-1/2}(a^{-3/2}+b^{-3/2})$ for $a+b\ge T$, with $a=1+|x|$,
+  $b=1+|x-t|$ and $T=1+|t|$;
+- then each zero contributes $O((1+|t|)^{-3/2})$, which is summable by dyadic blocks since
+  $n(R)=O(R)$.
+
+This also gives (2.6) a use (see NB-011).
 
 **Lean.** `DifferentialEquation.IntegrationByPartsStatement`,
-`PartialFractionSummabilityStatement`.
+`PartialFractionSummabilityStatement`. Both are proved in
+`PWExtremals/Proofs/DifferentialEquation.lean`: `integrationByParts` by the off-countable
+fundamental theorem of calculus, and `partialFractionSummability` by the route above, through
+`localHolder_of`.
 
 **Verified.** Staging B4, CONFIRMED by reviewer B (with the nuance above).
-`IntegrationByPartsStatement` checked numerically for $p=0.3,0.5,2$ (agreement $10^{-12}$).
+`IntegrationByPartsStatement` was checked numerically for $p=0.3,0.5,2$ (agreement $10^{-12}$).
+Implementation phase, I5 (`DifferentialEquation` implementer): the logarithm-free bound was proved
+in Lean by the implementer (file `PWExtremals/Proofs/DifferentialEquation.lean`); not
+counter-reviewed.
 
 ## NB-019. Lemma 3.1: state (3.5) for complex $z$
 **Location.** (3.5) `eq:sump`, tex 398–399; used at $z\in\mathbb H$ in the last display of the
@@ -517,6 +601,35 @@ factorization; the constant term $\varphi_p'(0)$ vanishes)".
 **Lean.** `DifferentialEquation.HadamardPartialFractionInput` (external input; true).
 
 **Verified.** Staging B5, CONFIRMED by reviewer B.
+
+## NB-019a. Lemma 3.1: the contribution of one zero in one step
+**Location.** Proof of Lemma 3.1, the displays from "Hence" to the last display, tex 408–416.
+
+**Kind.** simplification
+
+**Issue.** The paper reaches $z^2\int|\varphi_p|^p/(x-z)^2=pG_p(z)\varphi_p'(z)/\varphi_p(z)$ through
+two uses of (1.2) and an intermediate display, which has the typo of NB-035. The term of one
+zero $t$ can be computed directly.
+- We have $\frac{x}{(x-z)(x-t)}=\frac1{z-t}\big(\frac{z}{x-z}-\frac{t}{x-t}\big)$ and
+  $\frac{t|\varphi_p|^p}{x-t}=\frac{x|\varphi_p|^p}{x-t}-|\varphi_p|^p$.
+- Using (1.2) once and $\int|\varphi_p|^p=\mathscr M_p$, we get
+  $z^2\int\frac{x|\varphi_p(x)|^p}{(x-z)t(x-t)}\,dx=\frac{z}{t(z-t)}\big(z^2\int\frac{|\varphi_p|^p}{x-z}
+  +\mathscr M_pz\big)$.
+- By (3.11) this equals $G_p(z)\big(\frac1{z-t}+\frac1t\big)$.
+
+**Correction.** Optional. Replace tex 410–416 with: "For each zero $t$, since
+$\frac{x}{(x-z)(x-t)}=\frac{1}{z-t}\big(\frac{z}{x-z}-\frac{t}{x-t}\big)$ and, by
+\eqref{eq:ortho1}, $\int_\R\frac{t|\varphi_p(x)|^p}{x-t}\dd x=-\mathscr M_p$, we get from
+\eqref{eq:Hrep} that $z^2\int_\R\frac{x|\varphi_p(x)|^p}{(x-z)(x-t)t}\dd
+x=G_p(z)\big(\frac1{z-t}+\frac1t\big)$. Summing over $t$ and using \eqref{eq:sump} at $z$, we
+conclude that $z^2\int_\R\frac{|\varphi_p(x)|^p}{(x-z)^2}\dd x=pG_p(z)\frac{\varphi_p'(z)}{\varphi_p(z)}$."
+
+**Lean.** `DifferentialEquation.ZeroTermIdentityStatement`, proved as `zeroTermIdentity` in
+`PWExtremals/Proofs/DifferentialEquation.lean` (one use of (1.2), $\int|\varphi_p|^p=\mathscr M_p$
+and (3.11)).
+
+**Verified.** Implementation phase, I4 (`DifferentialEquation` implementer): proved in Lean by the
+implementer (file `PWExtremals/Proofs/DifferentialEquation.lean`); not counter-reviewed.
 
 ## NB-020. Lemma 3.2: the decomposition, the constants, and zeros of either sign
 **Location.** Lemma 3.2: statement, tex 423; decomposition, tex 438–446; $C_3$, tex 462–464.
@@ -587,11 +700,28 @@ $-1<q<1$ (the computation holds verbatim, with $A=2\int_0^\infty\frac{v^q}{1+v^2
 v=\frac{\pi}{\cos(\pi q/2)}$) and as in the second case when $q=1$". Optionally display the odd
 series at tex 453.
 
+The implementer found that the symmetric forms $J_q(\eta)=2\eta\int_0^rt^q/(t^2-\eta^2)\,dt$ and
+$K_q(\eta)=A_qi^{1-q}\eta^q$, with $A_q=\pi/\cos(\pi q/2)$, hold for all $-1<q<1$, $q=0$ included.
+The $O(|\eta|)$ remainders need the holomorphic extension of the density $a$ (tex 440). Real
+Lipschitz bounds blow up like $\log(1/\im\eta)$ under tangential approach.
+
+Alternatively (implementer, I7), the case $p>1$ needs no polynomial division:
+- by (1.2), $G_p(\tau+\eta)=(\tau+\eta)\,\eta\int x|\varphi_p|^p/((x-\tau-\eta)(x-\tau))\,dx$;
+- the local density is $|t|^{p-2}\,(t\,c(\tau+t))$ with $c$ real-analytic, so the analysis of the
+  case $p<1$ at the exponent $p-2>-1$ shows that the integral tends to
+  $\int x|\varphi_p|^p/(x-\tau)^2$, for unrestricted approach in $\Hp$;
+- this gives (3.8) with $C_3=\tau\int x|\varphi_p|^p/(x-\tau)^2=\int x^2|\varphi_p|^p/(x-\tau)^2$
+  (by (1.2)).
+
 **Lean.** `LocalCauchy.LocalJSmallStatement` ($-1<q<1$), `LocalJOneStatement`,
 `LocalJDivisionStatement`, `LocalIntegralAStatement`.
 
 **Verified.** Staging B8, CONFIRMED by reviewer B, with the nuance that the separate logarithm for
 $q=0$ is optional. The odd series was checked numerically ($10^{-20}$ for $q=-0.5,0.3$).
+Implementation phase (`LocalCauchy` implementer), both proved in Lean by the implementer (file
+`PWExtremals/Proofs/LocalCauchy.lean`); not counter-reviewed:
+- I8 confirms the gap: `localJSmall`, through the folded form `localJ_eq_fold`;
+- I7, the division-free route: `localExpansionLarge`.
 
 ## NB-023. Lemma 3.3: continuation of $G_p$ near $0$
 **Location.** Proof of Lemma 3.3 (`u:lem:H`), tex 483.
@@ -710,12 +840,23 @@ $\varphi_p$. Its statement does not give continuation across intervals. What is 
 - Tex 967: "Hence \(H_p\) continues analytically by Lemma~\ref{e:cf:local}" → "Hence \(H_p\)
   continues analytically across each such interval by the same contour deformation".
 
+For the boundary values of $H_p$ there is an elementary alternative (implementer, I3).
+- For $z\in\Hp$, $\int_0^1\cot(\pi(t-z))\,dt=i$.
+- Hence $H_p(z)=i\pi|\sin\pi u|^p+\pi\int_0^1(|\sin\pi t|^p-|\sin\pi u|^p)\cot(\pi(t-z))\,dt$,
+  with $u=\re z$.
+- Dominated convergence then gives $H_p(x+i0)$, with $\im H_p(x+i0)=\pi|\sin\pi x|^p$.
+- The continuation across the interval is still needed in order to differentiate $\vartheta$.
+
 **Lean.** `CauchyTransform.SegmentContinuationStatement` (generic contour-deformation statement),
 `CauchyContinuationStatement`, `PeriodicMap.PeriodicBoundaryArcStatement`.
 
 **Verified.** Staging B11 (point "by Lemma 3.2"), CONFIRMED by reviewer B as a clarification.
 New candidate of reviewer D, classed as an error. Merged here; the kind *error* is chosen because
-the cited statement does not contain the claim.
+the cited statement does not contain the claim. Implementation phase, I3 (`PeriodicMap`
+implementer): the alternative for $H_p$ was proved in Lean by the implementer, as
+`integral_cot_pi_mul_sub` (file `PWExtremals/Proofs/PeriodicMap.lean`) and
+`periodicH_eq_boundaryForm` (file `PWExtremals/Proofs/PeriodicBoundary.lean`); not
+counter-reviewed.
 
 ## NB-028. "By symmetry" before Lemma 3.5 cannot mean evenness
 **Location.** §3.3, the paragraph after (3.18), tex 550.
@@ -1118,6 +1259,11 @@ right).
   \cite{Levin}".
 - Tex 761: "and thus equals to $\varphi_p$" → "and thus equals $\varphi_p$ by
   Theorem~\ref{thm:uniqueness}".
+- Refinement (implementer, I12): only the identification $\varphi_q\to\varphi_p$ needs Theorem 1.1.
+  The inequality $\liminf\mathscr M_q\ge\mathscr M_p$ follows from Montel and Fatou without it,
+  since any locally uniform limit is admissible. At tex 761, after "gives the reverse inequality
+  $\mathscr M_p\le\liminf_{q\to p}\mathscr M_q$", add "(any such limit is admissible, so this needs
+  no uniqueness)".
 
 **Lean.** `MassDerivative.ExpTypeBoundInput`, `MontelInput`, `ExtremalContinuityStatement`,
 `Interfaces.UniqueExtremal`. Reviewer D notes that `ExpTypeBoundInput` is provable from
@@ -1126,6 +1272,9 @@ Mathlib's `PhragmenLindelof.right_half_plane_of_bounded_on_real`, and proposes t
 
 **Verified.** New candidate of reviewer F (also in the `MassDerivative` guide); not
 counter-reviewed. Book locators for Phragmén–Lindelöf are unverified (review F, §1).
+Implementation phase, I12 (`MassDerivative` implementer): proved in Lean by the implementer, as
+`extremalContinuityOfInputs` (file `PWExtremals/Proofs/MassDerivative.lean`). There, lower
+semicontinuity of $\mathscr M$ is obtained without uniqueness.
 
 ## NB-044. Lemma 5.1: continuity of the derivative and the majorant for (5.3)
 **Location.** Lemma 5.1 (`e:env:derivative`), statement (tex 731) and last sentence of the proof
@@ -1157,11 +1306,25 @@ $p\mapsto\int_\R|\varphi_p|^p\log|\varphi_p|$ is continuous. Hence $\mathscr M_p
 If the original sentence is kept, at least replace `Lemma~\ref{u:eq:peetre}` with
 `Lemma~\ref{u:lem:local}`.
 
+The implementer's route (I11), which makes the uniformity explicit:
+- Replace the dyadic Hölder estimate (tex 754–758) by the pointwise splitting
+  $s^b\le\mu^{b-a}s^a+\mu^b$ on each shell $\{2^kR\le|x|<2^{k+1}R\}$, with
+  $\mu=(2^kR)^{-2/p}$.
+- With Lemma 2.1, this gives $\int_{|x|\ge R}|\varphi|^b\lesssim R^{1-2b/p}$ directly.
+- With the fixed exponent $s_0=4p/5$ and
+  $|\varphi_q|^r|\log|\varphi_q||\le(10/p)|\varphi_q|^{s_0}$, the tails are uniform for $(q,r)$
+  near $(p,p)$.
+- This gives both (5.3) and the continuity of $p\mapsto\int|\varphi_p|^p\log|\varphi_p|$.
+
 **Lean.** `MassDerivative.ExponentRegularityStatement`, `massDerivative_of_exponentRegularity` and
 `contDiffOn_one_of_hasDerivAt` (proved); `TailEstimate.TailEstimateUniformStatement`.
 
 **Verified.** Staging F7, CONFIRMED by reviewer F. Staging A6 (the label), CONFIRMED by reviewer
 A. The lead noted the same label. The F7 correction replaces the reference, which settles A6.
+Implementation phase, I11 (`MassDerivative` implementer): the uniform-tail argument was proved in
+Lean by the implementer, as `MassDerivativeAux.lintegral_tail_le` and `exponentRegularity` (file
+`PWExtremals/Proofs/MassDerivative.lean`, conditional on `TailEstimateUniformStatement`). It is
+not counter-reviewed. The sketch is therefore now backed by a formal proof.
 
 ## NB-045. §5.2: the bound $\operatorname{Im}G_p(x+i0)\le C$ comes from §7.1, not Theorem 1.4
 **Location.** §5.2, tex 774.
@@ -1286,13 +1449,33 @@ checked the corresponding Lean statement (true; C3–C8 chain rechecked).
   $|G_p'(iy)|\le\int_\R\frac{x^2|\varphi_p(x)|^p}{x^2+y^2}\dd x\to0$ (and similarly
   $G_p(iy)/y\to0$)".
 
+A simpler alternative (implementer, I6) is the guide's complex-ODE route; it makes the two items
+above moot.
+- Subtracting (3.3) from (3.2) gives $pG_p(z)\varphi_p'(z)/\varphi_p(z)=z^2\int|\varphi_p|^p/(x-z)^2$.
+- At $z=iy$ the right side tends to $\mathscr M_p$ by dominated convergence, since
+  $|y^2/(x-iy)^2|\le1$.
+- Dividing by the limit $-i\pi$ of $\varphi_p'(iy)/\varphi_p(iy)$ gives
+  $G_p(iy)\to i\mathscr M_p/(p\pi)$.
+- No monotonicity, tail bound or evenness is needed.
+
+As tex text, replace tex 799–804 ("We note that" through "\frac{\mathscr M_p}{p \lim_{y\to
+\infty} \frac{\dd}{\dd y} \log\varphi(iy)}.") with: "By \eqref{eq:diffeq2} and \eqref{eq:Hder},
+$pG_p(z)\varphi_p'(z)/\varphi_p(z)=z^2\int_\R|\varphi_p(x)|^p(x-z)^{-2}\dd x$, and at $z=iy$ the
+right-hand side tends to $\mathscr M_p$ by dominated convergence. Since
+$\frac{\dd}{\dd y}\log\varphi_p(iy)=i\varphi_p'(iy)/\varphi_p(iy)$, this gives $G_p(iy)\to
+i\mathscr M_p/(p\lim_{y\to\infty}\frac{\dd}{\dd y}\log\varphi_p(iy))$." The paper's next sentence
+then supplies the limit $\pi$.
+
 **Lean.** `CorrectionLimit.CorrectionLimitComplexStatement` (the complex limit),
 `CorrectionLimitStatement`.
 
 **Verified.** Staging D5, CONFIRMED by reviewer D, with the monotonicity sub-claim dropped. The
 complex-ODE remark is guide only; reviewer D checked the Lean statement. At $p=2$,
 $G_2(iy)\to i/(2\pi)$. The formula $G_p'(iy)=\int x^2|\varphi_p|^p(x-iy)^{-2}\,dx$ in the correction
-is the compiler's derivation from (3.1); reviewer D gives only the bound.
+is the compiler's derivation from (3.1); reviewer D gives only the bound. Implementation phase,
+I6 (`CorrectionLimit` implementer): the complex-ODE route was proved in Lean by the implementer,
+as `correctionLimitComplex` (file `PWExtremals/Proofs/CorrectionLimit.lean`); not
+counter-reviewed.
 
 ## NB-050. Lemma 5.2: nonnegativity of $\pi\operatorname{Im}z-\log|\varphi_p|$, and $c=0$
 **Location.** Proof of Lemma 5.2, tex 805–808.
@@ -1650,6 +1833,30 @@ files.
 
 **Verified.** New candidate of reviewer D ("definition of $a_p$"); not counter-reviewed. The other
 items are guide only (`PhaseMap` §6, item 2).
+
+## NB-063a. Lemma 6.3 must include the circle $|z|=a_p$
+**Location.** Statement of Lemma 6.3, tex 984. It is used in the definition of $\omega$ (tex 1008)
+and in the bound for $\omega$ behind Lemma 6.5 (tex 1028).
+
+**Kind.** gap
+
+**Issue.**
+- The bound $|\omega(t)|\le Ce^{-(2\pi-\varepsilon)t}$ is needed for every $t>a_p$, uniformly up
+  to $t=a_p$ (NB-072). It uses $ia_p\in\Omega_p$.
+- Lemma 6.3 as stated gives only $|z|>a_p$, so it does not give $ia_p\in\Omega_p$.
+- The proof already shows $\re\Psi_p(ia_p)>0$, so the closed version holds.
+- Otherwise, for $p=1$, $\Psi_p(ia_p)$ could be the tip $i\pi/2$ of $S_{-1}^+$.
+
+**Correction.** Tex 984: "\{z=x+iy: \ x\ge 0, y>0, |z|>a_p\}" → "\{z=x+iy: \ x\ge 0, y>0,
+|z|\ge a_p\}". After the proof, add "(the proof shows $\re\Psi_p(ia_p)>0$, so that $ia_p\in\Omega_p$)".
+
+**Lean.** `PhaseMap.PhaseDomainQuadrantStatement` now uses $a\le\|z\|$. The fix is applied in
+Lean, but nothing proves this statement there: its users take it as a hypothesis, so the
+strengthening is safe.
+
+**Verified.** Implementation phase, I9 (`PhaseMap` implementer). This is an implementer
+observation, not counter-reviewed. It corresponds to the "STATEMENT FIX TODO" in
+`blueprint/staging/impl.md`, now applied.
 
 ## NB-064. Boundary correspondence: $\varrho_p$ on $(a_p,\infty)$, $\varrho_p(\tau_n)=n$, $\mu_p(n+\frac1p-\frac12)=\tau_n$
 **Location.**
@@ -2014,10 +2221,24 @@ $\varphi_p$ (tex 1050).
   exponential growth".
 - Tex 1091: "for $\re z>\pi+a$" → "for $\re z>\sigma_p$".
 
-**Lean.** `Amplitudes.AmplitudeLaplaceStatement` (with $\exists\sigma$).
+An explicit abscissa (implementer, I10):
+- bounds on the real axis suffice for exchanging sum and integral;
+- $e_\pm$ is fine for $\re z>a+\varepsilon$;
+- for $d$, the only condition is $(1+1/p)C_\varepsilon<(\re z-a-\varepsilon)^2$, which also gives
+  $\|\mathcal LB_1\|<1$;
+- so (7.5) holds for $\re z>\sigma_p\coloneqq a_p+\varepsilon+(1+1/p)C_\varepsilon+1$, and $a_p+\pi$
+  is not needed.
+
+At tex 1067 one may define $\sigma_p$ this way.
+
+**Lean.** `Amplitudes.AmplitudeLaplaceStatement` (with $\exists\sigma$), proved through
+`amplitudeLaplace_of` in `PWExtremals/Proofs/AmplitudesConvolution.lean`, with abscissa
+$\kappa+(1+1/p)C+1$.
 
 **Verified.** Staging E5 (staged as an error), CONFIRMED by reviewer E as "unjustified", not
 shown false. It is classified here as a gap, following the header's definition of *error*.
+Implementation phase, I10 (`Amplitudes` implementer): the explicit abscissa was proved in Lean by
+the implementer (file `PWExtremals/Proofs/AmplitudesConvolution.lean`); not counter-reviewed.
 
 ## NB-077. Lemma 7.1: $B_1(t)=-tB(t)$, without the factor $1/\pi$
 **Location.** Proof of Lemma 7.1, tex 1077.
@@ -2424,7 +2645,7 @@ symmetry" detail is from the `ZeroExpansion` guide (§6, item 5).
 
 ## Summary table
 
-92 entries: 14 errors, 26 gaps, 34 clarifications, 8 simplifications, 10 typos.
+96 entries (NB-001 to NB-092 and the suffixed entries NB-014a, NB-016a, NB-019a, NB-063a): 14 errors, 27 gaps, 35 clarifications, 10 simplifications, 10 typos.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
@@ -2438,23 +2659,26 @@ symmetry" detail is from the `ZeroExpansion` guide (§6, item 5).
 | NB-008 | gap | Lemma 2.1, tex 265 | Lemma 2.1: threshold argument at ≥ 1/2, not = 1/2 | yes |
 | NB-009 | clarification | Lemma 2.1, tex 259–275 | Lemma 2.1: the constants c, A, C | yes |
 | NB-010 | gap | Lemma 2.2, tex 296–310 | Lemma 2.2: the absorbed supremum must be finite | yes (needs a new bibitem, or a Levin locator still to be checked) |
-| NB-011 | simplification | §2.1, (2.6), tex 317–322 | (2.6) holds for all x and is never used | no: optional (authors decide: delete the paragraph, or drop the restriction) |
+| NB-011 | simplification | §2.1, (2.6), tex 317–322 | (2.6) holds for all x; unused in the paper (I5 uses it) | no: optional (authors decide: delete the paragraph, or drop the restriction) |
 | NB-012 | gap | Lemma 2.3, tex 334 | Cartwright–Levinson needs realness and exact type π | yes |
 | NB-013 | simplification | Lemma 2.3, tex 334–336, 368 | Lemma 2.3: one first-variation argument for all p | no: optional (if not adopted, fix the citation at tex 334 as in NB-002) |
 | NB-014 | clarification | Lemma 2.3, tex 348–375 | Lemma 2.3: constant c, remainders, conclusion | yes |
+| NB-014a | simplification | Lemma 2.3, tex 344–374 | Lemma 2.3: an upper bound suffices (I2) | no: optional |
 | NB-015 | clarification | Lemma 2.3, tex 362–367 | Convergence of I(m,p) and the comparison | yes |
 | NB-016 | simplification | Lemma 2.3, tex 368–373 | Sign of I(2,p) without the reflection formula | no: optional |
+| NB-016a | clarification | Lemma 2.3, tex 368–372 | Lemma 2.3: how the beta integral gives I(2,p) (I1) | yes |
 | NB-017 | typo | §2, tex 347, 348, 354 | Typos in §2 | yes |
-| NB-018 | gap | Lemma 3.1, (3.4), tex 393–407 | Integration by parts (3.4) for p ≤ 1; integrability | yes |
+| NB-018 | gap | Lemma 3.1, (3.4), tex 393–407 | Integration by parts (3.4) for p ≤ 1; integrability (+I5) | yes |
 | NB-019 | clarification | Lemma 3.1, (3.5), tex 398–399 | (3.5) for complex z | yes |
+| NB-019a | simplification | Lemma 3.1, tex 408–416 | Lemma 3.1: one zero in one step (I4) | no: optional |
 | NB-020 | clarification | Lemma 3.2, tex 423, 438–446, 462–464 | Lemma 3.2: decomposition, constants, zeros of either sign | yes |
 | NB-021 | gap | Lemma 3.2, (3.9), tex 432–437 | (3.9) uses (1.2) and dominated convergence | yes |
-| NB-022 | gap | Lemma 3.2, tex 453–461 | Lemma 3.2: case p > 1 needs q in (−1, 0] | yes |
+| NB-022 | gap | Lemma 3.2, tex 453–461 | Lemma 3.2: case p > 1 needs q in (−1, 0] (+I7, I8) | yes |
 | NB-023 | clarification | Lemma 3.3, tex 483 | Lemma 3.3: continuation of G_p near 0 | yes |
 | NB-024 | simplification | Lemma 3.3, tex 486–489 | Lemma 3.3: sharper constant | no: optional |
 | NB-025 | clarification | §3.3 and Lemma 3.4, tex 495–537 | W_p: existence, normalization, boundary relations | yes |
 | NB-026 | clarification | Lemma 3.4, (3.14), tex 514; also tex 141 | Branch of φ_p^p in (3.14) | yes |
-| NB-027 | error | Lemma 3.4, tex 531–532; Lemma 6.2, tex 967 | "Continues analytically by Lemma 3.2" cites the wrong result | yes |
+| NB-027 | error | Lemma 3.4, tex 531–532; Lemma 6.2, tex 967 | "Continues analytically by Lemma 3.2" cites the wrong result (+I3) | yes |
 | NB-028 | clarification | §3.3, tex 550 | "By symmetry" cannot mean evenness | yes |
 | NB-029 | gap | Lemma 3.5, tex 561–563 | Lemma 3.5: argument bookkeeping missing | yes |
 | NB-030 | gap | after Lemma 3.5, tex 563–564; used at tex 666 and 701 | For p < 1 the zeros map to corners of ∂Δ_p | yes |
@@ -2470,13 +2694,13 @@ symmetry" detail is from the `ZeroExpansion` guide (§6, item 5).
 | NB-040 | clarification | §4, tex 725–726 | First quadrant onto Δ_p ∩ {v < π/2} | yes |
 | NB-041 | typo | §4, tex 697 | Typo in §4 | yes |
 | NB-042 | simplification | Lemma 5.1, tex 738–751 | Lemma 5.1: sandwich without Fubini; its range | no: optional (the range remark is worth adding) |
-| NB-043 | clarification | Lemma 5.1, tex 759–761 | Lemma 5.1: Phragmén–Lindelöf bound; use of Theorem 1.1 | yes |
-| NB-044 | gap | Lemma 5.1, tex 731, 754–761 | Lemma 5.1: C¹ and the majorant for (5.3) | partial: sketch |
+| NB-043 | clarification | Lemma 5.1, tex 759–761 | Lemma 5.1: Phragmén–Lindelöf bound; use of Theorem 1.1 (+I12) | yes |
+| NB-044 | gap | Lemma 5.1, tex 731, 754–761 | Lemma 5.1: C¹ and the majorant for (5.3) (+I11) | yes: argument formalized along route I11 |
 | NB-045 | clarification | §5.2, tex 774 | Envelope bound comes from §7.1, not Theorem 1.4 | yes |
 | NB-046 | gap | §5.2, tex 774–777 | F ∈ H² is not justified | partial: sketch, and uniformity near the zeros is still open |
 | NB-047 | error | §5.2, (5.5), tex 790–791 | (5.5) is misprinted | yes |
 | NB-048 | clarification | §5.2, tex 793–796 | Put log abs φ_p(iy)/y → π into Lemma 5.2 | yes |
-| NB-049 | gap | Lemma 5.2, tex 799–804 | Lemma 5.2: sign and limit of Re G_p'(iy) | yes |
+| NB-049 | gap | Lemma 5.2, tex 799–804 | Lemma 5.2: sign and limit of Re G_p'(iy) (+I6) | yes |
 | NB-050 | gap | Lemma 5.2, tex 805–808 | Lemma 5.2: nonnegativity and c = 0 | yes |
 | NB-051 | error | §5.3, tex 823 | "Negative" should be "positive" | yes |
 | NB-052 | gap | §5.3, tex 831 | Strict positivity survives R → ∞ | yes |
@@ -2491,6 +2715,7 @@ symmetry" detail is from the `ZeroExpansion` guide (§6, item 5).
 | NB-061 | clarification | §6.1, tex 978 | Why Σ_p ⊆ Δ_p iff 2/p ∈ ℕ | yes |
 | NB-062 | error | §6.2, tex 982 | Ω_p is defined through Σ_p | yes |
 | NB-063 | clarification | Lemma 6.3, tex 983–991 | Lemma 6.3: definition of a_p, last step | yes |
+| NB-063a | gap | Lemma 6.3, tex 984; used at tex 1008–1028 | Lemma 6.3 must include the circle abs(z) = a_p (I9) | yes |
 | NB-064 | gap | §6.2, tex 987–995; abstract, tex 87; §8, tex 1304; §9, tex 1323 | Boundary correspondence: ϱ_p(τ_n) = n, μ_p(s_n) = τ_n | partial: sketch |
 | NB-065 | clarification | Lemma 6.4, tex 1002–1003 | Lemma 6.4 uses (4.4) and evenness | yes |
 | NB-066 | error | Lemma 6.4, tex 1005 | Lemma 6.4: missing constant κ_p | yes |
@@ -2503,7 +2728,7 @@ symmetry" detail is from the `ZeroExpansion` guide (§6, item 5).
 | NB-073 | error | §6.2, tex 1037 | Borel transform of R, not R, is entire | yes |
 | NB-074 | typo | §6, tex 952, 967, 987–991, 998–999, 1008, 1010, 1014, 1016, 1025–1027 | Typos in §6 | yes |
 | NB-075 | simplification | §7.1, tex 1040–1059 | Amplitude formula derived inside ℍ | no: optional |
-| NB-076 | gap | Lemma 7.1, tex 1067, 1089, 1091 | Lemma 7.1: abscissa a_p + π unjustified | yes |
+| NB-076 | gap | Lemma 7.1, tex 1067, 1089, 1091 | Lemma 7.1: abscissa a_p + π unjustified (+I10) | yes |
 | NB-077 | error | Lemma 7.1, tex 1077 | B_1(t) = −tB(t), not −tB(t)/π | yes |
 | NB-078 | simplification | Lemma 7.1, (7.8), tex 1086 | (7.8): the factor π^(n−1) can be dropped | no: optional |
 | NB-079 | clarification | §7.2, tex 1127 | Phragmén–Lindelöf step before Lemma 7.2 | yes |
