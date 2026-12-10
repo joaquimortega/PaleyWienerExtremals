@@ -2,7 +2,7 @@
 
 Independent reviewer, 9 December 2026. Step 1 (sections 1–4 below) was done before reading
 `blueprint/staging/F.md`; step 2 (section 6) afterwards. Scratch files:
-`/tmp/claude-1000/s/435926756752/scratchpad/reviewF/` (`p2_check.py`, `hp_local.py`,
+`<local scratch, not in the repository>/reviewF/` (`p2_check.py`, `hp_local.py`,
 `Names.lean`, `Names2.lean`, `ProbeMono.lean`, `ProbeRepl.lean`, `ProbeRepl2.lean`,
 `ProbeRepl3.lean`). The probes compile against the built project with `lake env lean`, except
 `Names.lean`, which is meant to fail on the three wrong guide names (§2–3).

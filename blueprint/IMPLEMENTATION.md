@@ -32,7 +32,7 @@ Every declaration has a docstring. File header and module system as in
    module `PWExtremals/M.lean`, and the relevant tex passage (`fixed/paper_reading_copy.tex`).
 2. Develop in `PWExtremals/Proofs/M.lean`; check with `lake build PWExtremals.Proofs.M`
    (`lake env lean` ignores the project linter options). Probe Mathlib names in scratch files
-   under `/tmp/claude-1000/s/435926756752/scratchpad/impl/<M>/`.
+   under `<local scratch, not in the repository>/impl/<M>/`.
 3. Easiest statements first. Keep the file compiling; commit nothing (the lead commits).
 4. If a planned statement is false or unprovable as stated (missing hypothesis, junk value,
    wrong constant), do not change it: record a precise counterexample or the missing hypothesis

@@ -152,8 +152,8 @@ the corrected form and in the printed form.
 
 The limit of the left side is `0.07721566…`, which equals `γ - ½`, the right side of (5.6). The
 per-interval contributions `2n ∫_n^{n+1} sin(2πx)/(2πx²) dx` are `0.0329, 0.0134, 0.0072, …`,
-all positive. Scripts: `/tmp/claude-1000/s/435926756752/scratchpad/groupF/p2check.py` and
-`/tmp/claude-1000/s/435926756752/scratchpad/groupF/p2finiteR.py`.
+all positive. Scripts: `<local scratch, not in the repository>/groupF/p2check.py` and
+`<local scratch, not in the repository>/groupF/p2finiteR.py`.
 
 ### The reflection argument (§5.3)
 

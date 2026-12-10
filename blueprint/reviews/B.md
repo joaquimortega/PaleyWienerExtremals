@@ -34,7 +34,7 @@ Step 1 (independent review) was done before reading `blueprint/staging/B.md`.
 - **Counts.** 0 blockers, 2 majors (missing statements, R1–R2), 5 minors (R3–R7), plus 2
   optional suggestions.
 
-## Numerical evidence (scratch: `/tmp/claude-1000/s/435926756752/scratchpad/reviewB/`)
+## Numerical evidence (scratch: `<local scratch, not in the repository>/reviewB/`)
 
 | Check | Script | Result |
 | --- | --- | --- |

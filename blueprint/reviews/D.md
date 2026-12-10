@@ -6,7 +6,7 @@ guides, the shared inputs `HerglotzRepresentationInput` and `SchwarzReflectionIn
 `LaplaceRepresentation` and `LogAxisGrowth` (`Interfaces.lean`). Step 1 below was done before
 reading `blueprint/staging/D.md`.
 
-Scratch work is in `/tmp/claude-1000/s/435926756752/scratchpad/reviewD/`:
+Scratch work is in `<local scratch, not in the repository>/reviewD/`:
 `upsilon_check.py`, `direct_H.py`, `resonant.py`, `kcut.py` (mpmath), and the Lean probes
 `Probe1.lean` to `Probe6.lean`, run with `lake env lean` from the project root.
 

@@ -33,7 +33,7 @@ Files: `PWExtremals/{Amplitudes,FourierContinuation,Positivity}.lean`,
   `T_-(ξ) = conj T_+(conj ξ)`, `T_+(is) ∈ ℝ`) and the convolution bounds (7.8): they are correct.
   The sign convention (`s = 1` ↔ `A_+` ↔ `e_+` ↔ `T_+` ↔ the upward contour shift) is consistent
   across the three files.
-- **Numerical checks** (scripts in `/tmp/claude-1000/s/435926756752/scratchpad/reviewE/`):
+- **Numerical checks** (scripts in `<local scratch, not in the repository>/reviewE/`):
   - (7.5), with the Lean definitions of `segConv`, `convPow`, `expSeries`, `binomSeries`,
     `ampKernel` and `ampT`, holds for the nontrivial kernel `B ≡ 0.3` (`p = 3` and `p = 0.8`,
     `s = ±1`, `z = 6`) with defect `3·10⁻¹⁷`. The `ampT` quadrature agrees with its closed form.

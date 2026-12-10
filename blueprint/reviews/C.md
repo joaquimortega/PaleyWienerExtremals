@@ -7,7 +7,7 @@ and `hm.lean` were rerun with the lakefile options passed as `-D` flags (`autoIm
 `weak.linter.mathlibStandardSet=true`, `weak.linter.unusedVariables.analyzeTactics=true`,
 `warningAsError=true`), with no output. I checked that these flags make the long-line and
 unused-variable linters fire. Only `linter.style.header` was not applied):
-`/tmp/claude-1000/s/435926756752/scratchpad/reviewC/` (`sc.lean`, `per.lean`, `bridge.lean`,
+`<local scratch, not in the repository>/reviewC/` (`sc.lean`, `per.lean`, `bridge.lean`,
 `hm.lean`, `checks.lean`, `pr.lean`, `p2.py`).
 
 Disclosure: I read `staging/C.md` slightly earlier than planned. It came back in the same shell

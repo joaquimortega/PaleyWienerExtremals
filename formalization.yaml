@@ -28,14 +28,15 @@ sources:
     relationship: formalizes
     note: >-
       The tex source of the draft is not in the repository. The formalization notebook
-      blueprint/NOTEBOOK.md records 97 entries (14 errors, 28 gaps, 35 clarifications,
+      blueprint/NOTEBOOK.md records 98 entries (14 errors, 28 gaps, 36 clarifications,
       10 simplifications, 10 typos) found in the draft during the formalization. Most were
       confirmed by independent review agents; the notebook marks the provenance of each entry,
       including those taken from the module guides only and those reported by implementers and
       not counter-reviewed. The corrected paper fixed/PW_extremals_unifiedv2_fixed.pdf, which
       incorporates the notebook, is in the repository. In this version the author block of
       A. Bondarenko is commented out, while the PDF metadata of the draft still lists four
-      authors (NB-000).
+      authors (NB-000). Of the three source authors, J. Ortega-Cerdà directed the
+      formalization; D. Radchenko and K. Seip were not contacted.
     author_endorsement: participated
   - title: Point evaluation in Paley–Wiener spaces
     authors: [Ole Fredrik Brevig, Andrés Chirre, Joaquim Ortega-Cerdà, Kristian Seip]
@@ -386,7 +387,7 @@ automation:
         (source options, headers, Mathlib lint-style, environment linters, module system, axiom
         audit, dot-notation lint), with warnings treated as errors.
       cost:
-        wall_time: about 1.5 days
+        wall_time: about 12 hours (9 December 2026, 19:40 to 10 December 2026, 08:00 CET, including pauses at usage limits)
         spend_usd: subscription-based usage
   spend_usd: subscription-based usage
   notes: >-

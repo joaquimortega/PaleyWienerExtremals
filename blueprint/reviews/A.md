@@ -40,7 +40,7 @@ Scope: `PWExtremals/<M>.lean` and `blueprint/modules/<M>.md` for the five module
   - An independent quadrature of `Δ(ε) = ‖φ_{p,ε}‖_p^p - ‖φ‖_p^p` confirms the asymptotics of
     Lemma 2.3 in the cases `mp = 0.6`, `mp = 0.75` and `mp = 1`.
 
-  Scratch files are in `/tmp/claude-1000/s/435926756752/scratchpad/reviewA/` (`Names.lean`,
+  Scratch files are in `<local scratch, not in the repository>/reviewA/` (`Names.lean`,
   `Axioms.lean`, `Proposals.lean`, `Docstrings.lean`, `beta2.py`, `beta3.py`, `split.py`).
 - **How to read the tables.** Rows marked ISSUE carry a change to Lean text (RC1–RC4). The
   other minors (RC5–RC9) are ledger, guide, locator or optional items; they are attached, by

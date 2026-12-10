@@ -4,7 +4,7 @@ These rules bind every contributor (human or agent) to the formalization.
 
 ## Project
 
-- Lean and Mathlib v4.36.0. The project root is `/home/quim/cloud/IA/kristian/lean`.
+- Lean and Mathlib v4.36.0. Paths are relative to the repository root.
 - The source is `fixed/PW_extremals_unifiedv2_original.tex` (never edit it). A reading copy
   with the TikZ coordinate lines truncated is useful: lines longer than 1500 characters are
   figure data only.
