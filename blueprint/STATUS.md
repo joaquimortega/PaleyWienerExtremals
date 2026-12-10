@@ -10,7 +10,8 @@ hand.
 
 The four main results are the frozen propositions `Theorem11`–`Theorem14` of
 `PWExtremals/MainTheorems.lean`. Each is proved as a Lean theorem whose hypotheses are literature
-inputs (`...Input`, sources in the table "Literature inputs" below) and, for Theorems 1.2 and 1.4,
+inputs (`...Input`, sources in the table "Literature inputs" below) and, for the integer case of
+Theorem 1.4,
 open formalization targets (`...Statement` that nothing proves yet). All four depend only on the
 axioms `propext`, `Classical.choice` and `Quot.sound` (`#print axioms`).
 

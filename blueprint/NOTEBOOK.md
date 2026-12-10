@@ -69,7 +69,9 @@ The main theorems:
   the open `ContourKernelStatement` (NB-085). The planned proof of that statement needs the
   open `PhaseQuadrantAsymptoticStatement`.
 
-These seven statements are the open formalization targets.
+The open formalization targets are now four: `IntegerCaseHerglotzStatement` and
+`EndpointIntegrabilityStatement` (integer case of Theorem 1.4), and `ContourKernelStatement` and
+`PhaseQuadrantAsymptoticStatement` (formula (1.7)).
 
 **Caveats.**
 - The docstring of `IntegerCaseHerglotzStatement` says that its hypothesis list may be incomplete.
