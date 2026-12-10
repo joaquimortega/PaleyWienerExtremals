@@ -60,10 +60,10 @@ The main theorems:
   - `EndpointIntegrabilityStatement` (NB-090).
 - **Theorem 1.2** is `theorem12_of_literature'`. It assumes the inputs of Theorem 1.3; Montel,
   Hardy–Poisson, and bounded imaginary part; Hopf–Harnack and the extended minimum principle.
-  It also assumes two open targets (the third, `RegularizedIdentityStatement` (NB-047), is now
-  proved as `regularizedIdentity`, `PWExtremals/Proofs/RegularizedIdentity.lean`):
-  - `CorrectionInHardyStatement` (NB-046);
-  - `KeyInequalityStatement` (Lemma 5.3, NB-053–NB-056).
+  It also assumes one open target, `CorrectionInHardyStatement` (NB-046). The other two former
+  open targets are now proved: `RegularizedIdentityStatement` (NB-047) as `regularizedIdentity`
+  (`PWExtremals/Proofs/RegularizedIdentity.lean`) and `KeyInequalityStatement` (Lemma 5.3,
+  NB-053–NB-056) as `keyInequality` (`PWExtremals/Proofs/KeyInequality.lean`).
 - **Formula (1.7)** (`PositiveIntegralStatement`) is not part of `Theorem13`. It is conditional on
   the open `ContourKernelStatement` (NB-085). The planned proof of that statement needs the
   open `PhaseQuadrantAsymptoticStatement`.
@@ -1699,8 +1699,9 @@ Phragmén–Lindelöf point comes from the `CorrectionLimit` guide (§6, item 3)
 
 **Lean.**
 - `Monotonicity.EntropyPositivityStatement` is conditional: it is concluded by
-  `entropyPositivity_of_chain` (`PWExtremals/Proofs/Monotonicity.lean`) from the open target
-  `KeyInequalityStatement` and `RegularizedIdentityStatement` (now proved, `regularizedIdentity`).
+  `entropyPositivity_of_chain` (`PWExtremals/Proofs/Monotonicity.lean`) from
+  `KeyInequalityStatement` and `RegularizedIdentityStatement`, both now proved (`keyInequality`,
+  `regularizedIdentity`).
 - `BridgePositivityStatement` is proved as `bridgePositivity`
   (`PWExtremals/Proofs/Monotonicity.lean`).
 - `MonotonicityStatement` is conditional, through `Monotonicity.monotonicity_of_massDerivative`
@@ -1744,7 +1745,7 @@ what (5.8) differentiates. (5.8) itself is correct.
 \frac{1}{\pi}\im\log\Psi_p^{-1}(w)=\frac1\pi\arg\Psi_p^{-1}(w)".
 
 **Lean.** `Monotonicity.KeyInequality`, and `KeyInequalityStatement`, which encodes the correct
-version. The statement is an open formalization target.
+version. It is proved as `keyInequality` (`PWExtremals/Proofs/KeyInequality.lean`).
 
 **Verified.** Staging F3 (first part), CONFIRMED by reviewer F.
 
@@ -1769,8 +1770,9 @@ $\partial S_m^+$ for some $m\le n$, whose reflection $S_{2n-m}^+$ is a pocket of
 $w\in\partial\Delta_p$ and $J(w)=0$. On the other hand, if $w=u+iv\in\partial\Omega_n$ with
 $v<2\chi_n$ and $w\in\partial R_n\Delta_p$, then $J(w)\ge0$ since $Q(R_n(w))=1$."
 
-**Lean.** `Monotonicity.KeyInequalityStatement` is an open formalization target. Its proof plan is in the
-`Monotonicity` guide, §4.4; reviewer F re-derived it, including $R_nS_m^+=S_{2n-m}^+$.
+**Lean.** `Monotonicity.KeyInequalityStatement` is proved as `keyInequality`
+(`PWExtremals/Proofs/KeyInequality.lean`); the boundary analysis needs the repair NB-054a for
+reflected pockets with negative index.
 
 **Verified.** Staging F4 (the $\xi_n\to\chi_n$ and $G\to Q$ items), CONFIRMED by reviewer F with the
 refinement that the minimal fix is more than a typo. Reviewer F's new candidate gives the
@@ -1806,6 +1808,50 @@ inequality; its hypothesis $J(w_0)=0$ is unused), `ArcBoundaryValues`;
 
 **Verified.** New candidate of reviewer F (also `Monotonicity` guide §6, items 12–13); not
 counter-reviewed.
+
+## NB-054a. Lemma 5.3: reflected pockets with negative index
+
+**Location.** Proof of Lemma 5.3, tex 917–918 (repairs the correction proposed in NB-054).
+**Kind.** error
+**Issue.** The boundary analysis uses: "$R_n(w)$ lies on $\partial S_m^+$ for some $m\le n$, whose
+reflection $S_{2n-m}^+$ is a pocket". This fails when $p(n+1)<\frac12$: then $m>2n$ occurs, and
+$S_{2n-m}^+$ (negative index) is not a pocket of $\Delta_p$.
+**Correction.** Replace by: "if $R_n(w)\in S_m^+$ with $m\ge0$, then $w\in S_{2n-m}^+$; for $m\le 2n$
+this is a pocket, and for $m>2n$ its part below $v=-\pi/2$ lies in $S_0^+$; either way
+$w\notin\Delta_p$." Then every point of $\partial\Omega_n$ has $\liminf J\ge0$, with no exceptional
+points (so the extended minimum principle is used with an empty exceptional set).
+**Lean.** `KeyInequalityAux.reflectChi_mem_pocketPlus_iff` ($R_nS_m^+=S_{2n-m}^+$, $m\in\mathbb Z$),
+`mem_pocketPlus_zero_of_neg`, `frontier_reflectionDomain_cases`, `reflJ_nonneg`, in
+`PWExtremals/Proofs/KeyInequalityGeometry.lean` and `KeyInequalityAux.lean`.
+**Verified.** Proved in Lean by the implementer (Lemma 5.3 is `keyInequality`); not
+counter-reviewed.
+
+## NB-055a. Lemma 5.3: $J>0$ on $\Omega_n$ without connectedness or the map $\Lambda$
+
+**Location.** Proof of Lemma 5.3, tex 920.
+**Kind.** simplification
+**Issue.** The source writes $J\circ\Lambda$ as a Poisson integral with a conformal map $\Lambda$ of
+the disc onto $\Omega_n$, which needs $\Omega_n$ simply connected (NB-055).
+**Correction.** Replace the Poisson-integral sentence by: "$J=\operatorname{Im}F$ with
+$F=\pi^{-1}(-\overline{\log\Psi_p^{-1}\circ R_n}-\log\Psi_p^{-1})$ holomorphic on $\Omega_n$. If $J\ge0$
+vanished at a point, $F$ would be a real constant $c$ nearby (open mapping theorem), so
+$R_n\Psi_p(z)=\Psi_p(e^{-\pi c}/\bar z)$ on an open subset of $\mathbb H$, hence on $\mathbb H$. Then
+$Q\circ R_n=Q$ on $\Delta_p=R_n\Delta_p$, contradicting $Q\to1$ at the tip $3\pi i/2$ of $S_0^-$ and
+$Q\to0$ at its reflection." Optional; it also settles the condition $J\not\equiv0$ (review F, RC15).
+**Lean.** `KeyInequalityAux.reflJ_pos`, `false_of_reflect_symmetry`.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
+
+## NB-055b. Lemma 5.3: Hopf's lemma in a straightening chart
+
+**Location.** Proof of Lemma 5.3, tex 920.
+**Kind.** simplification
+**Issue.** Hopf's lemma is applied at a boundary point of a curved pocket without saying how.
+**Correction.** Add: "Under $\zeta=\exp(-(w+i\pi pn))$ the pocket $S_n^+$ becomes
+$\{\operatorname{Im}\zeta\ge1\}$; apply Hopf's lemma in a disc tangent to $\operatorname{Im}\zeta=1$."
+Optional.
+**Lean.** `KeyInequalityAux.arcChart`; `exists_local_inverse` (analytic continuation of
+$\Psi_p^{-1}$ across the open arcs, with derivative $G_p(x+i0)/\mathscr M_p$).
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
 
 ## NB-056. Lemma 5.3: the conclusion from Hopf's lemma is stated backwards
 **Location.** Proof of Lemma 5.3, tex 920.
@@ -3001,7 +3047,7 @@ counter-reviewed.
 
 ## Summary table
 
-100 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-047a, NB-047b, NB-063a, NB-084a): 14 errors, 28 gaps, 37 clarifications, 11 simplifications, 10 typos.
+103 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a): 15 errors, 28 gaps, 37 clarifications, 13 simplifications, 10 typos.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
@@ -3066,6 +3112,9 @@ counter-reviewed.
 | NB-053 | error | Lemma 5.3, tex 843 | Q must be π⁻¹ arg Ψ_p⁻¹ | yes |
 | NB-054 | error | Lemma 5.3, tex 917–918 | Boundary analysis of J in Lemma 5.3 | yes |
 | NB-055 | clarification | Lemma 5.3, tex 836–841, 920–921 | Lemma 5.3: maximum principle, boundary regularity | partial: Ransford theorem number unverified, new bibitem needed |
+| NB-054a | error | Lemma 5.3, tex 917–918 | reflected pockets with negative index | yes |
+| NB-055a | simplification | Lemma 5.3, tex 920 | J > 0 on Omega_n by the open mapping theorem | optional |
+| NB-055b | simplification | Lemma 5.3, tex 920 | Hopf's lemma in a straightening chart | optional |
 | NB-056 | error | Lemma 5.3, tex 920 | Lemma 5.3: Hopf conclusion stated backwards | yes |
 | NB-057 | typo | §5, tex 761, 786, 815, 825, 838, 846, 847, 920 | Typos in §5 | yes |
 | NB-058 | clarification | §6.1, tex 927–940 | H_p second form; proof of Lemma 6.1 | yes |
