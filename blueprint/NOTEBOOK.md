@@ -3283,7 +3283,7 @@ counter-reviewed.
 | NB-087 | clarification | §9, tex 1325 | Herglotz normalization: μ_p(z) − z → 0 | yes |
 | NB-087a | gap | §6.1, tex 974–976 (used in §9) | limits of Υ_p at the integers | yes |
 | NB-087b | gap | §9, tex 1329 | evenness of Im μ_p | yes |
-| NB-088 | gap | §9, tex 1323–1329 | Herglotz measure of μ_p: Stieltjes inversion | yes: its prerequisite NB-064 is now proved; the Stieltjes step itself is not formalized |
+| NB-088 | gap | §9, tex 1323–1329 | Herglotz measure of μ_p: Stieltjes inversion | yes (complete argument, proved in Lean, including the Stieltjes step) |
 | NB-089 | error | §9, tex 1327 | Missing factor 2 in the Herglotz formula | yes |
 | NB-089a | clarification | §9, tex 1323–1328 | the Herglotz density is determined by the zeros | optional |
 | NB-090 | gap | §9, tex 1329–1330; Thm 1.4, tex 199; abstract, tex 91 | Convergence on the boundary circle not proved | yes (complete argument, proved in Lean) |
