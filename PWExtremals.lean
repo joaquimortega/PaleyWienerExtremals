@@ -68,6 +68,7 @@ public import PWExtremals.Proofs.PowerIdentity
 public import PWExtremals.Proofs.ShiftedBoundary
 public import PWExtremals.Proofs.SimpleZeros
 public import PWExtremals.Proofs.Theorem11
+public import PWExtremals.Proofs.Theorem14NonInteger
 public import PWExtremals.Proofs.Uniqueness
 public import PWExtremals.Proofs.ZeroExpansion
 public import PWExtremals.Proofs.ZeroExpansionAux

@@ -161,15 +161,16 @@ classification:
 
 status:
   scope: >-
-    The four main theorems are proved conditionally. Theorems 1.1 and 1.3 are proved
-    conditional only on literature inputs (named hypotheses ...Input). Theorem 1.4 additionally
-    assumes two open formalization targets, IntegerCaseHerglotzStatement and
-    EndpointIntegrabilityStatement, needed only when 2/p is a positive integer. Theorem 1.2
+    The four main theorems are proved conditionally. Theorems 1.1 and 1.3, and Theorem 1.4 for
+    non-integer 2/p (theorem14_nonInteger_of_literature), are proved conditional only on
+    literature inputs (named hypotheses ...Input). Theorem 1.4 in full additionally assumes two
+    open formalization targets, IntegerCaseHerglotzStatement and EndpointIntegrabilityStatement,
+    needed only when 2/p is a positive integer. Theorem 1.2
     additionally assumes three open formalization targets, RegularizedIdentityStatement,
     CorrectionInHardyStatement and KeyInequalityStatement. Formula (1.7) of the paper is not
     part of Theorem 1.3 and is proved only conditionally on the open ContourKernelStatement
-    (a gap of §8 of the source). Of the 159 statements of the project, 144 are proved from
-    literature inputs, 5 are conditional on open statements, 7 are open and 3 are hypothesis
+    (a gap of §8 of the source). Of the 159 statements of the project, 146 are proved from
+    literature inputs, 4 are conditional on open statements, 6 are open and 3 are hypothesis
     predicates (ledger blueprint/STATUS.md). The docstrings of CorrectionInHardyStatement and
     IntegerCaseHerglotzStatement warn that their hypothesis lists may be incomplete; if either
     is false as stated, the conditional theorem assuming it is vacuous. Literature locators
@@ -224,6 +225,44 @@ status:
         exponential type when 2/p ∈ ℤ. Conditional only on the fourteen literature inputs below
         (MultiplicityBoundInput and OrthogonalityInput for every p > 0). Formula (1.7) is not
         included.
+      literature_dependencies:
+        - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
+          source: "Levin–Lubinsky, J. Anal. Math. 125 (2015); Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, §2 (locator to be checked)"
+        - statement: "UniquenessOneLeInput: uniqueness of the extremal function for p ≥ 1"
+          source: "Levin–Lubinsky, J. Anal. Math. 125 (2015) (locator to be checked)"
+        - statement: "ConformalEquivalenceInput: univalent maps of the upper half-plane with the same image differ by a real Möbius map"
+          source: "Ahlfors, Complex Analysis, Ch. 4 §3 and Ch. 6; Rudin, Real and Complex Analysis, Thm. 12.6"
+        - statement: "MultiplicityBoundInput: a zero of order m ≥ 2 of an extremal function satisfies mp ≤ 1"
+          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.2 (corrected form)"
+        - statement: "OrthogonalityInput: the orthogonality relation (1.2) at the real zeros"
+          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.3(a), from Lemma 3.1"
+        - statement: "CartwrightLevinsonInput: zero density of a real function of Cartwright class of exact type π"
+          source: "Levin, Lectures on Entire Functions, Lecture 17"
+        - statement: "ReproducingInput: the reproducing formula f = η ∗ f in PW^p"
+          source: "Paley–Wiener–Schwartz theorem"
+        - statement: "BernsteinInput: Bernstein's inequality for functions of exponential type π"
+          source: "Levin, Lectures on Entire Functions, Lecture 28; Boas, Entire Functions, Thm. 11.1.2 (locator to be checked)"
+        - statement: "HadamardPartialFractionInput: the partial-fraction expansion (3.5) of φ'/φ (Hadamard factorization)"
+          source: "the paper's [Levin, Ch. I, §10]; Boas, Entire Functions, Ch. 2 (references to be checked)"
+        - statement: "RiemannMappingInput: the Riemann mapping theorem"
+          source: "Ahlfors, Complex Analysis, Ch. 6, Thm. 1"
+        - statement: "UnimodularParsevalInput: Σ |a_n|² = 1 for a self-map of the disc with unimodular radial limits a.e."
+          source: "Garnett, Bounded Analytic Functions, Ch. II; Duren, Theory of H^p Spaces, §1.1 and §2.4 (sections to be checked)"
+        - statement: "AreaInequalityInput: Σ n |a_n|² ≤ 1 for a univalent self-map of the disc"
+          source: "Duren, Univalent Functions, Ch. 2; Pommerenke, Univalent Functions, §1.3 (sections to be checked)"
+        - statement: "HerglotzRepresentationInput: the Herglotz–Nevanlinna representation of Pick functions"
+          source: "Teschl, Mathematical Methods in Quantum Mechanics, 2nd ed., §3.4, Thm. 3.20"
+        - statement: "SchwarzReflectionInput: the Schwarz reflection principle"
+          source: "Ahlfors, Complex Analysis, §4.6.5"
+    - declaration: PWExtremals.theorem14_nonInteger_of_literature
+      file: PWExtremals/Proofs/Theorem14NonInteger.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: comparator.json
+      note: >-
+        Theorem 1.4 for non-integer 2/p: the unique odd asymptotic expansion (1.8) of the zeros,
+        with radius of convergence 0. Conditional only on the same fourteen literature inputs as
+        Theorem 1.3; it does not use the open targets of the integer case.
       literature_dependencies:
         - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
           source: "Levin–Lubinsky, J. Anal. Math. 125 (2015); Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, §2 (locator to be checked)"

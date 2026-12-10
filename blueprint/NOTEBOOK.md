@@ -51,6 +51,9 @@ The main theorems:
 - **Theorem 1.3** is conditional only on literature inputs. It is `theorem13_of_literature'`, in
   `PWExtremals/Proofs/PhaseRealBoundary.lean`. Its inputs are those above, with the [BCOS] inputs
   for every $p>0$, together with the Herglotz–Nevanlinna representation and Schwarz reflection.
+- **Theorem 1.4 for non-integer $2/p$** (unique odd expansion, radius 0) is conditional only on
+  the inputs of Theorem 1.3: `theorem14_nonInteger_of_literature`, in
+  `PWExtremals/Proofs/Theorem14NonInteger.lean`.
 - **Theorem 1.4** is `theorem14_of_literature'`. It assumes the inputs of Theorem 1.3, Stieltjes
   inversion, and two open targets, needed only when $2/p\in\mathbb N$:
   - `IntegerCaseHerglotzStatement` (NB-088);

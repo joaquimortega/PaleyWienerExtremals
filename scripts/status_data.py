@@ -52,6 +52,7 @@ axioms `propext`, `Classical.choice` and `Quot.sound` (`#print axioms`).
 | Theorem 1.1 (uniqueness) | `theorem11_of_literature` | `Proofs/Theorem11.lean` | conditional only on literature inputs |
 | Theorem 1.3 (analyticity of `φ̂_p`) | `theorem13_of_literature'` | `Proofs/PhaseRealBoundary.lean` | conditional only on literature inputs |
 | Theorem 1.4 (zero expansion) | `theorem14_of_literature'` | `Proofs/PhaseRealBoundary.lean` | literature inputs and the open targets `IntegerCaseHerglotzStatement`, `EndpointIntegrabilityStatement` (needed only when `2/p ∈ ℕ`) |
+| Theorem 1.4, non-integer `2/p` | `theorem14_nonInteger_of_literature` | `Proofs/Theorem14NonInteger.lean` | conditional only on literature inputs |
 | Theorem 1.2 (monotonicity) | `theorem12_of_literature'` | `Proofs/PhaseRealBoundary.lean` | literature inputs and the open targets `RegularizedIdentityStatement`, `CorrectionInHardyStatement`, `KeyInequalityStatement` |
 
 **Caveat.** The docstrings of `CorrectionInHardyStatement` and `IntegerCaseHerglotzStatement`
@@ -73,6 +74,9 @@ conditional on the open `ContourKernelStatement`.
 
 *Theorem 1.4*, `theorem14_of_literature'`:
 <<hyps:theorem14_of_literature'>>
+
+*Theorem 1.4, non-integer case*, `theorem14_nonInteger_of_literature`:
+<<hyps:theorem14_nonInteger_of_literature>>
 
 *Theorem 1.2*, `theorem12_of_literature'`:
 <<hyps:theorem12_of_literature'>>"""

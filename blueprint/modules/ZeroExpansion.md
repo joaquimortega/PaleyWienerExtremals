@@ -8,16 +8,17 @@ through it, the pocket geometry of `ImageDomain`).
 ## Implementation status
 
 Proof files: [`PWExtremals/Proofs/MainAssembly.lean`](../../PWExtremals/Proofs/MainAssembly.lean),
+[`PWExtremals/Proofs/Theorem14NonInteger.lean`](../../PWExtremals/Proofs/Theorem14NonInteger.lean),
 [`PWExtremals/Proofs/ZeroExpansion.lean`](../../PWExtremals/Proofs/ZeroExpansion.lean),
 [`PWExtremals/Proofs/ZeroExpansionAux.lean`](../../PWExtremals/Proofs/ZeroExpansionAux.lean),
 [`PWExtremals/Proofs/ZeroExpansionPhase.lean`](../../PWExtremals/Proofs/ZeroExpansionPhase.lean).
-Proved (5): `HerglotzExpansionStatement` (`herglotzExpansion`), `HerglotzRadiusStatement`
-(`herglotzRadius`), `LaplaceExpansionStatement` (`laplaceExpansion`), `LaplaceRadiusStatement`
-(`laplaceRadius`), `PhaseNotAnalyticStatement` (`phaseNotAnalytic`). Conditional (1):
-`ZeroExpansionStatement` (open: `EndpointIntegrabilityStatement`, `IntegerCaseHerglotzStatement`).
-Open (2): `IntegerCaseHerglotzStatement`, `EndpointIntegrabilityStatement`. Theorem 1.4
-(`theorem14_of_literature'`, `Proofs/PhaseRealBoundary.lean`) assumes the two open statements only
-for `2/p ∈ ℕ`, besides literature inputs. Details: [STATUS.md](../STATUS.md).
+Proved (7): `ZeroExpansionStatement` (`Theorem14NonIntegerAux.zeroExpansion_of_inputs_nonInteger`),
+`EndpointIntegrabilityStatement` (`Theorem14NonIntegerAux.endpointIntegrability_of_nonInteger`),
+`HerglotzExpansionStatement` (`herglotzExpansion`), `HerglotzRadiusStatement` (`herglotzRadius`),
+`LaplaceExpansionStatement` (`laplaceExpansion`), `LaplaceRadiusStatement` (`laplaceRadius`),
+`PhaseNotAnalyticStatement` (`phaseNotAnalytic`). Open (1): `IntegerCaseHerglotzStatement`. Theorem
+1.4 (`theorem14_of_literature'`, `Proofs/PhaseRealBoundary.lean`) assumes the two open statements
+only for `2/p ∈ ℕ`, besides literature inputs. Details: [STATUS.md](../STATUS.md).
 <!-- implementation-status:end -->
 
 ## 1. Source
