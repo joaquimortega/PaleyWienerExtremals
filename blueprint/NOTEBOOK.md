@@ -74,7 +74,8 @@ These seven statements are the open formalization targets.
 - The docstrings of `CorrectionInHardyStatement` and `IntegerCaseHerglotzStatement` say that their
   hypothesis lists may be incomplete. If either is false as stated, the conditional theorem that
   assumes it is vacuous: Theorem 1.2, or the integer case of Theorem 1.4.
-- `RegularizedIdentityStatement` lacks the hypothesis $\operatorname{Im}g(x)=\pi x^2|\varphi(x)|^p$.
+- `RegularizedIdentityStatement` is now proved (`regularizedIdentity`); the earlier concern about
+  a missing hypothesis was unfounded.
 - `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem, but it is not stated in this
   form in the literature.
 
@@ -1533,9 +1534,11 @@ complete fix has been checked.
 **Correction.** Tex 790: "|\varphi_p(x)|^2\log|\varphi(x)|" → "|\varphi_p(x)|^p\log|\varphi_p(x)|".
 Tex 791: "+ R \im F(iR)" → "- R \im F(iR)".
 
-**Lean.** `Monotonicity.RegularizedIdentity`. `RegularizedIdentityStatement` is an open
-formalization target; `blueprint/STATUS.md` notes that it lacks the hypothesis
-$\operatorname{Im}g(x)=\pi x^2|\varphi(x)|^p$. `bridgeLimit_of_regularizedIdentity` is proved.
+**Lean.** `Monotonicity.RegularizedIdentity`. `RegularizedIdentityStatement` (the corrected
+(5.5)) is proved as stated: `regularizedIdentity` in `PWExtremals/Proofs/RegularizedIdentity.lean`.
+The earlier concern that it lacks the hypothesis $\operatorname{Im}g(x)=\pi x^2|\varphi(x)|^p$ is
+withdrawn: this identity is derived at real non-zeros from `cauchyContinuation`, which suffices
+since the zeros are countable. `bridgeLimit_of_regularizedIdentity` is proved.
 
 **Verified.** Staging F1 (and D15, first part), CONFIRMED by reviewer F, who derived it
 independently. Numerics at $p=2$ (review F, §5):
@@ -1548,6 +1551,30 @@ independently. Numerics at $p=2$ (review F, §5):
 
 At $p=2$ the check cannot distinguish $|\varphi|^2$ from $|\varphi|^p$; that correction rests on
 $\operatorname{Im}G_p(x+i0)=\pi x^2|\varphi_p|^p$.
+
+## NB-047a. Convergence of the integrals in (5.5)
+
+**Location.** §5.2, (5.4)–(5.5), tex 776–792.
+**Kind.** clarification
+**Issue.** The source does not say why the integrals in (5.5) converge; no pointwise bound on
+$\operatorname{Re}G_p(x+i0)$ is available.
+**Correction.** Add after (5.4): "Since $F\in H^2$, $F(\cdot+i0)\in L^2(\mathbb R)$ by Fatou's lemma,
+so $F(t+i0)R^2/(t^2+R^2)$ is integrable; as $|\varphi_p|^p\log|\varphi_p|$ is bounded,
+$n_+(x)\operatorname{Re}G_p(x+i0)x^{-2}R^2/(x^2+R^2)$ is then integrable on $(0,\infty)$."
+**Lean.** `RegularizedIdentityAux.aestronglyMeasurable_and_integrable_sq_of_inHardyTwo` in
+`PWExtremals/Proofs/RegularizedIdentity.lean`.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
+
+## NB-047b. $\operatorname{Re}G_p(iR)=0$ in the evaluation of $R\operatorname{Im}F(iR)$
+
+**Location.** §5.2, sentence after (5.5), tex 793.
+**Kind.** simplification
+**Issue.** The evaluation of $R\operatorname{Im}F(iR)$ uses the realness of $\log\varphi_p(iR)$.
+**Correction.** By (4.2), $G_p(iR)$ is purely imaginary, so
+$\operatorname{Im}(G_p(iR)\log\varphi_p(iR))=\operatorname{Im}G_p(iR)\,\log|\varphi_p(iR)|$ for any
+branch; hence $R\operatorname{Im}F(iR)=-\operatorname{Im}G_p(iR)\log|\varphi_p(iR)|/R$. Optional.
+**Lean.** `RegularizedIdentityAux.re_cauchyG_mul_I`, `im_correctionF_mul_I`.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
 
 ## NB-048. State $\log|\varphi_p(iy)|/y\to\pi$ as part of Lemma 5.2
 **Location.** §5.2, sentence after (5.5), tex 793; Lemma 5.2 (`e:lem:correction`), tex 794–796.
@@ -3029,6 +3056,8 @@ counter-reviewed.
 | NB-045 | clarification | §5.2, tex 774 | Envelope bound comes from §7.1, not Theorem 1.4 | yes |
 | NB-046 | gap | §5.2, tex 774–777 | F ∈ H² is not justified | partial: sketch, and uniformity near the zeros is still open |
 | NB-047 | error | §5.2, (5.5), tex 790–791 | (5.5) is misprinted | yes |
+| NB-047a | clarification | §5.2, (5.4)–(5.5), tex 776–792 | why the integrals in (5.5) converge | yes |
+| NB-047b | simplification | §5.2, tex 793 | Re G_p(iR)=0 simplifies R Im F(iR) | optional |
 | NB-048 | clarification | §5.2, tex 793–796 | Put log abs φ_p(iy)/y → π into Lemma 5.2 | yes |
 | NB-049 | gap | Lemma 5.2, tex 799–804 | Lemma 5.2: sign and limit of Re G_p'(iy) (+I6) | yes |
 | NB-050 | gap | Lemma 5.2, tex 805–808 | Lemma 5.2: nonnegativity and c = 0 | yes |
