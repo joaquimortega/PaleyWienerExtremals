@@ -23,7 +23,8 @@ and the reductions of each of them to the external inputs and to the module stat
 * `Theorem14`: the odd zero expansion and its domain of convergence (Theorem 1.4), with the
   corrections recorded in the notebook (strict positivity for `2/p ≥ 2`, the case `p = 2`).
 
-The propositions are frozen: the Comparator challenge in `verification/` repeats them verbatim.
+The propositions are frozen. Comparator (`comparator.json`) checks that the generated
+standalone file proves the main theorems with the same statements and the standard axioms.
 -/
 
 @[expose] public noncomputable section
