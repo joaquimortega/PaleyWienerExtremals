@@ -20,7 +20,7 @@ project:
     thirteen by new proofs, among them the four results specific to the problem that the draft
     cites (existence of extremals and uniqueness for p ≥ 1 [Levin–Lubinsky], the corrected [BCOS]
     Lemmas 3.2 and 3.3(a)), each by a short self-contained argument.
-  authors: ["Claude Code agents (Anthropic, claude-opus-5-5)"]
+  authors: ["Claude Code agents (Anthropic, claude-opus-5-5 and claude-fable-5-2)"]
   responsible_maintainers: [Joaquim Ortega-Cerdà]
   license: Apache-2.0
 
@@ -33,8 +33,8 @@ sources:
     relationship: formalizes
     note: >-
       The tex source of the draft is not in the repository. The formalization notebook
-      blueprint/NOTEBOOK.md records 111 entries (15 errors, 31 gaps, 38 clarifications,
-      17 simplifications, 10 typos) found in the draft during the formalization. Most were
+      blueprint/NOTEBOOK.md records 114 entries (15 errors, 31 gaps, 38 clarifications,
+      20 simplifications, 10 typos) found in the draft during the formalization. Most were
       confirmed by independent review agents; the notebook marks the provenance of each entry,
       including those taken from the module guides only and those reported by implementers and
       not counter-reviewed. The corrected paper fixed/PW_extremals_unifiedv2_fixed.pdf, which
@@ -713,7 +713,7 @@ automation:
         environment linters, module system, axiom audit, dot-notation lint), with warnings
         treated as errors.
       cost:
-        wall_time: about 12 hours (9 December 2026, 19:40 to 10 December 2026, 08:00 CET, including pauses at usage limits)
+        wall_time: about 23 hours (9 December 2026, 19:40 to 10 December 2026, 18:40 CET, including pauses at usage limits)
         spend_usd: subscription-based usage
   spend_usd: subscription-based usage
   notes: >-

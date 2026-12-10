@@ -3302,7 +3302,7 @@ counter-reviewed.
 
 ## Summary table
 
-111 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-012a, NB-014a, NB-016a, NB-019a, NB-046a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a, NB-085a, NB-085b, NB-085c, NB-087a, NB-087b, NB-089a): 15 errors, 31 gaps, 38 clarifications, 17 simplifications, 10 typos.
+114 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-000a, NB-001a, NB-012a, NB-013a, NB-014a, NB-016a, NB-019a, NB-046a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a, NB-085a, NB-085b, NB-085c, NB-087a, NB-087b, NB-089a): 15 errors, 31 gaps, 38 clarifications, 20 simplifications, 10 typos.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
