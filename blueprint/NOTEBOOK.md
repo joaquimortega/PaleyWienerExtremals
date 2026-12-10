@@ -199,6 +199,21 @@ multiplicity). Its docstring now cites [BCOS, Lemma 3.3(a)] (review B, R3).
 **Verified.** New candidate, proposed independently by reviewers A (N4) and B; not
 counter-reviewed. The numbering was checked only in the revised BCOS manuscript of the workspace.
 
+## NB-001a. One elementary first-variation proof of (1.2) for all $p>0$
+
+**Location.** Introduction, after (1.2) `eq:ortho1`, tex 113 (cf. NB-001, NB-013).
+**Kind.** simplification
+**Issue.** (1.2) is cited from [BCOS], whose proof treats $p\le1$ and $p>1$ separately.
+**Correction.** (1.2) follows for every $p>0$ from the real perturbations
+$\varphi(z)(1+\varepsilon z/(z-\tau))$ and dominated convergence with
+$|(|1+\varepsilon r|^p-1)/\varepsilon|\le|1+r|^p+|1-r|^p+|r|$ for $0<|\varepsilon|\le1$: no case split
+beyond this inequality, no complex $\varepsilon$, no reality of $\varphi$; the hypothesis
+$|\varphi|^pr\in L^1$ of the corrected [BCOS, Lemma 3.1] is exactly the third term of the
+dominator. Optional.
+**Lean.** `OrthogonalityInput` is proved as `orthogonalityInput_holds`
+(`PWExtremals/Literature/Orthogonality.lean`), for every $p>0$ and zeros of any multiplicity.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
+
 ## NB-002. Which [BCOS] result gives real zeros and which gives simple zeros
 **Location.** Introduction, tex 113 and 192; §2, before and in the proof of Lemma 2.3, tex 326,
 334 and 336.
@@ -3252,6 +3267,7 @@ counter-reviewed.
 | --- | --- | --- | --- | --- |
 | NB-000 | clarification | front matter, tex 44–51 | pdfauthor lists Bondarenko, whose \author block is commented out | yes (authors' decision) |
 | NB-001 | clarification | §1, (1.2), tex 113 | (1.2) is [BCOS, Lemma 3.3], not Lemma 3.1 | partial: check the published [BCOS] numbering first |
+| NB-001a | simplification | §1, tex 113 | one first-variation proof of (1.2) for all p > 0 | optional |
 | NB-002 | clarification | §1 and §2, tex 113, 192, 326, 334, 336 | [BCOS] citations for real vs simple zeros | partial: check the published [BCOS] numbering first |
 | NB-003 | clarification | Thm 1.3, tex 177; §7.3, tex 1159 | Theorem 1.3: the strip is abs(Re ξ) < 3π | yes |
 | NB-004 | typo | §1, tex 185, 212 | Empty citations | partial: needs the reference from the authors |
