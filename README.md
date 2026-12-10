@@ -201,7 +201,7 @@ checks that the standalone file proves the same statements, that only `propext`,
 `Classical.choice` and `Quot.sound` are used, and that the Lean kernel accepts the proofs.
 **Result (10 December 2026):** all 71 theorems accepted ("Your solution is okay!"), for a
 standalone file of 95,424 lines with SHA-256
-`1a8977b5836b7fe1acd2193fa6bf730d1cd571fda24b064f92a9297d15e0c02a`.
+`9f82d4cc42212834104731b07d9e831de3baaa61a980a88d10a83c423307c98c`.
 
 ## Third-party code
 

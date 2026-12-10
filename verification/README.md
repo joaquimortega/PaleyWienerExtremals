@@ -40,7 +40,7 @@ list, and that the Lean kernel accepts it.
 **Result (10 December 2026).** Comparator accepted all 71 listed theorems: "Lean default kernel
 accepts the solution", "Your solution is okay!". The checked standalone file, with the Tau Ceti
 modules inlined, has 95,424 lines and SHA-256 digest
-`1a8977b5836b7fe1acd2193fa6bf730d1cd571fda24b064f92a9297d15e0c02a`.
+`9f82d4cc42212834104731b07d9e831de3baaa61a980a88d10a83c423307c98c`.
 
 ## Running it
 

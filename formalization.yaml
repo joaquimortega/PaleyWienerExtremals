@@ -798,7 +798,7 @@ review:
     (the 110 project modules and the 211 Tau Ceti modules they import are inlined), restricts
     the axioms to propext, Classical.choice and Quot.sound, and replays the proofs in the
     kernel. Comparator accepted all 71 theorems on 10 December 2026 (standalone file of 95,424
-    lines, SHA-256 1a8977b5836b7fe1acd2193fa6bf730d1cd571fda24b064f92a9297d15e0c02a). The
+    lines, SHA-256 9f82d4cc42212834104731b07d9e831de3baaa61a980a88d10a83c423307c98c). The
     docstrings of two statements flagged their hypothesis lists as possibly incomplete; both
     statements are proved.
 

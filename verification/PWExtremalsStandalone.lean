@@ -89993,7 +89993,7 @@ end
 end Part299
 
 /- PWExtremals.Literature.AreaInequalityAux
-   SHA256 419b74030389fa1f3374fd6a900ba6edc67d38a6d469a67e474c29ef615cd883 -/
+   SHA256 133a8ee54ef9b6eb9f2912bf4679234416405dac891b366ddaf5f7b328ca4a0a -/
 section Part300
 run_cmd Lean.modifyEnv fun env ↦
   Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
@@ -90083,7 +90083,7 @@ theorem setLIntegral_Ioc_circleMap (F : ℂ → ℝ≥0∞) (t : ℝ) :
 
 /-- Integrals against `m` are Mathlib circle averages. -/
 theorem integral_circleMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {f : ℂ → E} (hf : AEStronglyMeasurable f circleMeasure) :
+    {f : ℂ → E} (hf : AEStronglyMeasurable f circleMeasure) :
     ∫ ζ, f ζ ∂circleMeasure = Real.circleAverage f 0 1 := by
   have hc : (ENNReal.ofReal (2 * π))⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 ENNReal.ofReal_ne_top
   rw [circleMeasure] at hf ⊢
@@ -90262,7 +90262,7 @@ theorem lintegral_circleMeasure_enorm_sq {g : ℂ → ℂ} {b : ℕ → ℂ} {R 
     (hGs x hx).norm_le_of_bounded hb.hasSum fun n => hterm n x hx
   have hgG : ∀ᵐ x ∂circleMeasure, g x = G x :=
     ae_circleMeasure_norm_eq_one.mono fun x hx => (hg x (by linarith)).unique (hGs x hx.le)
-  -- `∫ x̄^m G = b m`
+  -- `∫ conj x ^ m * G = b m`
   have h1 : ∀ m, ∫ x, conj x ^ m * G x ∂circleMeasure = b m := by
     intro m
     have hs := hasSum_integral_circleMeasure (F := fun n x => conj x ^ m * (b n * x ^ n))
