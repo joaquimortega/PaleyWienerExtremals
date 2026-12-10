@@ -81,3 +81,14 @@ public import PWExtremals.Proofs.KeyInequalityGeometry
 public import PWExtremals.Proofs.KeyInequality
 public import PWExtremals.Proofs.RegularizedIdentity
 public import PWExtremals.Proofs.Theorem12
+public import PWExtremals.Proofs.ContourKernel
+public import PWExtremals.Proofs.ContourKernelLocal
+public import PWExtremals.Proofs.EndpointIntegrabilityAux
+public import PWExtremals.Proofs.EndpointIntegrability
+public import PWExtremals.Proofs.Formula17
+public import PWExtremals.Proofs.IntegerCaseHerglotzBoundary
+public import PWExtremals.Proofs.IntegerCaseHerglotz
+public import PWExtremals.Proofs.IntegerCaseHerglotzMeasure
+public import PWExtremals.Proofs.IntegerCaseHerglotzPeriodic
+public import PWExtremals.Proofs.PhaseQuadrantAsymptotic
+public import PWExtremals.Proofs.Theorem14

@@ -45,7 +45,14 @@
     "PWExtremals.theorem12_of_literature_only",
     "PWExtremals.regularizedIdentity",
     "PWExtremals.keyInequality",
-    "PWExtremals.correctionInHardy"
+    "PWExtremals.correctionInHardy",
+    "PWExtremals.theorem14_of_literature_only",
+    "PWExtremals.integerCaseHerglotz",
+    "PWExtremals.endpointIntegrability_of_literature",
+    "PWExtremals.positiveIntegral_of_literature",
+    "PWExtremals.absolutelyMonotone_of_literature",
+    "PWExtremals.phaseQuadrantAsymptotic_of_inputs",
+    "PWExtremals.contourKernel_of_inputs"
   ],
   "permitted_axioms": [
     "propext",
