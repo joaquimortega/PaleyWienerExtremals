@@ -55,9 +55,10 @@ The main theorems:
   the inputs of Theorem 1.3: `theorem14_nonInteger_of_literature`, in
   `PWExtremals/Proofs/Theorem14NonInteger.lean`.
 - **Theorem 1.4** is `theorem14_of_literature'`. It assumes the inputs of Theorem 1.3, Stieltjes
-  inversion, and, only when $2/p\in\mathbb N$, the open target `IntegerCaseHerglotzStatement`
-  (NB-088). The second former open target, `EndpointIntegrabilityStatement` (NB-090), is now
-  proved from literature inputs (`endpointIntegrability_of_literature`).
+  inversion, and, only when $2/p\in\mathbb N$, `IntegerCaseHerglotzStatement` (NB-088) and
+  `EndpointIntegrabilityStatement` (NB-090); both are now proved from literature inputs
+  (`integerCaseHerglotz`, `endpointIntegrability_of_literature`), so Theorem 1.4 holds conditional
+  only on literature inputs.
 - **Theorem 1.2** is conditional only on literature inputs: the inputs of Theorem 1.3; Montel,
   Hardy–Poisson, and bounded imaginary part; Hopf–Harnack and the extended minimum principle.
   Its three former open targets are now proved: `RegularizedIdentityStatement` (NB-047) as
@@ -69,9 +70,10 @@ The main theorems:
   the open `ContourKernelStatement` (NB-085). The planned proof of that statement needs the
   open `PhaseQuadrantAsymptoticStatement`.
 
-The open formalization targets are now three: `IntegerCaseHerglotzStatement` (integer case of
-Theorem 1.4), and `ContourKernelStatement` and `PhaseQuadrantAsymptoticStatement` (formula (1.7)).
-`EndpointIntegrabilityStatement` is proved (`endpointIntegrability_of_literature`).
+The open formalization targets are now two, both for formula (1.7): `ContourKernelStatement` and
+`PhaseQuadrantAsymptoticStatement`. `IntegerCaseHerglotzStatement` and
+`EndpointIntegrabilityStatement` are proved (`integerCaseHerglotz`,
+`endpointIntegrability_of_literature`).
 
 **Caveats.**
 - The docstring of `IntegerCaseHerglotzStatement` says that its hypothesis list may be incomplete.
@@ -261,8 +263,8 @@ Whether the circle belongs to the domain of convergence is a separate gap, NB-09
 
 **Lean.** `ZeroExpansion.ZeroExpansionStatement` ($a_j>0$ for $N\ge2$, $a=0$ at $p=2$) is conditional.
 It is concluded by `zeroExpansion` (`PWExtremals/Proofs/ZeroExpansion.lean`) from
-`IntegerCaseHerglotzStatement` (open) and `EndpointIntegrabilityStatement` (now proved,
-`endpointIntegrability_of_literature`), needed only in the integer case. `herglotzCoeff` and `herglotzCoeff_pos` are proved.
+`IntegerCaseHerglotzStatement` and `EndpointIntegrabilityStatement`, needed only in the integer
+case and both now proved (`integerCaseHerglotz`, `endpointIntegrability_of_literature`). `herglotzCoeff` and `herglotzCoeff_pos` are proved.
 
 **Verified.** Lead's observation and staging F10, CONFIRMED by reviewer F ($\mu_2=\mathrm{id}$
 checked, normalization included). The abstract item is not reviewed.
@@ -2919,6 +2921,34 @@ $\mu_p(s_n)=\tau_n$ among the missing hypotheses.
 "needs $\mu_p(-\bar z)=-\overline{\mu_p(z)}$" is too strong. The text is reviewer F's new
 candidate.
 
+## NB-087a. §6.1: limits of $\Upsilon_p$ at the integers
+
+**Location.** §6.1, tex 974–976; used in §9, tex 1324–1329.
+**Kind.** gap
+**Issue.** Continuity of $\mu_p$ at $\pm c$ and at the $N-2$ points $x\in(-c,c)$ with
+$x-c\in\mathbb Z$ needs the limits of $\Upsilon_p$ at the integers; the boundary correspondences
+(NB-064, NB-088) do not give them.
+**Correction.** Add after tex 975: "As $z\to n$ in $\mathbb H$, $\Upsilon_p(z)\to\log\cos(\pi p/2)
+-i(\pi pn+\pi(1-p)/2)$ if $p<1$, and $\operatorname{Re}\Upsilon_p(z)\to-\infty$ if $p\ge1$
+($\operatorname{Im}\Upsilon_p$ is squeezed by its monotonicity on horizontal lines; another cluster
+value of $\operatorname{Re}\Upsilon_p$ would, by the intermediate value theorem on half-discs, give a
+cluster value of $\Upsilon_p$ in $\Sigma_p$)."
+**Lean.** `IntegerCaseHerglotzAux.tendsto_upsilon_corner` ($p<1$),
+`tendsto_re_upsilon_zero_atBot` ($p\ge1$), in `PWExtremals/Proofs/IntegerCaseHerglotz*.lean`.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
+
+## NB-087b. §9: evenness of $\operatorname{Im}\mu_p$
+
+**Location.** §9, tex 1329.
+**Kind.** gap
+**Issue.** "$\operatorname{Im}\mu_p(x)$ is an even function" is asserted without proof.
+**Correction.** Add: "since $\mu_p(-\bar z)=-\overline{\mu_p(z)}$, by (4.2) and
+$\Upsilon_p(-\bar z-(N-1))=\overline{\Upsilon_p(z)}+i\pi$ (which follows from
+$H_p(-\bar z)=-\overline{H_p(z)}$, (8.1) and quasi-periodicity)". NB-087's remark that oddness is not
+needed covers only the normalization.
+**Lean.** `IntegerCaseHerglotzAux.upsilon_neg_conj`, `upsilon_neg_conj_sub`, `Setup.muMap_neg_conj`.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
+
 ## NB-088. §9: identification of the Herglotz measure of $\mu_p$
 **Location.** §9, tex 1323–1329.
 
@@ -2946,16 +2976,22 @@ $\Psi_p$ and $\Upsilon_p$, now proved (NB-064).
 
 **Lean.**
 - `Inputs.StieltjesInversionInput` (literature input, assumed by `theorem14_of_literature'`).
-- `ZeroExpansion.IntegerCaseHerglotzStatement` is an open formalization target; its docstring warns
-  that the hypothesis list may be incomplete.
-- `HerglotzZeroData`.
+- `ZeroExpansion.IntegerCaseHerglotzStatement` is proved, from the literature inputs of §§2–6
+  (bundle `MainAssemblyAux.LiteratureInputs p`), as `integerCaseHerglotz`
+  (`PWExtremals/Proofs/IntegerCaseHerglotz.lean` and `IntegerCaseHerglotzBoundary`, `…Periodic`,
+  `…Measure`). The statement is true; its own hypotheses do not give the §3 boundary values of
+  $\Psi_p$ or $\tau_n-s_n\to0$, hence the inputs. Both `HasBoundaryCorrespondence` hypotheses and
+  `PeriodicBoundaryArcStatement` are unused. The case $N=1$ ($p=2$, $c=0$) is covered.
+- `HerglotzZeroData`; `IntegerCaseHerglotzAux.herglotzZeroData_of_boundaryData`,
+  `Setup.tendsto_psiInv_zero` ($\mu_p(s_n)=\tau_n$ for all $n\ge1$, by a crosscut seeded by
+  $\varrho_p(\tau_n)=n$), `Setup.tendsto_psiInv_origin` ($\mu_1(\frac12)=0$, $\mu_2(0)=0$).
 
 **Verified.** New candidate of reviewer F (also `ZeroExpansion` guide §6, item 8); not
 counter-reviewed. The geometry of $\Upsilon_p(0)$ was checked numerically for $p=2/3$ (review F,
 `hp_local.py`). The apply status changed to "yes" once the boundary correspondence was proved
-(I15, I21). Two parts are still not formalized: the endpoint value $\mu_1(\pm\frac12)=0$ at
-$p=1$, which lies at a point at infinity of $\Delta_1$ and is asserted by reviewer F, and the
-Stieltjes inversion step itself.
+(I15, I21). The Stieltjes step and the endpoint value $\mu_1(\pm\frac12)=0$ (a crosscut at $0$,
+using $W_p(z)-\log z\to0$) are now proved in Lean by the implementer. The argument also covers
+$N=1$, so "$N\ge2$" at tex 1321 may read "$N\ge1$".
 
 ## NB-089. §9: a factor $2$ is missing in the even reduction of the Herglotz formula
 **Location.** §9, second form of the Herglotz representation of $\mu_p$, tex 1327–1328.
@@ -3094,7 +3130,7 @@ counter-reviewed.
 
 ## Summary table
 
-105 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-046a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a, NB-089a): 15 errors, 28 gaps, 38 clarifications, 14 simplifications, 10 typos.
+107 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-046a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a, NB-087a, NB-087b, NB-089a): 15 errors, 30 gaps, 38 clarifications, 14 simplifications, 10 typos.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
@@ -3197,6 +3233,8 @@ counter-reviewed.
 | NB-085 | gap | §8, tex 1311; intro, tex 180–182 | Contour move: bound C abs(z)^(−2/p) e^(−π Im z); bound for K_p | partial: sketch, plausible but not verified |
 | NB-086 | typo | §8, tex 1195, 1304 | Typos in §8 | yes |
 | NB-087 | clarification | §9, tex 1325 | Herglotz normalization: μ_p(z) − z → 0 | yes |
+| NB-087a | gap | §6.1, tex 974–976 (used in §9) | limits of Υ_p at the integers | yes |
+| NB-087b | gap | §9, tex 1329 | evenness of Im μ_p | yes |
 | NB-088 | gap | §9, tex 1323–1329 | Herglotz measure of μ_p: Stieltjes inversion | yes: its prerequisite NB-064 is now proved; the Stieltjes step itself is not formalized |
 | NB-089 | error | §9, tex 1327 | Missing factor 2 in the Herglotz formula | yes |
 | NB-089a | clarification | §9, tex 1323–1328 | the Herglotz density is determined by the zeros | optional |
