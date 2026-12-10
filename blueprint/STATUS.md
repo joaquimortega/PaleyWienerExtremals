@@ -10,29 +10,22 @@ hand.
 
 The four main results are the frozen propositions `Theorem11`–`Theorem14` of
 `PWExtremals/MainTheorems.lean`. Each is proved as a Lean theorem whose hypotheses are literature
-inputs (`...Input`, sources in the table "Literature inputs" below) and, for the integer case of
-Theorem 1.4,
-open formalization targets (`...Statement` that nothing proves yet). All four depend only on the
+inputs (`...Input`, sources in the table "Literature inputs" below) only. All four depend only on the
 axioms `propext`, `Classical.choice` and `Quot.sound` (`#print axioms`).
 
 | Result | Lean theorem | File | Status |
 | --- | --- | --- | --- |
 | Theorem 1.1 (uniqueness) | `theorem11_of_literature` | `Proofs/Theorem11.lean` | conditional only on literature inputs |
 | Theorem 1.3 (analyticity of `φ̂_p`) | `theorem13_of_literature'` | `Proofs/PhaseRealBoundary.lean` | conditional only on literature inputs |
-| Theorem 1.4 (zero expansion) | `theorem14_of_literature'` | `Proofs/PhaseRealBoundary.lean` | literature inputs and the open targets `IntegerCaseHerglotzStatement`, `EndpointIntegrabilityStatement` (needed only when `2/p ∈ ℕ`) |
+| Theorem 1.4 (zero expansion) | `theorem14_of_literature_only` | `Proofs/Theorem14.lean` | conditional only on literature inputs (the integer case via `integerCaseHerglotz` and `endpointIntegrability_of_literature`) |
+| Formula (1.7), `p > 2` | `positiveIntegral_of_literature` | `Proofs/Formula17.lean` | conditional only on literature inputs (with `absolutelyMonotone_of_literature`) |
 | Theorem 1.4, non-integer `2/p` | `theorem14_nonInteger_of_literature` | `Proofs/Theorem14NonInteger.lean` | conditional only on literature inputs |
 | Theorem 1.2 (monotonicity) | `theorem12_of_literature_only` | `Proofs/Theorem12.lean` | conditional only on literature inputs (the three statements of §5.2–5.3 that `theorem12_of_literature'` assumes are proved: `regularizedIdentity`, `correctionInHardy`, `keyInequality`) |
 
-**Caveat.** The docstring of `IntegerCaseHerglotzStatement` says that its hypothesis list may be
-incomplete; if it is false as stated, the integer case of Theorem 1.4 (`theorem14_of_literature'`)
-is vacuous. A paper-level argument (not machine-checked) suggests it is true. The three §5
-statements that Theorem 1.2 used to assume are now proved: `RegularizedIdentityStatement`
-(`regularizedIdentity`), `CorrectionInHardyStatement` (`correctionInHardy`, from literature inputs)
-and `KeyInequalityStatement` (`keyInequality`). `BoundedImaginaryPartInput` is a corollary of
-M. Riesz's theorem that is not stated in this form in the literature (derivation in its docstring).
-Formula (1.7) of
-Theorem 1.3 (`PositiveIntegralStatement`, `Positivity`) is not part of `Theorem13`; it is
-conditional on the open `ContourKernelStatement`.
+**No open formalization target remains.** All `...Statement`s used by the main theorems and by
+formula (1.7) are proved. `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem that is
+not stated in this form in the literature (derivation in its docstring). Literature locators
+marked "to be checked" in the input docstrings have not been confirmed against the sources.
 
 **Hypotheses**, read from the signatures (confirmed with `#check`).
 
@@ -66,7 +59,38 @@ conditional on the open `ContourKernelStatement`.
 - `HerglotzRepresentationInput` (literature input)
 - `SchwarzReflectionInput` (literature input)
 
-*Theorem 1.4*, `theorem14_of_literature'`:
+*Theorem 1.4*, `theorem14_of_literature_only`:
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `ConformalEquivalenceInput` (literature input)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `CartwrightLevinsonInput` (literature input)
+- `ReproducingInput` (literature input)
+- `BernsteinInput` (literature input)
+- `HadamardPartialFractionInput` (literature input)
+- `RiemannMappingInput` (literature input)
+- `UnimodularParsevalInput` (literature input)
+- `AreaInequalityInput` (literature input)
+- `HerglotzRepresentationInput` (literature input)
+- `SchwarzReflectionInput` (literature input)
+- `StieltjesInversionInput` (literature input)
+
+*Formula (1.7)*, `positiveIntegral_of_literature`:
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `CartwrightLevinsonInput` (literature input)
+- `ReproducingInput` (literature input)
+- `BernsteinInput` (literature input)
+- `HadamardPartialFractionInput` (literature input)
+- `RiemannMappingInput` (literature input)
+- `UnimodularParsevalInput` (literature input)
+- `AreaInequalityInput` (literature input)
+- `HerglotzRepresentationInput` (literature input)
+- `SchwarzReflectionInput` (literature input)
+
+*Theorem 1.4, reduction*, `theorem14_of_literature'`:
 - `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
 - `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
 - `ConformalEquivalenceInput` (literature input)
@@ -170,7 +194,7 @@ beyond `propext`, `Classical.choice` and `Quot.sound` is used).
   Mathlib), never assumed globally: theorems that need it take it as an explicit hypothesis.
   Locators marked "to be checked" or "unverified" have not been confirmed against the book.
 
-Totals: 159 statements: 151 proved, 2 conditional, 3 open, 3 predicates; 22 literature inputs; 262 theorems in the statement files and 1176 in 48 proof files.
+Totals: 159 statements: 156 proved, 0 conditional, 0 open, 3 predicates; 22 literature inputs; 262 theorems in the statement files and 1314 in 59 proof files.
 
 ## Notes on the open statements and the statement hypotheses
 
@@ -208,9 +232,6 @@ No theorem concludes these statements. *Diff.* is the estimate of the module gui
 
 | Statement | Module | Paper | Diff. | Note |
 | --- | --- | --- | --- | --- |
-| `ContourKernelStatement` | `Positivity` | §8, §4.4 | L | **gap in §8**: not proved correctly in the source; plan in the guide §4.4, which needs `PhaseQuadrantAsymptoticStatement` (also a gap) |
-| `IntegerCaseHerglotzStatement` | `ZeroExpansion` | Theorem 1.4, Lemma 6.5 | XL | derived statement, not a literature input: the integer case of Theorem 1.4 is conditional on it. Hypothesis list still open: `μ_p(s_n) = τ_n` for every `n ≥ 1` and `μ_p(z) - z → 0` are not listed (review F, RC4) |
-| `PhaseQuadrantAsymptoticStatement` | `PhaseMap` | §8, §6, Lemma 6.3, Lemma 6.4 | L | **gap of the source** (used in §8, stated nowhere in §6): (6.5)–(6.6) on `{Re z ≥ 0, \|z\| > a_p}`, Cauchy integral of the real-analytic, exponentially decaying `ω` (review E, RC8) |
 
 ## Conditional statements
 
@@ -218,35 +239,33 @@ Concluded by theorems that depend, recursively, on open statements.
 
 | Statement | Module | Theorem (file) | Open statements reached |
 | --- | --- | --- | --- |
-| `ContourIdentityStatement` | `Positivity` | `contourIdentity` (`Proofs/Positivity.lean`) | `ContourKernelStatement` |
-| `PositiveIntegralStatement` | `Positivity` | `positiveIntegral` (`Proofs/Positivity.lean`) | `ContourKernelStatement` |
 
 ## Literature inputs
 
 | Input | Module | Source | Hypothesis of the main theorems |
 | --- | --- | --- | --- |
-| `AreaInequalityInput` | `BoundarySurjectivity` | Duren, *Univalent functions*, Ch. 2; Pommerenke, *Univalent functions*, §1.3 (sections to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `BernsteinInput` | `TailEstimate` | Bernstein inequality: Levin, *Lectures on entire functions*, Lecture 28; Boas, *Entire functions*, Thm. 11.1.2 (locator unverified) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
+| `AreaInequalityInput` | `BoundarySurjectivity` | Duren, *Univalent functions*, Ch. 2; Pommerenke, *Univalent functions*, §1.3 (sections to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
+| `BernsteinInput` | `TailEstimate` | Bernstein inequality: Levin, *Lectures on entire functions*, Lecture 28; Boas, *Entire functions*, Thm. 11.1.2 (locator unverified) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 | `BoundedImaginaryPartInput` | `Monotonicity` | corollary of M. Riesz / Zygmund, Garnett, *Bounded Analytic Functions*, Ch. III (not in this form in the literature; derivation in the docstring) | `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `CartwrightLevinsonInput` | `SimpleZeros` | Cartwright–Levinson: Levin, *Lectures on entire functions*, AMS 1996, Lecture 17 (the paper's [Levin, p. 129]) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `ConformalEquivalenceInput` | `Uniqueness` | Ahlfors, *Complex Analysis*, Ch. 4, §3 (Schwarz lemma) and Ch. 6; Rudin, *Real and Complex Analysis*, Thm. 12.6 (automorphisms of the disc), transported by a Cayley map | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
+| `CartwrightLevinsonInput` | `SimpleZeros` | Cartwright–Levinson: Levin, *Lectures on entire functions*, AMS 1996, Lecture 17 (the paper's [Levin, p. 129]) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
+| `ConformalEquivalenceInput` | `Uniqueness` | Ahlfors, *Complex Analysis*, Ch. 4, §3 (Schwarz lemma) and Ch. 6; Rudin, *Real and Complex Analysis*, Thm. 12.6 (automorphisms of the disc), transported by a Cayley map | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only` |
 | `ExtendedMinimumPrincipleInput` | `Monotonicity` | Ransford, *Potential Theory in the Complex Plane*, Thm 3.6.9 (theorem number to be checked) | `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `ExtremalExistenceInput` | `Uniqueness` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)]; [BCOS, §2] (locator to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
+| `ExtremalExistenceInput` | `Uniqueness` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)]; [BCOS, §2] (locator to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only` |
 | `HadamardEvenInput` | `Uniqueness` | Levin, *Lectures on entire functions*, Lecture 4; Boas, *Entire functions*, Thm. 2.10.1 | none |
-| `HadamardPartialFractionInput` | `DifferentialEquation` | Hadamard factorization: [Levin, Ch. I, §10] or Boas, *Entire functions*, Ch. 2 (references to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
+| `HadamardPartialFractionInput` | `DifferentialEquation` | Hadamard factorization: [Levin, Ch. I, §10] or Boas, *Entire functions*, Ch. 2 (references to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 | `HardyPoissonInput` | `Monotonicity` | Garnett, *Bounded Analytic Functions*, Ch. II (chapter-level reference) | `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `HerglotzRepresentationInput` | `Inputs` | Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, AMS 2014, §3.4, Thm. 3.20 | `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
+| `HerglotzRepresentationInput` | `Inputs` | Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, AMS 2014, §3.4, Thm. 3.20 | `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 | `HopfLemmaInput` | `Monotonicity` | lower Harnack inequality: Ransford, *Potential Theory in the Complex Plane*, §1.3 (reference to be checked); Hopf lemma: Gilbarg–Trudinger, Lemma 3.4 | `theorem12_of_literature'`, `theorem12_of_literature_only` |
 | `MontelInput` | `MassDerivative` | Montel: Conway, *Functions of One Complex Variable I*, 2nd ed., Thm VII.2.9; Rudin, *Real and Complex Analysis*, 3rd ed., Thm 14.6 (reference to be checked) | `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `MultiplicityBoundInput` | `SimpleZeros` | [BCOS, Lemma 3.2] (corrected; proof via [BCOS, Lemma 3.1]) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `OrthogonalityInput` | `CauchyTransform` | [BCOS, Lemma 3.3(a)], from the first-variation lemma [BCOS, Lemma 3.1] (the paper cites "[BCOS, Lemma 3.1]"); orthogonality relation (1.2) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
+| `MultiplicityBoundInput` | `SimpleZeros` | [BCOS, Lemma 3.2] (corrected; proof via [BCOS, Lemma 3.1]) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
+| `OrthogonalityInput` | `CauchyTransform` | [BCOS, Lemma 3.3(a)], from the first-variation lemma [BCOS, Lemma 3.1] (the paper cites "[BCOS, Lemma 3.1]"); orthogonality relation (1.2) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 | `PlancherelPolyaInput` | `LocalMaximal` | Plancherel–Pólya, Comment. Math. Helv. 10 (1937) 110–163; Levin, *Lectures on entire functions*, Lecture 20 (locator unverified) | none |
-| `ReproducingInput` | `LocalMaximal` | reproducing formula `f = η ∗ f` of Paley–Wiener theory (Paley–Wiener–Schwartz theorem), tex line 297 | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `RiemannMappingInput` | `BoundarySurjectivity` | Ahlfors, *Complex Analysis*, Ch. 6, Thm. 1 | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `SchwarzReflectionInput` | `Inputs` | Ahlfors, *Complex Analysis*, §4.6.5 | `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `StieltjesInversionInput` | `Inputs` | Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, §3.4 (theorem number to be checked) | `theorem14_of_literature'` |
-| `UnimodularParsevalInput` | `BoundarySurjectivity` | Garnett, *Bounded analytic functions*, Ch. II; Duren, *Theory of H^p spaces*, §1.1 and §2.4 (sections to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `UniquenessOneLeInput` | `Uniqueness` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)] (strict convexity for `p > 1`; locator to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only` |
+| `ReproducingInput` | `LocalMaximal` | reproducing formula `f = η ∗ f` of Paley–Wiener theory (Paley–Wiener–Schwartz theorem), tex line 297 | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
+| `RiemannMappingInput` | `BoundarySurjectivity` | Ahlfors, *Complex Analysis*, Ch. 6, Thm. 1 | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
+| `SchwarzReflectionInput` | `Inputs` | Ahlfors, *Complex Analysis*, §4.6.5 | `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
+| `StieltjesInversionInput` | `Inputs` | Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, §3.4 (theorem number to be checked) | `theorem14_of_literature'`, `theorem14_of_literature_only` |
+| `UnimodularParsevalInput` | `BoundarySurjectivity` | Garnett, *Bounded analytic functions*, Ch. II; Duren, *Theory of H^p spaces*, §1.1 and §2.4 (sections to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
+| `UniquenessOneLeInput` | `Uniqueness` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)] (strict convexity for `p > 1`; locator to be checked) | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 
 ## Summary by module
 
@@ -272,11 +291,11 @@ Concluded by theorems that depend, recursively, on open statements.
 | [Uniqueness](#uniqueness-group-c) | C | 5 | 5 | 0 | 0 | 0 | 4 | `Proofs/Theorem11.lean`, `Proofs/Uniqueness.lean` |
 | [PeriodicMap](#periodicmap-group-d) | D | 22 | 22 | 0 | 0 | 0 | 0 | `Proofs/PeriodicBoundary.lean`, `Proofs/PeriodicMap.lean` |
 | [CorrectionLimit](#correctionlimit-group-d) | D | 4 | 4 | 0 | 0 | 0 | 0 | `Proofs/CorrectionLimit.lean` |
-| [PhaseMap](#phasemap-group-d) | D | 18 | 17 | 0 | 1 | 0 | 0 | `Proofs/MainAssembly.lean`, `Proofs/PhaseMap.lean`, `Proofs/PhaseQuadrant.lean`, `Proofs/PhaseRealBoundary.lean`, `Proofs/PhaseSplitting.lean` |
+| [PhaseMap](#phasemap-group-d) | D | 18 | 18 | 0 | 0 | 0 | 0 | `Proofs/MainAssembly.lean`, `Proofs/PhaseMap.lean`, `Proofs/PhaseQuadrant.lean`, `Proofs/PhaseQuadrantAsymptotic.lean`, `Proofs/PhaseRealBoundary.lean`, `Proofs/PhaseSplitting.lean` |
 | [Amplitudes](#amplitudes-group-e) | E | 6 | 6 | 0 | 0 | 0 | 0 | `Proofs/Amplitudes.lean`, `Proofs/AmplitudesConvolution.lean`, `Proofs/AmplitudesIdentity.lean`, `Proofs/AmplitudesLaplace.lean`, `Proofs/AmplitudesRegular.lean`, `Proofs/MainAssembly.lean` |
 | [FourierContinuation](#fouriercontinuation-group-e) | E | 5 | 5 | 0 | 0 | 0 | 0 | `Proofs/FourierContinuation.lean`, `Proofs/FourierContinuationContour.lean`, `Proofs/FourierReflection.lean`, `Proofs/MainAssembly.lean` |
-| [Positivity](#positivity-group-e) | E | 5 | 2 | 2 | 1 | 0 | 0 | `Proofs/Positivity.lean` |
-| [ZeroExpansion](#zeroexpansion-group-f) | F | 8 | 7 | 0 | 1 | 0 | 0 | `Proofs/MainAssembly.lean`, `Proofs/Theorem14NonInteger.lean`, `Proofs/ZeroExpansion.lean` |
+| [Positivity](#positivity-group-e) | E | 5 | 5 | 0 | 0 | 0 | 0 | `Proofs/ContourKernel.lean`, `Proofs/Formula17.lean`, `Proofs/Positivity.lean` |
+| [ZeroExpansion](#zeroexpansion-group-f) | F | 8 | 8 | 0 | 0 | 0 | 0 | `Proofs/EndpointIntegrability.lean`, `Proofs/IntegerCaseHerglotz.lean`, `Proofs/MainAssembly.lean`, `Proofs/Theorem14NonInteger.lean`, `Proofs/ZeroExpansion.lean` |
 | [MassDerivative](#massderivative-group-f) | F | 6 | 4 | 0 | 0 | 2 | 1 | `Proofs/MassDerivative.lean` |
 | [Monotonicity](#monotonicity-group-f) | F | 8 | 8 | 0 | 0 | 0 | 4 | `Proofs/CorrectionInHardy.lean`, `Proofs/KeyInequality.lean`, `Proofs/Monotonicity.lean`, `Proofs/RegularizedIdentity.lean` |
 | [MainTheorems](#maintheorems-assembly) | assembly | 0 | 0 | 0 | 0 | 0 | 0 | — |
@@ -294,15 +313,24 @@ Concluded by theorems that depend, recursively, on open statements.
 | `Proofs/BoundarySurjectivity.lean` | 15 | `BoundarySurjectivityStatement` | `BoundarySurjectivity` |
 | `Proofs/CauchyTransform.lean` | 19 | `CauchyContinuationStatement`, `CauchyDerivStatement`, `CauchyGrowthExplicitStatement`, `CauchyGrowthStatement`, `CauchyNearZeroStatement`, `OrthogonalityIntegrableStatement`, `SegmentContinuationStatement` | `CauchyTransform` |
 | `Proofs/ConformalImage.lean` | 10 | `BoundaryArcStatement`, `BoundaryLimitStatement`, `FrontierClusterStatement` | `ConformalImage`, `Proofs.ImageDomain` |
+| `Proofs/ContourKernel.lean` | 13 | `ContourKernelStatement` | `Proofs.PhaseQuadrantAsymptotic`, `Proofs.ContourKernelLocal`, `Proofs.Positivity` |
+| `Proofs/ContourKernelLocal.lean` | 13 | — | `Proofs.PeriodicMap` |
 | `Proofs/CorrectionInHardy.lean` | 14 | `CorrectionInHardyStatement` | `Proofs.PhaseRealBoundary`, `Proofs.CorrectionInHardyStrip` |
 | `Proofs/CorrectionInHardyLogSin.lean` | 14 | — | `Proofs.PeriodicBoundary` |
 | `Proofs/CorrectionInHardyStrip.lean` | 22 | — | `Monotonicity`, `Proofs.Theorem11`, `Proofs.CorrectionLimit`, `Proofs.CorrectionInHardyLogSin` |
 | `Proofs/CorrectionLimit.lean` | 21 | `CorrectionLimitComplexStatement`, `CorrectionLimitStatement`, `ImaginaryAxisLogStatement`, `UpperGrowthStatement` | `CorrectionLimit`, `Proofs.CauchyTransform` |
 | `Proofs/DifferentialEquation.lean` | 24 | `DifferentialEquationStatement`, `IntegrationByPartsStatement`, `LinearZeroCountOfDensityStatement`, `PartialFractionSummabilityStatement`, `ZeroTermIdentityStatement` | `DifferentialEquation`, `Proofs.CauchyTransform`, `Proofs.LocalMaximal` |
+| `Proofs/EndpointIntegrability.lean` | 5 | `EndpointIntegrabilityStatement` | `Proofs.PhaseRealBoundary`, `Proofs.EndpointIntegrabilityAux` |
+| `Proofs/EndpointIntegrabilityAux.lean` | 20 | — | `ZeroExpansion`, `Proofs.CauchyTransform` |
+| `Proofs/Formula17.lean` | 3 | `PositiveIntegralStatement` | `Proofs.ContourKernel` |
 | `Proofs/FourierContinuation.lean` | 6 | `AnalyticityStatement`, `ExactCosineStatement`, `ReflectionStatement`, `RemainderVanishesStatement` | `Proofs.Amplitudes`, `Proofs.FourierReflection`, `Proofs.FourierContinuationContour` |
 | `Proofs/FourierContinuationContour.lean` | 34 | `ExactCosineStatement`, `RemainderVanishesStatement` | `FourierContinuation` |
 | `Proofs/FourierReflection.lean` | 34 | `AnalyticityStatement`, `ReflectionStatement` | `FourierContinuation` |
 | `Proofs/ImageDomain.lean` | 7 | `FrontierImageDomainStatement` | `ImageDomain` |
+| `Proofs/IntegerCaseHerglotz.lean` | 4 | `IntegerCaseHerglotzStatement` | `Proofs.IntegerCaseHerglotzBoundary` |
+| `Proofs/IntegerCaseHerglotzBoundary.lean` | 25 | — | `Proofs.PhaseRealBoundary`, `Proofs.IntegerCaseHerglotzPeriodic`, `Proofs.IntegerCaseHerglotzMeasure` |
+| `Proofs/IntegerCaseHerglotzMeasure.lean` | 15 | — | `Proofs.MainAssembly` |
+| `Proofs/IntegerCaseHerglotzPeriodic.lean` | 18 | — | `Proofs.PeriodicBoundary`, `Proofs.PhaseMap` |
 | `Proofs/KeyInequality.lean` | 7 | `KeyInequalityStatement` | `Proofs.KeyInequalityAux` |
 | `Proofs/KeyInequalityAux.lean` | 25 | — | `Monotonicity`, `Proofs.KeyInequalityGeometry`, `Proofs.PhaseQuadrant`, `Proofs.ConformalImage` |
 | `Proofs/KeyInequalityGeometry.lean` | 26 | — | `Proofs.ImageDomain` |
@@ -316,6 +344,7 @@ Concluded by theorems that depend, recursively, on open statements.
 | `Proofs/PeriodicMapAux.lean` | 54 | — | `PeriodicMap`, `CauchyTransform` |
 | `Proofs/PhaseMap.lean` | 51 | `BorelLaplaceStatement`, `CosineTransformStatement`, `LaplaceFromSplittingStatement`, `LaplaceRepresentationResonantStatement`, `LaplaceRepresentationStatement`, `OddBorelStatement`, `OddLaurentStatement`, `PhaseAxisResonantStatement`, `PhaseContinuationStatement`, `PhaseDistortionStatement`, `PhaseDomainThreeHalvesStatement`, `PhaseMapHolomorphicStatement`, `TipPreimageStatement` | `PhaseMap`, `CauchyTransform`, `Univalence`, `ConformalImage`, `Proofs.PeriodicMap` |
 | `Proofs/PhaseQuadrant.lean` | 12 | `PhaseDomainQuadrantStatement` | `Proofs.PhaseMap`, `Proofs.ShiftedBoundary`, `Proofs.ImageDomain` |
+| `Proofs/PhaseQuadrantAsymptotic.lean` | 21 | `PhaseQuadrantAsymptoticStatement` | `Proofs.PhaseRealBoundary` |
 | `Proofs/PhaseRealBoundary.lean` | 19 | `PhaseRealBoundaryStatement` | `Proofs.MainAssembly` |
 | `Proofs/PhaseSplitting.lean` | 19 | `LaplaceRepresentationResonantStatement`, `LaplaceRepresentationStatement`, `PhaseContinuationStatement`, `PhaseSplittingStatement` | `Proofs.PhaseMap`, `Proofs.PhaseSplittingKernel`, `Proofs.PhaseSplittingFourier`, `Proofs.PhaseSplittingLaurent` |
 | `Proofs/PhaseSplittingFourier.lean` | 21 | — | `Basic` |
@@ -328,6 +357,7 @@ Concluded by theorems that depend, recursively, on open statements.
 | `Proofs/SimpleZeros.lean` | 25 | `RealZerosStatement`, `SimpleZerosStatement`, `ZeroDensityStatement`, `ZeroEnumerationExistsStatement`, `ZeroSplitDecreaseStatement`, `ZeroSplitMemStatement` | `SimpleZeros`, `Proofs.BetaIntegral` |
 | `Proofs/Theorem11.lean` | 4 | `ConformalDataStatement` | `MainTheorems`, `Proofs.Uniqueness`, `Proofs.PowerIdentity`, `Proofs.SimpleZeros`, `Proofs.BoundarySurjectivity`, `Proofs.DifferentialEquation`, `Proofs.LocalCauchy`, `Proofs.LocalMaximal`, `Proofs.CauchyTransform` |
 | `Proofs/Theorem12.lean` | 1 | — | `Proofs.PhaseRealBoundary`, `Proofs.RegularizedIdentity`, `Proofs.CorrectionInHardy`, `Proofs.KeyInequality` |
+| `Proofs/Theorem14.lean` | 1 | — | `Proofs.IntegerCaseHerglotz`, `Proofs.EndpointIntegrability` |
 | `Proofs/Theorem14NonInteger.lean` | 3 | `EndpointIntegrabilityStatement`, `ZeroExpansionStatement` | `Proofs.PhaseRealBoundary` |
 | `Proofs/Uniqueness.lean` | 4 | `CauchyGExpansionStatement`, `ConformalDataStatement` | `Uniqueness`, `Proofs.ConformalImage` |
 | `Proofs/ZeroExpansion.lean` | 18 | `HerglotzExpansionStatement`, `HerglotzRadiusStatement`, `LaplaceExpansionStatement`, `LaplaceRadiusStatement`, `PhaseNotAnalyticStatement`, `ZeroExpansionStatement` | `ZeroExpansion`, `SimpleZeros`, `Proofs.ZeroExpansionAux`, `Proofs.ZeroExpansionPhase`, `Proofs.AmplitudesLaplace` |
@@ -693,7 +723,7 @@ Imports: `PeriodicMap`, `ImageDomain`. 5 theorems in the statement file, 18 stat
 | `PhaseDistortionStatement` | Lemma 6.4, Lemma 5.2, (4.4) | proved | `phaseDistortion` (`Proofs/PhaseMap.lean`) (also `phaseDistortion_of`) | — |
 | `PhaseRealBoundaryStatement` | tex line 993 | proved | `phaseRealBoundary_of_inputs` (`Proofs/PhaseRealBoundary.lean`) (also `phaseRealBoundary_of_sectionThree`) | `AreaInequalityInput`, `BernsteinInput`, `CartwrightLevinsonInput`, `HadamardPartialFractionInput`, `HerglotzRepresentationInput`, `MultiplicityBoundInput`, `OrthogonalityInput`, `ReproducingInput`, `RiemannMappingInput`, `UnimodularParsevalInput` |
 | `PhaseSplittingStatement` | (6.5)–(6.6), Lemma 6.3 | proved | `phaseSplitting_of_zeroEnumeration` (`Proofs/PhaseSplitting.lean`) (also `MainAssemblyAux.phaseSplitting_of_inputs`) | `PhaseDomainQuadrantStatement`, `PhaseRealBoundaryStatement`, `SchwarzReflectionInput`, `ZeroEnumerationExistsStatement` |
-| `PhaseQuadrantAsymptoticStatement` | §8, §6, Lemma 6.3, Lemma 6.4 | **open** | — | Diff. L; **gap of the source** (used in §8, stated nowhere in §6): (6.5)–(6.6) on `{Re z ≥ 0, \|z\| > a_p}`, Cauchy integral of the real-analytic, exponentially decaying `ω` (review E, RC8) |
+| `PhaseQuadrantAsymptoticStatement` | §8, §6, Lemma 6.3, Lemma 6.4 | proved | `phaseQuadrantAsymptotic_of` (`Proofs/PhaseQuadrantAsymptotic.lean`) (also `phaseQuadrantAsymptotic_of_inputs`) | `PhaseRealBoundaryStatement`, `SchwarzReflectionInput`, `TipPreimageStatement`, `ZeroEnumerationExistsStatement` |
 | `LaplaceCosineStatement` | — | proved | `laplaceCosineStatement` (`PhaseMap.lean`) | — |
 | `BorelLaplaceStatement` | — | proved | `borelLaplace` (`Proofs/PhaseMap.lean`) | — |
 | `OddLaurentStatement` | (6.6) | proved | `oddLaurent` (`Proofs/PhaseMap.lean`) | — |
@@ -760,10 +790,10 @@ Imports: `Amplitudes`, `FourierContinuation`, `PeriodicMap`, `PhaseMap`. 6 theor
 
 | Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
-| `ContourKernelStatement` | §8, §4.4 | **open** | — | Diff. L; **gap in §8**: not proved correctly in the source; plan in the guide §4.4, which needs `PhaseQuadrantAsymptoticStatement` (also a gap) |
+| `ContourKernelStatement` | §8, §4.4 | proved | `contourKernel_of_inputs` (`Proofs/ContourKernel.lean`) (also `contourKernel`) | `AreaInequalityInput`, `BernsteinInput`, `CartwrightLevinsonInput`, `HadamardPartialFractionInput`, `HerglotzRepresentationInput`, `MultiplicityBoundInput`, `OrthogonalityInput`, `ReproducingInput`, `RiemannMappingInput`, `SchwarzReflectionInput`, `UnimodularParsevalInput` |
 | `PhaseStripStatement` | (8.2) | proved | `phaseStrip` (`Positivity.lean`) | `ImagAxisPhaseStatement`, `IsPhaseMap`, `UpsilonImAxisStatement`, `UpsilonImHalfLineStatement` |
-| `ContourIdentityStatement` | §8 | conditional | `contourIdentity` (`Proofs/Positivity.lean`) | open: `ContourKernelStatement` |
-| `PositiveIntegralStatement` | (1.7) | conditional | `positiveIntegral` (`Proofs/Positivity.lean`) | open: `ContourKernelStatement` |
+| `ContourIdentityStatement` | §8 | proved | `contourIdentity` (`Proofs/Positivity.lean`) | `IsContourKernel` |
+| `PositiveIntegralStatement` | (1.7) | proved | `positiveIntegral` (`Proofs/Positivity.lean`) (also `positiveIntegral_of_inputs`) | `AmplitudeIdentityStatement`, `AnalyticityStatement`, `ImagAxisPhaseStatement`, `IsContourKernel`, `IsPhaseMap`, `RealSimpleZeros`, `UpsilonImAxisStatement`, `UpsilonImHalfLineStatement` |
 | `AbsolutelyMonotoneStatement` | (1.7) | proved | `absolutelyMonotone` (`Proofs/Positivity.lean`) | — |
 
 **Theorems in the statement file**: `re_exp_mul_I_div_sin`, `re_exp_mul_I_div_sin_pos`, `re_mem_Ioo_of_im_strictAnti`, `phaseStrip`, `imaginaryAxis_real_pos`, `re_jFun_pos`.
@@ -781,8 +811,8 @@ Imports: `Interfaces`, `PhaseMap`. 6 theorems in the statement file, 8 statement
 | Statement | Paper | Status | Theorem (file) | Hypotheses of that theorem / open statements reached / plan |
 | --- | --- | --- | --- | --- |
 | `ZeroExpansionStatement` | Theorem 1.4, (1.8) | proved | `Theorem14NonIntegerAux.zeroExpansion_of_inputs_nonInteger` (`Proofs/Theorem14NonInteger.lean`) (also `MainAssemblyAux.zeroExpansion_of_inputs`, `zeroExpansion_of_data`, `zeroExpansion`) | `AreaInequalityInput`, `BernsteinInput`, `CartwrightLevinsonInput`, `HadamardPartialFractionInput`, `HerglotzRepresentationInput`, `MultiplicityBoundInput`, `OrthogonalityInput`, `ReproducingInput`, `RiemannMappingInput`, `SchwarzReflectionInput`, `UnimodularParsevalInput`, `UniqueExtremal` |
-| `IntegerCaseHerglotzStatement` | Theorem 1.4, Lemma 6.5 | **open** | — | Diff. XL; derived statement, not a literature input: the integer case of Theorem 1.4 is conditional on it. Hypothesis list still open: `μ_p(s_n) = τ_n` for every `n ≥ 1` and `μ_p(z) - z → 0` are not listed (review F, RC4) |
-| `EndpointIntegrabilityStatement` | — | proved | `Theorem14NonIntegerAux.endpointIntegrability_of_nonInteger` (`Proofs/Theorem14NonInteger.lean`) | — |
+| `IntegerCaseHerglotzStatement` | Theorem 1.4, Lemma 6.5 | proved | `integerCaseHerglotz` (`Proofs/IntegerCaseHerglotz.lean`) | `AreaInequalityInput`, `BernsteinInput`, `CartwrightLevinsonInput`, `HadamardPartialFractionInput`, `HerglotzRepresentationInput`, `MultiplicityBoundInput`, `OrthogonalityInput`, `ReproducingInput`, `RiemannMappingInput`, `UnimodularParsevalInput` |
+| `EndpointIntegrabilityStatement` | — | proved | `Theorem14NonIntegerAux.endpointIntegrability_of_nonInteger` (`Proofs/Theorem14NonInteger.lean`) (also `endpointIntegrability`) | — |
 | `HerglotzExpansionStatement` | (1.8) | proved | `herglotzExpansion` (`Proofs/ZeroExpansion.lean`) | — |
 | `HerglotzRadiusStatement` | — | proved | `herglotzRadius` (`Proofs/ZeroExpansion.lean`) | — |
 | `LaplaceExpansionStatement` | (1.8) | proved | `laplaceExpansion` (`Proofs/ZeroExpansion.lean`) | — |

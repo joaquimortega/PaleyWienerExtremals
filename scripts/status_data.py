@@ -43,29 +43,22 @@ MAIN = """## Main theorems
 
 The four main results are the frozen propositions `Theorem11`–`Theorem14` of
 `PWExtremals/MainTheorems.lean`. Each is proved as a Lean theorem whose hypotheses are literature
-inputs (`...Input`, sources in the table "Literature inputs" below) and, for the integer case of
-Theorem 1.4,
-open formalization targets (`...Statement` that nothing proves yet). All four depend only on the
+inputs (`...Input`, sources in the table "Literature inputs" below) only. All four depend only on the
 axioms `propext`, `Classical.choice` and `Quot.sound` (`#print axioms`).
 
 | Result | Lean theorem | File | Status |
 | --- | --- | --- | --- |
 | Theorem 1.1 (uniqueness) | `theorem11_of_literature` | `Proofs/Theorem11.lean` | conditional only on literature inputs |
 | Theorem 1.3 (analyticity of `φ̂_p`) | `theorem13_of_literature'` | `Proofs/PhaseRealBoundary.lean` | conditional only on literature inputs |
-| Theorem 1.4 (zero expansion) | `theorem14_of_literature'` | `Proofs/PhaseRealBoundary.lean` | literature inputs and the open targets `IntegerCaseHerglotzStatement`, `EndpointIntegrabilityStatement` (needed only when `2/p ∈ ℕ`) |
+| Theorem 1.4 (zero expansion) | `theorem14_of_literature_only` | `Proofs/Theorem14.lean` | conditional only on literature inputs (the integer case via `integerCaseHerglotz` and `endpointIntegrability_of_literature`) |
+| Formula (1.7), `p > 2` | `positiveIntegral_of_literature` | `Proofs/Formula17.lean` | conditional only on literature inputs (with `absolutelyMonotone_of_literature`) |
 | Theorem 1.4, non-integer `2/p` | `theorem14_nonInteger_of_literature` | `Proofs/Theorem14NonInteger.lean` | conditional only on literature inputs |
 | Theorem 1.2 (monotonicity) | `theorem12_of_literature_only` | `Proofs/Theorem12.lean` | conditional only on literature inputs (the three statements of §5.2–5.3 that `theorem12_of_literature'` assumes are proved: `regularizedIdentity`, `correctionInHardy`, `keyInequality`) |
 
-**Caveat.** The docstring of `IntegerCaseHerglotzStatement` says that its hypothesis list may be
-incomplete; if it is false as stated, the integer case of Theorem 1.4 (`theorem14_of_literature'`)
-is vacuous. A paper-level argument (not machine-checked) suggests it is true. The three §5
-statements that Theorem 1.2 used to assume are now proved: `RegularizedIdentityStatement`
-(`regularizedIdentity`), `CorrectionInHardyStatement` (`correctionInHardy`, from literature inputs)
-and `KeyInequalityStatement` (`keyInequality`). `BoundedImaginaryPartInput` is a corollary of
-M. Riesz's theorem that is not stated in this form in the literature (derivation in its docstring).
-Formula (1.7) of
-Theorem 1.3 (`PositiveIntegralStatement`, `Positivity`) is not part of `Theorem13`; it is
-conditional on the open `ContourKernelStatement`.
+**No open formalization target remains.** All `...Statement`s used by the main theorems and by
+formula (1.7) are proved. `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem that is
+not stated in this form in the literature (derivation in its docstring). Literature locators
+marked "to be checked" in the input docstrings have not been confirmed against the sources.
 
 **Hypotheses**, read from the signatures (confirmed with `#check`).
 
@@ -75,7 +68,13 @@ conditional on the open `ContourKernelStatement`.
 *Theorem 1.3*, `theorem13_of_literature'`:
 <<hyps:theorem13_of_literature'>>
 
-*Theorem 1.4*, `theorem14_of_literature'`:
+*Theorem 1.4*, `theorem14_of_literature_only`:
+<<hyps:theorem14_of_literature_only>>
+
+*Formula (1.7)*, `positiveIntegral_of_literature`:
+<<hyps:positiveIntegral_of_literature>>
+
+*Theorem 1.4, reduction*, `theorem14_of_literature'`:
 <<hyps:theorem14_of_literature'>>
 
 *Theorem 1.4, non-integer case*, `theorem14_nonInteger_of_literature`:

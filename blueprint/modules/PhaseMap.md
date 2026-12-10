@@ -18,20 +18,21 @@ asymptotics of `ϱ_p` up to the imaginary axis that §8 needs
 Proof files: [`PWExtremals/Proofs/MainAssembly.lean`](../../PWExtremals/Proofs/MainAssembly.lean),
 [`PWExtremals/Proofs/PhaseMap.lean`](../../PWExtremals/Proofs/PhaseMap.lean),
 [`PWExtremals/Proofs/PhaseQuadrant.lean`](../../PWExtremals/Proofs/PhaseQuadrant.lean),
+[`PWExtremals/Proofs/PhaseQuadrantAsymptotic.lean`](../../PWExtremals/Proofs/PhaseQuadrantAsymptotic.lean),
 [`PWExtremals/Proofs/PhaseRealBoundary.lean`](../../PWExtremals/Proofs/PhaseRealBoundary.lean),
 [`PWExtremals/Proofs/PhaseSplitting.lean`](../../PWExtremals/Proofs/PhaseSplitting.lean). Proved
-(17): `PhaseMapHolomorphicStatement` (`phaseMapHolomorphic`), `PhaseDomainThreeHalvesStatement`
+(18): `PhaseMapHolomorphicStatement` (`phaseMapHolomorphic`), `PhaseDomainThreeHalvesStatement`
 (`phaseDomainThreeHalves`), `TipPreimageStatement` (`tipPreimage_of_boundaryArc`),
 `PhaseDomainQuadrantStatement` (`phaseDomainQuadrant`), `PhaseDistortionStatement`
 (`phaseDistortion`), `PhaseRealBoundaryStatement` (`phaseRealBoundary_of_inputs`),
-`PhaseSplittingStatement` (`phaseSplitting_of_zeroEnumeration`), `LaplaceCosineStatement`
-(`laplaceCosineStatement`), `BorelLaplaceStatement` (`borelLaplace`), `OddLaurentStatement`
-(`oddLaurent`), `OddBorelStatement` (`oddBorelStatement`), `CosineTransformStatement`
-(`cosineTransform`), `LaplaceFromSplittingStatement` (`laplaceFromSplitting`),
-`LaplaceRepresentationStatement` (`laplaceRepresentation_of_splitting`),
-`PhaseContinuationStatement` (`phaseContinuation_of_splitting`), `PhaseAxisResonantStatement`
-(`phaseAxisResonant`), `LaplaceRepresentationResonantStatement`
-(`laplaceRepresentationResonant_of_splitting`). Open (1): `PhaseQuadrantAsymptoticStatement`.
+`PhaseSplittingStatement` (`phaseSplitting_of_zeroEnumeration`), `PhaseQuadrantAsymptoticStatement`
+(`phaseQuadrantAsymptotic_of`), `LaplaceCosineStatement` (`laplaceCosineStatement`),
+`BorelLaplaceStatement` (`borelLaplace`), `OddLaurentStatement` (`oddLaurent`), `OddBorelStatement`
+(`oddBorelStatement`), `CosineTransformStatement` (`cosineTransform`),
+`LaplaceFromSplittingStatement` (`laplaceFromSplitting`), `LaplaceRepresentationStatement`
+(`laplaceRepresentation_of_splitting`), `PhaseContinuationStatement`
+(`phaseContinuation_of_splitting`), `PhaseAxisResonantStatement` (`phaseAxisResonant`),
+`LaplaceRepresentationResonantStatement` (`laplaceRepresentationResonant_of_splitting`).
 `PhaseQuadrantAsymptoticStatement` is used by no theorem; it is the input of the planned proof of
 `ContourKernelStatement` (`Positivity`). Lemma 6.3 is `phaseDomainQuadrant`
 (`Proofs/PhaseQuadrant.lean`), the real boundary values of `ϱ_p` are `phaseRealBoundary_of_inputs`

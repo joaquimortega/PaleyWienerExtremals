@@ -40,22 +40,22 @@ formalized (`...Statement`) are explicit hypotheses of the Lean theorems.
 | --- | --- | --- | --- |
 | Theorem 1.1 | `theorem11_of_literature` | [`Proofs/Theorem11.lean`](PWExtremals/Proofs/Theorem11.lean) | literature inputs only |
 | Theorem 1.3 | `theorem13_of_literature'` | [`Proofs/PhaseRealBoundary.lean`](PWExtremals/Proofs/PhaseRealBoundary.lean) | literature inputs only |
-| Theorem 1.4 | `theorem14_of_literature'` | [`Proofs/PhaseRealBoundary.lean`](PWExtremals/Proofs/PhaseRealBoundary.lean) | literature inputs and, for `2/p ∈ ℕ` only, the open `IntegerCaseHerglotzStatement` and `EndpointIntegrabilityStatement` |
+| Theorem 1.4 | `theorem14_of_literature_only` | [`Proofs/Theorem14.lean`](PWExtremals/Proofs/Theorem14.lean) | literature inputs only (the inputs of Theorem 1.3 and Stieltjes inversion) |
+| Formula (1.7), `p > 2` | `positiveIntegral_of_literature` | [`Proofs/Formula17.lean`](PWExtremals/Proofs/Formula17.lean) | literature inputs only (with `absolutelyMonotone_of_literature`) |
 | Theorem 1.4, non-integer `2/p` | `theorem14_nonInteger_of_literature` | [`Proofs/Theorem14NonInteger.lean`](PWExtremals/Proofs/Theorem14NonInteger.lean) | literature inputs only (the 14 inputs of Theorem 1.3) |
 | Theorem 1.2 | `theorem12_of_literature_only` | [`Proofs/Theorem12.lean`](PWExtremals/Proofs/Theorem12.lean) | literature inputs only (the §5.2–5.3 steps are proved: `regularizedIdentity`, `correctionInHardy`, `keyInequality`) |
 
-**Caveats.** The hypothesis list of `IntegerCaseHerglotzStatement` may be incomplete (its
-docstring says so); if it is false as stated, the integer case of Theorem 1.4 is vacuous. A
-paper-level argument (not machine-checked) suggests it is true; the non-integer case of Theorem 1.4
-does not depend on it (`theorem14_nonInteger_of_literature`). Formula (1.7) (`PositiveIntegralStatement`) is proved only
-conditionally on the open `ContourKernelStatement`, a gap of §8 of the source.
+**No open formalization target remains.** Every `...Statement` used by the main theorems and by
+formula (1.7) is proved; the hypotheses of the final theorems are literature inputs only. Literature
+locators marked "to be checked" in the input docstrings have not been confirmed against the
+sources.
 
-Of the 159 statements of the project, 144 are proved (from literature inputs), 5 are conditional
-on open statements, 7 are open and 3 are hypothesis predicates. The ledger
+Of the 159 statements of the project, 156 are proved (from literature inputs), none is
+conditional or open, and 3 are hypothesis predicates. The ledger
 [`blueprint/STATUS.md`](blueprint/STATUS.md) gives, for every statement, the theorem and file
 that prove it and their hypotheses, and the exact hypothesis lists of the four main theorems.
 
-### Literature inputs of Theorems 1.1 and 1.3
+### Literature inputs
 
 Theorem 1.1 assumes the first twelve inputs, `MultiplicityBoundInput` and `OrthogonalityInput`
 only for `0 < p < 1`; Theorem 1.3 assumes all fourteen, those two for every `p > 0`. Locators
