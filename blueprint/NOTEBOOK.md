@@ -24,33 +24,56 @@ In the implementation phase, the Lean implementers reported further candidates, 
   keeps NB-001 to NB-092 unchanged; those numbers are cited in `fixed/README.md` and
   `fixed/make_versions.py`. NB-084a was added later, with I13–I23.
 
+NB-000 (author metadata) was added by the lead.
+
 When an implementer formalized a complete argument for a gap that had been only sketched, the
 entry's Correction now gives that argument, and its apply status changes accordingly (see the
 summary table).
 
-**Formalization status (10 December 2026).** The Lean development contains no `sorry` and no
-`axiom`. The main theorems are proved conditionally on named propositions, as follows.
-- **Theorem 1.1:** conditional only on literature inputs (`theorem11_of_literature`,
-  `PWExtremals/Proofs/Theorem11.lean`). These are:
-  - from the literature: existence of extremals and uniqueness for $p\ge1$ [LevinLubinsky]; the
-    [BCOS] first-variation results (`MultiplicityBoundInput`, `OrthogonalityInput`);
-  - classical theorems not in Mathlib: $\operatorname{Aut}\mathbb H$; Cartwright–Levinson;
-    the reproducing formula; Bernstein; Hadamard; the Riemann mapping theorem; Parseval for
-    unimodular boundary values; the area formula.
-- **Theorem 1.3:** conditional only on literature inputs (`theorem13_of_literature'`,
-  `PWExtremals/Proofs/PhaseRealBoundary.lean`): the inputs above together with the
-  Herglotz–Nevanlinna representation and Schwarz reflection.
-- **Theorem 1.4** (`theorem14_of_literature'`): conditional on these inputs and Stieltjes inversion,
-  plus two open targets, needed only when $2/p\in\mathbb N$: `IntegerCaseHerglotzStatement`
-  (NB-088) and `EndpointIntegrabilityStatement` (NB-090).
-- **Theorem 1.2** (`theorem12_of_literature'`): conditional on these inputs and Montel, Hardy–Poisson,
-  bounded imaginary part, Hopf–Harnack and the extended minimum principle, plus three open
-  targets: `RegularizedIdentityStatement` (NB-047), `CorrectionInHardyStatement`
-  (NB-046) and `KeyInequalityStatement` (Lemma 5.3, NB-053–NB-056).
-- **Formula (1.7)** remains conditional on `ContourKernelStatement` (NB-085).
-- **Caveat.** The docstrings of `CorrectionInHardyStatement` and `IntegerCaseHerglotzStatement`
-  warn that their hypothesis lists may be incomplete. If one of them is false as stated, the
-  corresponding conditional theorem is vacuous.
+**Formalization status (10 December 2026; matches the "Main theorems" section of
+`blueprint/STATUS.md`).**
+- The four main results are the frozen propositions `Theorem11`–`Theorem14` of
+  `PWExtremals/MainTheorems.lean`.
+- Each is proved as a Lean theorem whose hypotheses are literature inputs (`...Input`) and, for
+  Theorems 1.2 and 1.4, open formalization targets (`...Statement` that nothing proves yet).
+- All four depend only on the axioms `propext`, `Classical.choice` and `Quot.sound`. There is no
+  `sorry` and no `axiom`.
+
+The main theorems:
+- **Theorem 1.1** is conditional only on literature inputs. It is `theorem11_of_literature`, in
+  `PWExtremals/Proofs/Theorem11.lean`. Its inputs:
+  - existence of extremals, and uniqueness for $p\ge1$ [LevinLubinsky];
+  - $\operatorname{Aut}\mathbb H$;
+  - for $p<1$, the [BCOS] first-variation results (`MultiplicityBoundInput`,
+    `OrthogonalityInput`);
+  - Cartwright–Levinson, the reproducing formula, Bernstein, and Hadamard;
+  - the Riemann mapping theorem, Parseval for unimodular boundary values, and the area formula.
+- **Theorem 1.3** is conditional only on literature inputs. It is `theorem13_of_literature'`, in
+  `PWExtremals/Proofs/PhaseRealBoundary.lean`. Its inputs are those above, with the [BCOS] inputs
+  for every $p>0$, together with the Herglotz–Nevanlinna representation and Schwarz reflection.
+- **Theorem 1.4** is `theorem14_of_literature'`. It assumes the inputs of Theorem 1.3, Stieltjes
+  inversion, and two open targets, needed only when $2/p\in\mathbb N$:
+  - `IntegerCaseHerglotzStatement` (NB-088);
+  - `EndpointIntegrabilityStatement` (NB-090).
+- **Theorem 1.2** is `theorem12_of_literature'`. It assumes the inputs of Theorem 1.3; Montel,
+  Hardy–Poisson, and bounded imaginary part; Hopf–Harnack and the extended minimum principle.
+  It also assumes three open targets:
+  - `RegularizedIdentityStatement` (NB-047);
+  - `CorrectionInHardyStatement` (NB-046);
+  - `KeyInequalityStatement` (Lemma 5.3, NB-053–NB-056).
+- **Formula (1.7)** (`PositiveIntegralStatement`) is not part of `Theorem13`. It is conditional on
+  the open `ContourKernelStatement` (NB-085). The planned proof of that statement needs the
+  open `PhaseQuadrantAsymptoticStatement`.
+
+These seven statements are the open formalization targets.
+
+**Caveats.**
+- The docstrings of `CorrectionInHardyStatement` and `IntegerCaseHerglotzStatement` say that their
+  hypothesis lists may be incomplete. If either is false as stated, the conditional theorem that
+  assumes it is vacuous: Theorem 1.2, or the integer case of Theorem 1.4.
+- `RegularizedIdentityStatement` lacks the hypothesis $\operatorname{Im}g(x)=\pi x^2|\varphi(x)|^p$.
+- `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem, but it is not stated in this
+  form in the literature.
 
 **What is included.**
 - Every CONFIRMED candidate, with the reviewer's refinements applied.
@@ -89,9 +112,11 @@ Each entry has exactly one kind.
 - *Numbering.* Equation and theorem numbers are those of the compiled source (two `pdflatex`
   runs, read off the `.aux`).
 - *Lean names.* Declarations are named as they appear in `PWExtremals/*.lean` and
-  `PWExtremals/Proofs/*.lean`. They were first checked on 9 December 2026 (around 23:00) and
-  rechecked on 10 December for the entries touched by I1–I23. Declarations proposed in a
-  review but not yet in the files are marked "proposed in review X".
+  `PWExtremals/Proofs/*.lean`. On 10 December 2026 every `Lean` line was refreshed against the
+  final state of the formalization (the statement-to-proof map of `blueprint/STATUS.md`). A
+  closing "Status:" sentence gives, for each statement named in the line, the theorem and file
+  that prove it, or says that it is conditional or an open formalization target. Mathlib lemmas
+  (`PhragmenLindelof.…`) and file names are cited as such.
 - *"Sketch".* Marks a correction whose argument is only outlined in the reviews and still has to
   be written out.
 
@@ -103,7 +128,7 @@ Each entry has exactly one kind.
 typeset authors are Ortega-Cerdà, Radchenko and Seip. The `\hypersetup` metadata (line 45) still sets
 `pdfauthor={Andriy Bondarenko, Joaquim Ortega-Cerda, Danylo Radchenko, Kristian Seip}`, so the PDF
 properties name four authors.
-**Correction.** Make `pdfauthor` agree with the intended author list (a decision for the authors).
+**Correction.** Make `pdfauthor` agree with the intended author list (a decision for the authors). Applied in the corrected tex at the authors' request (10 December 2026).
 **Lean.** Not applicable. The repository README, the blueprint and `formalization.yaml` name the
 three typeset authors.
 **Verified.** By the lead from the tex source.
@@ -158,6 +183,7 @@ Check against the published [BCOS] before applying; the guide `SimpleZeros.md` n
 published Theorem 1.4 still states simplicity for all $p$.
 
 **Lean.** `SimpleZeros.RealZerosStatement`, `SimpleZeros.MultiplicityBoundInput`.
+Status: `RealZerosStatement` is proved as `realZeros` (`PWExtremals/Proofs/SimpleZeros.lean`).
 
 **Verified.** New candidate, proposed by reviewer A (N1); not counter-reviewed. Based on the
 red-marked revision in the workspace.
@@ -176,6 +202,8 @@ $-3\pi<\operatorname{Re}\xi<3\pi$.
 $|\re\xi|<3\pi$". Positivity at $\pm\pi$ is treated in NB-081.
 
 **Lean.** `FourierContinuation.AnalyticityStatement` uses $|\operatorname{Re}\xi|<3\pi$.
+Status: `AnalyticityStatement` is proved as `analyticity`
+(`PWExtremals/Proofs/FourierContinuation.lean`).
 
 **Verified.** Lead's observation and staging E11; CONFIRMED by reviewer E (Summary: "the right
 reading").
@@ -224,8 +252,10 @@ proof to be given in that paper" at tex 212.
 
 Whether the circle belongs to the domain of convergence is a separate gap, NB-090.
 
-**Lean.** `ZeroExpansion.ZeroExpansionStatement` ($a_j>0$ for $N\ge2$, $a=0$ at $p=2$),
-`herglotzCoeff`, `herglotzCoeff_pos` (proved).
+**Lean.** `ZeroExpansion.ZeroExpansionStatement` ($a_j>0$ for $N\ge2$, $a=0$ at $p=2$) is conditional.
+It is concluded by `zeroExpansion` (`PWExtremals/Proofs/ZeroExpansion.lean`) from the open
+formalization targets `IntegerCaseHerglotzStatement` and `EndpointIntegrabilityStatement`,
+needed only in the integer case. `herglotzCoeff` and `herglotzCoeff_pos` are proved.
 
 **Verified.** Lead's observation and staging F10, CONFIRMED by reviewer F ($\mu_2=\mathrm{id}$
 checked, normalization included). The abstract item is not reviewed.
@@ -326,6 +356,8 @@ only $|\varphi_p(\xi)|\ge2^{-1/p}$.
 
 **Lean.** `TailEstimate.localMassConst`, `tailThreshold`, `tailConst` (explicit),
 `TailEstimateStatement`, `TailEstimateUniformStatement`; all proved.
+Status: `TailEstimateStatement` and `TailEstimateUniformStatement` are proved as `tailEstimate` and
+`tailEstimateUniform` (`PWExtremals/TailEstimate.lean`).
 
 **Verified.** Staging A2, CONFIRMED by reviewer A, each sub-claim checked. At $p=2$:
 $c=0.0281349$, $A=608.28$, $C=1216.55$. The display remark is guide only.
@@ -353,6 +385,9 @@ $c=0.0281349$, $A=608.28$, $C=1216.55$. The display remark is guide only.
 **Lean.** `LocalMaximal.PlancherelPolyaInput`; `PeetreStatement`; `PeetreBoundedStatement` (the
 bounded case, which suffices for extremals); `peetre_of_bounded` and `PeetreBootstrapStatement`
 (proved).
+Status: `PeetreBoundedStatement` is proved as `peetreBounded`
+(`PWExtremals/Proofs/LocalMaximal.lean`); `PeetreBootstrapStatement` is proved as `peetreBootstrap`
+(`PWExtremals/LocalMaximal.lean`).
 
 **Verified.** Staging A4, CONFIRMED by reviewer A for the gap. The relabelling remark is
 cosmetic. The Comment. Math. Helv. reference was confirmed by reviewer A.
@@ -459,6 +494,8 @@ tex 334 must still be fixed as in NB-002.
 
 **Lean.** `SimpleZeros.ZeroSplitDecreaseStatement`; `zeroSplit` and `zeroSplit_ofReal_add` (= (2.9),
 proved).
+Status: `ZeroSplitDecreaseStatement` is proved as `zeroSplitDecrease`
+(`PWExtremals/Proofs/SimpleZeros.lean`).
 
 **Verified.** Staging A7 (clarification part), CONFIRMED by reviewer A. An independent quadrature
 of $\|\varphi_{p,\varepsilon}\|_p^p-\|\varphi_p\|_p^p$ confirms the leading terms for $mp=0.6$,
@@ -510,6 +547,8 @@ infinity. The first factor $|v^2-1|^p-|v|^{2p}$ changes sign at $|v|=2^{-1/2}$, 
 $|v|^{(m-2)p}$ increases in $|v|$. Thus".
 
 **Lean.** `BetaIntegral.BetaIntegrableStatement`, `BetaComparisonStatement`.
+Status: `BetaIntegrableStatement` and `BetaComparisonStatement` are proved as `betaIntegrable` and
+`betaComparison` (`PWExtremals/Proofs/BetaIntegral.lean`).
 
 **Verified.** New candidate of reviewer A (N3, from the `BetaIntegral` guide); not
 counter-reviewed. The comparison was checked numerically for $m=3,4,5,6,9$.
@@ -530,6 +569,8 @@ strictly decreasing". The closed form with $\sec\pi p$ can stay as a remark.
 
 **Lean.** `BetaIntegral.BetaTwoDiffStatement`, `RealBetaStrictAntiStatement`, `betaI_neg_of`
 (proved).
+Status: `BetaTwoDiffStatement` and `RealBetaStrictAntiStatement` are proved as `betaTwoDiff` and
+`realBetaStrictAnti` (`PWExtremals/Proofs/BetaIntegral.lean`).
 
 **Verified.** Staging A10, CONFIRMED by reviewer A. It agrees with both printed closed forms to 13
 digits.
@@ -701,6 +742,9 @@ implementer (file `PWExtremals/Proofs/DifferentialEquation.lean`); not counter-r
 **Lean.** `LocalCauchy.localConstSmall`, `localConstOne`, `LocalExpansionSmallStatement`,
 `LocalExpansionOneStatement`, `LocalExpansionLargeStatement` (all stated at a real zero of either
 sign).
+Status: `LocalExpansionSmallStatement`, `LocalExpansionOneStatement` and
+`LocalExpansionLargeStatement` are proved as `localExpansionSmall`, `localExpansionOne` and
+`localExpansionLarge` (`PWExtremals/Proofs/LocalCauchy.lean`).
 
 **Verified.** Staging B7, CONFIRMED by reviewer B. $C_1$ and $C_2$ were confirmed numerically with
 a surrogate density, and $C_3=1$ at $p=2$. The "either sign" point is reviewer C's addition to
@@ -720,6 +764,8 @@ C4.
 at $\tau$, that".
 
 **Lean.** `LocalCauchy.VerticalLimitStatement` (takes (1.2) at $\tau$ as a hypothesis).
+Status: `VerticalLimitStatement` is proved as `verticalLimit`
+(`PWExtremals/Proofs/LocalCauchy.lean`).
 
 **Verified.** Staging B6, CONFIRMED by reviewer B.
 
@@ -757,6 +803,9 @@ Alternatively (implementer, I7), the case $p>1$ needs no polynomial division:
 
 **Lean.** `LocalCauchy.LocalJSmallStatement` ($-1<q<1$), `LocalJOneStatement`,
 `LocalJDivisionStatement`, `LocalIntegralAStatement`.
+Status: `LocalJSmallStatement`, `LocalJOneStatement`, `LocalJDivisionStatement` and
+`LocalIntegralAStatement` are proved as `localJSmall`, `localJOne`, `localJDivision` and
+`localIntegralA` (`PWExtremals/Proofs/LocalCauchy.lean`).
 
 **Verified.** Staging B8, CONFIRMED by reviewer B, with the nuance that the separate logarithm for
 $q=0$ is optional. The odd series was checked numerically ($10^{-20}$ for $q=-0.5,0.3$).
@@ -781,6 +830,9 @@ $\varphi_p^p=\exp(p\log\varphi_p)$".
 
 **Lean.** `CauchyTransform.CauchyNearZeroStatement`, `SegmentContinuationStatement`,
 `CauchyContinuationStatement`.
+Status: `CauchyNearZeroStatement`, `SegmentContinuationStatement` and `CauchyContinuationStatement`
+are proved as `cauchyNearZero`, `segmentContinuation` and `cauchyContinuation`
+(`PWExtremals/Proofs/CauchyTransform.lean`).
 
 **Verified.** Staging B11 (first point), CONFIRMED by reviewer B ("cosmetic", since $\varphi_p>0$
 near $0$).
@@ -801,6 +853,8 @@ near $0$).
 "$C_\varepsilon=3\mathscr M_p+2C/\varepsilon$".
 
 **Lean.** `CauchyTransform.CauchyGrowthExplicitStatement` (constant $3\mathscr M_p+2C/\varepsilon$).
+Status: `CauchyGrowthExplicitStatement` is proved as `cauchyGrowthExplicit`
+(`PWExtremals/Proofs/CauchyTransform.lean`).
 
 **Verified.** Staging B12, CONFIRMED by reviewer B.
 
@@ -837,6 +891,10 @@ and its proof (tex 516, 529, 532, 536–537).
 **Lean.** `PowerIdentity.NormalizedPrimitiveExistsStatement`, `NormalizedPrimitiveBigOStatement`,
 `LogFormulaStatement`, `powerIdentity_of_logFormula` (proved), `PrimitiveContinuationStatement`,
 `BoundaryRelationStatement`.
+Status: `NormalizedPrimitiveExistsStatement`, `NormalizedPrimitiveBigOStatement`,
+`PrimitiveContinuationStatement`, `BoundaryRelationStatement` and `LogFormulaStatement` are proved
+as `normalizedPrimitiveExists`, `IsNormalizedPrimitive.bigO`, `primitiveContinuation`,
+`boundaryRelation` and `logFormula` (`PWExtremals/Proofs/PowerIdentity.lean`).
 
 **Verified.** Staging B13 and B11 (the points at tex 516 and 532), CONFIRMED by reviewer B. The
 tex 504 and 537 points are guide only (`PowerIdentity` §6); reviewer B's check of
@@ -860,6 +918,8 @@ inside the lemma, while (3.14) determines $\varphi_p$ only up to that branch (se
 
 **Lean.** `Interfaces.IsLogBranch`, `PowerIdentity.LogBranchExistsStatement`, `PowerIdentity`
 (interface).
+Status: `LogBranchExistsStatement` is proved as `logBranchExists`
+(`PWExtremals/Proofs/PowerIdentity.lean`).
 
 **Verified.** New candidate of reviewer B; not counter-reviewed.
 
@@ -903,6 +963,10 @@ $\varphi_p$. Its statement does not give continuation across intervals. What is 
 
 **Lean.** `CauchyTransform.SegmentContinuationStatement` (generic contour-deformation statement),
 `CauchyContinuationStatement`, `PeriodicMap.PeriodicBoundaryArcStatement`.
+Status: `SegmentContinuationStatement` and `CauchyContinuationStatement` are proved as
+`segmentContinuation` and `cauchyContinuation` (`PWExtremals/Proofs/CauchyTransform.lean`);
+`PeriodicBoundaryArcStatement` is proved as `periodicBoundaryArc`
+(`PWExtremals/Proofs/PeriodicBoundary.lean`).
 
 **Verified.** Staging B11 (point "by Lemma 3.2"), CONFIRMED by reviewer B as a clarification.
 New candidate of reviewer D, classed as an error. Merged here; the kind *error* is chosen because
@@ -936,6 +1000,8 @@ $V_p+\theta_p=\pi(2+pn)$ on $(\tau_{-n-1},\tau_{-n})$. Hence, by \eqref{eq:aroun
 
 **Lean.** `PowerIdentity.NegativeIntervalStatement`, `ZeroImWLimitStatement`,
 `BoundaryCurveStatement`.
+Status: `NegativeIntervalStatement`, `ZeroImWLimitStatement` and `BoundaryCurveStatement` are proved
+as `negativeInterval`, `zeroImWLimit` and `boundaryCurve` (`PWExtremals/Proofs/PowerIdentity.lean`).
 
 **Verified.** Staging B10 = C4, CONFIRMED by reviewers B and C. Both recomputed
 $V=\pi(2+pn)-\theta_p$ and the reflection.
@@ -959,6 +1025,8 @@ G_p$ of \eqref{u:eq:power-identity} gives $V_p+\theta_p=-\pi np$ there. Hence
 $V^+(\tau_n)=-\pi np-\theta^+(\tau_n)$, and \eqref{eq:boundary1}–\eqref{eq:boundary2} follow."
 
 **Lean.** `PowerIdentity.PositiveIntervalStatement`, `ZeroArgLimitStatement`, `vPlus`.
+Status: `PositiveIntervalStatement` and `ZeroArgLimitStatement` are proved as `positiveInterval` and
+`zeroArgLimit` (`PWExtremals/Proofs/PowerIdentity.lean`).
 
 **Verified.** Staging B9, CONFIRMED by reviewer B. Reviewer B re-derived it: across a simple zero
 $p\arg\varphi$ jumps by $p\pi$ and $\arg G_p$ by $\pi\min(1,p)$.
@@ -986,11 +1054,10 @@ M_p}{\pi}+\log\cos\frac{\pi p}{2}+iV^+(\tau_n)$ as $z\to\tau_n$ in $\Hp$, where 
 V^-(\tau_n)$ when $p<1$: the zeros are mapped to the corners of $\partial\Delta_p$."
 
 **Lean.**
-- `PowerIdentity.ZeroLimitExistsStatement` and `ZeroCornerLimitStatement` (proposed in review B,
-  R1) are now in the files, as statements.
+- `PowerIdentity.ZeroLimitExistsStatement` and `ZeroCornerLimitStatement` are proved as
+  `zeroLimitExists` and `zeroCornerLimit` (`PWExtremals/Proofs/PowerIdentity.lean`).
 - `ConformalImage.ZeroCornerLimitStatement.tendsto_shiftedMap` and
   `Uniqueness.boundaryExtension_of_boundaryArc` connect them to `BoundaryExtensionStatement`.
-- Review C's alternative `CornerLimitStatement` was not adopted.
 
 **Verified.** New candidate, proposed independently by reviewers B and C; not counter-reviewed.
 The proof plan is in review B, R1 (moderate, formalizable now).
@@ -1046,6 +1113,8 @@ for small $\varepsilon$, we get $\Psi_p(\Hp)\subseteq\Delta_p$."
 
 **Lean.** `ConformalImage.FrontierClusterStatement`; `notMem_image_of_mapClusterPt`,
 `mapsTo_imageDomain`, `conformalImage_of_boundary` (proved).
+Status: `FrontierClusterStatement` is proved as `frontierCluster_of_boundaryArc`
+(`PWExtremals/Proofs/ConformalImage.lean`).
 
 **Verified.** Staging C2, CONFIRMED by reviewer C (who added the converse-correspondence point).
 The counterexample is from the `BoundarySurjectivity` guide.
@@ -1102,6 +1171,8 @@ arc point is from the `ImageDomain` and `ConformalImage` guides.
 
 **Lean.** `BoundarySurjectivity.BoundarySurjectivityStatement`, `RiemannMappingInput`,
 `UnimodularParsevalInput`, `AreaInequalityInput`.
+Status: `BoundarySurjectivityStatement` is proved as `boundarySurjectivity`
+(`PWExtremals/Proofs/BoundarySurjectivity.lean`).
 
 **Verified.** Staging C7, CONFIRMED by reviewer C.
 
@@ -1187,11 +1258,14 @@ The rest is as in the paper: $b=0$ because $\re\tilde\Psi_p(i\varepsilon)\to-\in
 is bounded near $b\ne0$; then $a=1$ from the normalization.
 
 **Lean.**
-- `Uniqueness.ConformalEquivalenceInput` (true).
+- `Uniqueness.ConformalEquivalenceInput` (literature input).
 - `exists_eventually_le_im`, `exists_norm_gt_im_lt`, `tendsto_re_shiftedMap_I_mul` and
   `eqOn_of_conformalImage` are proved.
-- `BoundaryExtensionStatement` is now obtained from `boundaryExtension_of_boundaryArc` (review C,
-  R2b), which needs `PowerIdentity.ZeroLimitExistsStatement` (NB-030).
+- `BoundaryExtensionStatement` is proved as `boundaryExtension_of_boundaryArc`
+  (`PWExtremals/Uniqueness.lean`), from `BoundaryArcStatement` and
+  `PowerIdentity.ZeroLimitExistsStatement` (NB-030).
+- The proof of Theorem 1.1 is assembled in `theorem11_of_literature`
+  (`PWExtremals/Proofs/Theorem11.lean`).
 
 **Verified.** Staging C3, CONFIRMED by reviewer C as a gap in rigor (not an error), checked line by
 line. The modulus point and $\operatorname{Aut}\mathbb H$ are the reviewer's additions.
@@ -1212,8 +1286,8 @@ line. The modulus point and $\operatorname{Aut}\mathbb H$ are the reviewer's add
 $\varphi_p(0)=1$ and $\varphi_p$ is even (so that the principal value
 $\mathrm{PV}\!\int|\varphi_p|^p/x$ vanishes), we get".
 
-**Lean.** `Uniqueness.CauchyGExpansionStatement`. A docstring fix stating the intended hypotheses
-(`IsExtremal`, evenness) was proposed in review C, R5.
+**Lean.** `Uniqueness.CauchyGExpansionStatement`, proved as `cauchyGExpansion`
+(`PWExtremals/Proofs/Uniqueness.lean`).
 
 **Verified.** Staging C5, CONFIRMED by reviewer C. Check at $p=2$:
 $G_2=z+i\pi z^2+O(z^3)$.
@@ -1322,10 +1396,15 @@ right).
   $\mathscr M_p\le\liminf_{q\to p}\mathscr M_q$", add "(any such limit is admissible, so this needs
   no uniqueness)".
 
-**Lean.** `CorrectionLimit.UpperGrowthStatement` (the Phragmén–Lindelöf bound, proved from
-Mathlib's `PhragmenLindelof.right_half_plane_of_bounded_on_real`; it replaces the former external
-input `ExpTypeBoundInput`, as reviewer D proposed), `MontelInput`, `ExtremalContinuityStatement`,
-`Interfaces.UniqueExtremal`.
+**Lean.**
+- `CorrectionLimit.UpperGrowthStatement` (the Phragmén–Lindelöf bound) is proved as
+  `upperGrowth` (`PWExtremals/Proofs/CorrectionLimit.lean`), from Mathlib's
+  `PhragmenLindelof.right_half_plane_of_bounded_on_real`. It replaced the former external input
+  ExpTypeBoundInput, as reviewer D proposed.
+- `MontelInput` (literature input).
+- `ExtremalContinuityOfInputsStatement` is proved as `extremalContinuityOfInputs`
+  (`PWExtremals/Proofs/MassDerivative.lean`).
+- `Interfaces.UniqueExtremal`.
 
 **Verified.** New candidate of reviewer F (also in the `MassDerivative` guide); not
 counter-reviewed. Book locators for Phragmén–Lindelöf are unverified (review F, §1).
@@ -1375,6 +1454,9 @@ The implementer's route (I11), which makes the uniformity explicit:
 
 **Lean.** `MassDerivative.ExponentRegularityStatement`, `massDerivative_of_exponentRegularity` and
 `contDiffOn_one_of_hasDerivAt` (proved); `TailEstimate.TailEstimateUniformStatement`.
+Status: `TailEstimateUniformStatement` is proved as `tailEstimateUniform`
+(`PWExtremals/TailEstimate.lean`); `ExponentRegularityStatement` is proved as `exponentRegularity`
+(`PWExtremals/Proofs/MassDerivative.lean`).
 
 **Verified.** Staging F7, CONFIRMED by reviewer F. Staging A6 (the label), CONFIRMED by reviewer
 A. The lead noted the same label. The F7 correction replaces the reference, which settles A6.
@@ -1402,9 +1484,9 @@ representation of $\varphi_p$ in Section~\ref{sec:fourier} (and $|\varphi_p|\le1
 $\im G_p(x+i0)=\pi x^2|\varphi_p(x)|^p\le C$. (Sections~\ref{sec:phase} and \ref{sec:fourier} use
 only Lemma~\ref{e:lem:correction} from this section.)"
 
-**Lean.** `Interfaces.EnvelopeBound`. The supplier `Amplitudes.envelopeBound_of_realAmplitude`
-(with `RealAmplitudeStatement` strengthened to $\varrho'>1/2$), proposed in review E, RC1, is now
-in the files.
+**Lean.** `Interfaces.EnvelopeBound` is supplied by
+`Amplitudes.envelopeBound_of_realAmplitude`, from `RealAmplitudeStatement`. That statement was strengthened to $\varrho'>1/2$ (review E, RC1) and is
+proved as `realAmplitude` (`PWExtremals/Proofs/Amplitudes.lean`).
 
 **Verified.** Staging F6 (first half), CONFIRMED by reviewer F. Also a new candidate of reviewer
 E; the two reviewers reached it independently.
@@ -1423,8 +1505,9 @@ $F(\cdot+i\varepsilon)$, which is $O(\log|z|/|z|)$ in $\mathbb H$, and to let $\
 using $0<\operatorname{Im}G_p\le\pi\sup_xx^2|\varphi_p|^p$ and the M. Riesz theorem. The
 uniformity near the zeros still needs an argument. The authors should supply the justification.
 
-**Lean.** `Monotonicity.CorrectionInHardyStatement`, `HardyPoissonInput`,
-`BoundedImaginaryPartInput`; the hypothesis list is still open.
+**Lean.** `Monotonicity.CorrectionInHardyStatement` is an open formalization target, assumed by
+`theorem12_of_literature'`. Its docstring warns that its hypothesis list may be incomplete.
+`HardyPoissonInput` and `BoundedImaginaryPartInput` are literature inputs.
 
 **Verified.** Staging F6 (second half), CONFIRMED by reviewer F (with the nuance above). No
 complete fix has been checked.
@@ -1447,8 +1530,9 @@ complete fix has been checked.
 **Correction.** Tex 790: "|\varphi_p(x)|^2\log|\varphi(x)|" → "|\varphi_p(x)|^p\log|\varphi_p(x)|".
 Tex 791: "+ R \im F(iR)" → "- R \im F(iR)".
 
-**Lean.** `Monotonicity.RegularizedIdentity`, `RegularizedIdentityStatement`;
-`bridgeLimit_of_regularizedIdentity` (proved).
+**Lean.** `Monotonicity.RegularizedIdentity`. `RegularizedIdentityStatement` is an open
+formalization target; `blueprint/STATUS.md` notes that it lacks the hypothesis
+$\operatorname{Im}g(x)=\pi x^2|\varphi(x)|^p$. `bridgeLimit_of_regularizedIdentity` is proved.
 
 **Verified.** Staging F1 (and D15, first part), CONFIRMED by reviewer F, who derived it
 independently. Numerics at $p=2$ (review F, §5):
@@ -1475,6 +1559,8 @@ or the branch $L$ works.
 → "We have $\log|\varphi_p(iy)|/y\to\pi$ and $\im G_p(iy)\to\mathscr M_p/(p\pi)$ as $y\to\infty$."
 
 **Lean.** `Interfaces.LogAxisGrowth`, `CorrectionLimit.ImaginaryAxisLogStatement`.
+Status: `ImaginaryAxisLogStatement` is proved as `imaginaryAxisLog`
+(`PWExtremals/Proofs/CorrectionLimit.lean`).
 
 **Verified.** Guide only (`CorrectionLimit` §6, item 6); not separately verdicted. Reviewer D
 checked the corresponding Lean statement (true; C3–C8 chain rechecked).
@@ -1525,6 +1611,8 @@ then supplies the limit $\pi$.
 
 **Lean.** `CorrectionLimit.CorrectionLimitComplexStatement` (the complex limit),
 `CorrectionLimitStatement`.
+Status: `CorrectionLimitComplexStatement` and `CorrectionLimitStatement` are proved as
+`correctionLimitComplex` and `correctionLimit` (`PWExtremals/Proofs/CorrectionLimit.lean`).
 
 **Verified.** Staging D5, CONFIRMED by reviewer D, with the monotonicity sub-claim dropped. The
 complex-ODE remark is guide only; reviewer D checked the Lean statement. At $p=2$,
@@ -1560,6 +1648,8 @@ counter-reviewed.
   M_p<\mathscr M_p$. Hence $c=0$."
 
 **Lean.** `CorrectionLimit.UpperGrowthStatement`, `ImaginaryAxisLogStatement`.
+Status: `UpperGrowthStatement` and `ImaginaryAxisLogStatement` are proved as `upperGrowth` and
+`imaginaryAxisLog` (`PWExtremals/Proofs/CorrectionLimit.lean`).
 
 **Verified.** Staging D4, CONFIRMED by reviewer D, refined with the reflection and $c<\pi$. The
 Phragmén–Lindelöf point comes from the `CorrectionLimit` guide (§6, item 3).
@@ -1577,8 +1667,14 @@ Phragmén–Lindelöf point comes from the `CorrectionLimit` guide (§6, item 3)
 
 **Correction.** Tex 823: "is negative" → "is positive".
 
-**Lean.** `Monotonicity.EntropyPositivityStatement`, `BridgePositivityStatement`,
-`MonotonicityStatement`.
+**Lean.**
+- `Monotonicity.EntropyPositivityStatement` is conditional: it is concluded by
+  `entropyPositivity_of_chain` (`PWExtremals/Proofs/Monotonicity.lean`) from the open targets
+  `KeyInequalityStatement` and `RegularizedIdentityStatement`.
+- `BridgePositivityStatement` is proved as `bridgePositivity`
+  (`PWExtremals/Proofs/Monotonicity.lean`).
+- `MonotonicityStatement` is conditional, through `Monotonicity.monotonicity_of_massDerivative`
+  (`PWExtremals/Monotonicity.lean`).
 
 **Verified.** Staging F2, CONFIRMED by reviewer F. At $p=2$ the limit is
 $\gamma-\frac12=0.0772156649>0$ (numerical value of $-2\sum_k\mathrm{Ci}(2\pi k)$).
@@ -1598,6 +1694,8 @@ limit from below."
 
 **Lean.** `Monotonicity.BridgePositivityStatement` (strictness via the $n=1$ term),
 `IntervalPositivityStatement`.
+Status: `BridgePositivityStatement` and `IntervalPositivityStatement` are proved as
+`bridgePositivity` and `intervalPositivity` (`PWExtremals/Proofs/Monotonicity.lean`).
 
 **Verified.** Staging F5, CONFIRMED by reviewer F. Per-interval contributions at $p=2$:
 $0.0329, 0.0134, 0.0072,\dots$ (all positive).
@@ -1615,7 +1713,8 @@ what (5.8) differentiates. (5.8) itself is correct.
 **Correction.** Tex 843: "Q(w)\coloneqq \frac{1}{\pi}\im \Psi_p^{-1}(w)" → "Q(w)\coloneqq
 \frac{1}{\pi}\im\log\Psi_p^{-1}(w)=\frac1\pi\arg\Psi_p^{-1}(w)".
 
-**Lean.** `Monotonicity.KeyInequality`, `KeyInequalityStatement` (encode the correct version).
+**Lean.** `Monotonicity.KeyInequality`, and `KeyInequalityStatement`, which encodes the correct
+version. The statement is an open formalization target.
 
 **Verified.** Staging F3 (first part), CONFIRMED by reviewer F.
 
@@ -1640,8 +1739,8 @@ $\partial S_m^+$ for some $m\le n$, whose reflection $S_{2n-m}^+$ is a pocket of
 $w\in\partial\Delta_p$ and $J(w)=0$. On the other hand, if $w=u+iv\in\partial\Omega_n$ with
 $v<2\chi_n$ and $w\in\partial R_n\Delta_p$, then $J(w)\ge0$ since $Q(R_n(w))=1$."
 
-**Lean.** `Monotonicity.KeyInequalityStatement` (proof plan in the `Monotonicity` guide §4.4,
-re-derived by reviewer F, including $R_nS_m^+=S_{2n-m}^+$).
+**Lean.** `Monotonicity.KeyInequalityStatement` is an open formalization target. Its proof plan is in the
+`Monotonicity` guide, §4.4; reviewer F re-derived it, including $R_nS_m^+=S_{2n-m}^+$.
 
 **Verified.** Staging F4 (the $\xi_n\to\chi_n$ and $G\to Q$ items), CONFIRMED by reviewer F with the
 refinement that the minimal fix is more than a typo. Reviewer F's new candidate gives the
@@ -1753,6 +1852,8 @@ $\theta=\pi/2-\xi\mapsto v=\chi_n+\xi$.
 
 **Lean.** `Objects.periodicH` (absolutely convergent form), `PeriodicMap.PeriodizationStatement`,
 `PeriodicODEStatement`.
+Status: `PeriodizationStatement` and `PeriodicODEStatement` are proved as `periodization` and
+`periodicODE` (`PWExtremals/Proofs/PeriodicMap.lean`).
 
 **Verified.**
 - Lead's observation and staging D12, CONFIRMED by reviewer D. D12 was staged as an error and
@@ -1782,6 +1883,8 @@ $\theta=\pi/2-\xi\mapsto v=\chi_n+\xi$.
 
 **Lean.** `PeriodicMap.logSinPi`, `periodicUpsilon`, `IsPeriodicPrimitive`, `ellP_pos`,
 `PeriodicHImPosStatement`; `Univalence.IsPeriodicPrimitive.injOn` (proved).
+Status: `PeriodicHImPosStatement` is proved as `periodicHImPos`
+(`PWExtremals/Proofs/PeriodicMap.lean`).
 
 **Verified.**
 - Staging B14 (second half), CONFIRMED by reviewer B, who asked for B14 to be split.
@@ -1822,11 +1925,12 @@ The argument in detail (implementer, I14):
   a limit is never a value on $\Hp$.
 
 **Lean.**
-- `ImageDomain.isOpen_periodicDomain`.
-- `isSimplyConnected_periodicDomain`, `periodicDomain_ne_univ`, `periodicArcRange` and
-  `arcPoint_mem_frontier_periodicDomain`, proposed in review C (R1), are now in `ImageDomain`.
-- `PeriodicMap.PeriodicBoundaryFrontierStatement`, `PeriodicMapsToStatement` (proved as
-  `periodicMapsTo` in `PWExtremals/Proofs/PeriodicBoundary.lean`), `PeriodicImageStatement`.
+- `ImageDomain.isOpen_periodicDomain`, `isSimplyConnected_periodicDomain`, `periodicDomain_ne_univ`,
+  `periodicArcRange` and `arcPoint_mem_frontier_periodicDomain` are proved in
+  `PWExtremals/ImageDomain.lean`.
+- `PeriodicMap.PeriodicBoundaryFrontierStatement`, `PeriodicMapsToStatement` and
+  `PeriodicImageStatement` are proved as `periodicBoundaryFrontier`, `periodicMapsTo` and
+  `periodicImage` (`PWExtremals/Proofs/PeriodicBoundary.lean`).
 
 **Verified.** Implementation phase, I14 (`PeriodicBoundary` implementer): proved in Lean by the
 implementer (file `PWExtremals/Proofs/PeriodicBoundary.lean`); not counter-reviewed. Staging D3,
@@ -1892,10 +1996,13 @@ $\Sigma_p$".
 - Optional: in the last sentence (tex 991), say "the part of the quadrant outside the disc
   $|z|\le a_p$ is mapped into $\{\re w>0\}\cup\{\im w<-\pi/2\}\subset\Sigma_p$".
 
-**Lean.** `PhaseMap.PhaseDomainQuadrantStatement` (Q4 argument rechecked by reviewer D).
-`PhaseMap.TipPreimageStatement` (existence of $a_p$, proposed in review D, R6) is now proved as
-`tipPreimage_of_inputs` in `PWExtremals/Proofs/MainAssembly.lean`. The last step is argued in
-NB-063a (I22).
+**Lean.**
+- `PhaseMap.PhaseDomainQuadrantStatement` is proved as `phaseDomainQuadrant`
+  (`PWExtremals/Proofs/PhaseQuadrant.lean`).
+- `PhaseMap.TipPreimageStatement` (existence of $a_p$) is proved as `tipPreimage_of_boundaryArc`
+  (`PWExtremals/Proofs/PhaseMap.lean`), and from the literature inputs as
+  `MainAssemblyAux.tipPreimage_of_inputs`.
+- The last step is argued in NB-063a (I22).
 
 **Verified.** New candidate of reviewer D ("definition of $a_p$"); not counter-reviewed. The other
 items are guide only (`PhaseMap` §6, item 2).
@@ -2031,6 +2138,8 @@ $\frac{\dd}{\dd y}\re\Psi_p(iy)=\mathscr M_p/\im G_p(iy)$), we have".
 
 **Lean.** `PhaseMap.PhaseDistortionStatement` (takes $\operatorname{Im}\Psi(iy)=\pi/2$ as a
 hypothesis).
+Status: `PhaseDistortionStatement` is proved as `phaseDistortion`
+(`PWExtremals/Proofs/PhaseMap.lean`).
 
 **Verified.** New candidate of reviewer D (also in the `PhaseMap` guide §6, item 5); not
 counter-reviewed.
@@ -2055,6 +2164,8 @@ $\kappa_p$ only shifts $\eta$ by $O(1)$)".
 
 **Lean.** `PeriodicMap.upsilonConst`, `UpsilonAsymptoticStatement`,
 `UpsilonQuasiPeriodicStatement`.
+Status: `UpsilonAsymptoticStatement` and `UpsilonQuasiPeriodicStatement` are proved as
+`upsilonAsymptotic` and `upsilonQuasiPeriodic` (`PWExtremals/Proofs/PeriodicMap.lean`).
 
 **Verified.** Staging D2, CONFIRMED by reviewer D. $\kappa_p$ was confirmed numerically to 10
 digits for $p\in\{0.2,0.5,1.3,2,3,6\}$; the error behaves like $c_pe^{-2\pi y}$ uniformly in $x$.
@@ -2075,6 +2186,9 @@ $\re\Upsilon_p(\varrho_p(iy))=\re\Psi_p(iy)\to\infty$, we get $\eta\to\infty$, a
 
 **Lean.** `PhaseMap.PhaseDistortionStatement`; `PeriodicMap.UpsilonMonotoneStatement`,
 `UpsilonQuasiPeriodicStatement`.
+Status: `PhaseDistortionStatement` is proved as `phaseDistortion`
+(`PWExtremals/Proofs/PhaseMap.lean`); `UpsilonMonotoneStatement` and `UpsilonQuasiPeriodicStatement`
+are proved as `upsilonMonotone` and `upsilonQuasiPeriodic` (`PWExtremals/Proofs/PeriodicMap.lean`).
 
 **Verified.** Staging D11, CONFIRMED by reviewer D.
 
@@ -2105,6 +2219,8 @@ $\re\Upsilon_p(\varrho_p(iy))=\re\Psi_p(iy)\to\infty$, we get $\eta\to\infty$, a
 
 **Lean.** `PhaseMap.phaseCorrectionK` (matches for even $\omega$), `PhaseSplitting`,
 `PhaseSplittingStatement`.
+Status: `PhaseSplittingStatement` is proved as `phaseSplitting_of_zeroEnumeration`
+(`PWExtremals/Proofs/PhaseSplitting.lean`).
 
 **Verified.** Staging D9, CONFIRMED by reviewer D. The paragraph is on tex 1010, just before (6.5)
 on tex 1011. The evenness and boundary-value points are guide only (`PhaseMap` §6, items 6–7).
@@ -2160,6 +2276,10 @@ displayed in §8. The proof:
 
 **Lean.** `PhaseMap.PhaseAxisResonantStatement`; `PeriodicMap.UpsilonImAxisStatement`,
 `UpsilonImHalfLineStatement`, `UpsilonMonotoneStatement`.
+Status: `PhaseAxisResonantStatement` is proved as `phaseAxisResonant`
+(`PWExtremals/Proofs/PhaseMap.lean`); `UpsilonImAxisStatement`, `UpsilonImHalfLineStatement` and
+`UpsilonMonotoneStatement` are proved as `upsilonImAxis`, `upsilonImHalfLine` and `upsilonMonotone`
+(`PWExtremals/Proofs/PeriodicMap.lean`).
 
 **Verified.** New candidate of reviewer D; not counter-reviewed. The identity
 $\operatorname{Im}\Upsilon_p(\frac{1-N}2+i\eta)=\frac\pi2$ was checked numerically for $N=1,\dots,5$
@@ -2200,6 +2320,7 @@ It is proved as `phaseSplitting_of_zeroEnumeration` and `phaseSplitting_of_analy
 `PWExtremals/Proofs/PhaseSplitting.lean`, with the rectangle step `eq_zero_of_rectangle`. The
 supporting files are `PWExtremals/Proofs/PhaseSplittingLaurent.lean` (Laurent coefficients) and
 `PWExtremals/Proofs/PhaseSplittingKernel.lean` (bounds for $K$). See also `OddLaurentStatement`.
+Status: `OddLaurentStatement` is proved as `oddLaurent` (`PWExtremals/Proofs/PhaseMap.lean`).
 
 **Verified.** Staging D6, CONFIRMED by reviewer D, who rechecked the replacement argument. The
 parity remark is from the `PhaseMap` guide (§6, item 11). Implementation phase, I20
@@ -2234,6 +2355,8 @@ used in the proof of Lemma 7.1, tex 1099 ("since both $B$ and $B_1$ are real").
 
 **Lean.** `Interfaces.LaplaceRepresentation` (carries $B(\bar\xi)=\overline{B(\xi)}$ and the bound in
 the form $e^{(a+\varepsilon)|\operatorname{Re}\xi|}$), `PhaseMap.LaplaceRepresentationStatement`.
+Status: `LaplaceRepresentationStatement` is proved as `laplaceRepresentation_of_splitting`
+(`PWExtremals/Proofs/PhaseMap.lean`).
 
 **Verified.**
 - Staging E6, CONFIRMED by reviewer E as a gap.
@@ -2255,6 +2378,8 @@ most $a_p$" → "from the fact that $\sum_k c_k\xi^{2k}/(2k)!$ is an entire func
 type at most $a_p$, since $\limsup_k|c_k|^{1/(2k+1)}\le a_p$".
 
 **Lean.** `PhaseMap.oddBorel`, `OddBorelStatement`, `BorelLaplaceStatement`.
+Status: `OddBorelStatement` and `BorelLaplaceStatement` are proved as `oddBorelStatement` and
+`borelLaplace` (`PWExtremals/Proofs/PhaseMap.lean`).
 
 **Verified.** Staging D7, CONFIRMED by reviewer D.
 
@@ -2326,6 +2451,8 @@ $\varphi_p$ (tex 1050).
 
 **Lean.** `Amplitudes.AmplitudeIdentityStatement` (derived this way, on $\Omega_p$),
 `AmplitudeRepresentationStatement`.
+Status: `AmplitudeIdentityStatement` and `AmplitudeRepresentationStatement` are proved as
+`amplitudeIdentity` and `amplitudeRepresentation` (`PWExtremals/Proofs/Amplitudes.lean`).
 
 **Verified.** Staging E9, CONFIRMED by reviewer E, who re-derived the branch bookkeeping.
 
@@ -2362,6 +2489,8 @@ At tex 1067 one may define $\sigma_p$ this way.
 **Lean.** `Amplitudes.AmplitudeLaplaceStatement` (with $\exists\sigma$), proved through
 `amplitudeLaplace_of` in `PWExtremals/Proofs/AmplitudesConvolution.lean`, with abscissa
 $\kappa+(1+1/p)C+1$.
+Status: `AmplitudeLaplaceStatement` is proved as `amplitudeLaplace`
+(`PWExtremals/Proofs/Amplitudes.lean`).
 
 **Verified.** Staging E5 (staged as an error), CONFIRMED by reviewer E as "unjustified", not
 shown false. It is classified here as a gap, following the header's definition of *error*.
@@ -2421,6 +2550,8 @@ also in $\re z\le -X_0$. The Phragmén--Lindel\"{o}f principle in the strip $|\r
 implies that $\varphi_p-E$ is a bounded function".
 
 **Lean.** `FourierContinuation.ExactCosineStatement` (plan via `PhragmenLindelof.vertical_strip`).
+Status: `ExactCosineStatement` is proved as `exactCosine`
+(`PWExtremals/Proofs/FourierContinuation.lean`).
 
 **Verified.** Staging E7, CONFIRMED by reviewer E.
 
@@ -2438,6 +2569,8 @@ is injective on continuous functions.
 $\re z$, so $F\equiv0$ by the injectivity of the Laplace transform ($F$ is continuous)".
 
 **Lean.** `FourierContinuation.RemainderVanishesStatement`.
+Status: `RemainderVanishesStatement` is proved as `remainderVanishes`
+(`PWExtremals/Proofs/FourierContinuation.lean`).
 
 **Verified.** Staging E8, CONFIRMED by reviewer E.
 
@@ -2470,6 +2603,10 @@ $\re z$, so $F\equiv0$ by the injectivity of the Laplace transform ($F$ is conti
 
 **Lean.** `FourierContinuation.AnalyticityStatement`; `PhaseMap.LaplaceEntire`,
 `LaplaceRepresentationResonantStatement`; `Amplitudes.AmpTEntireStatement`.
+Status: `AnalyticityStatement` is proved as `analyticity`
+(`PWExtremals/Proofs/FourierContinuation.lean`); `LaplaceRepresentationResonantStatement` is proved
+as `laplaceRepresentationResonant_of_splitting` (`PWExtremals/Proofs/PhaseMap.lean`);
+`AmpTEntireStatement` is proved as `ampTEntire` (`PWExtremals/Proofs/Amplitudes.lean`).
 
 **Verified.** Staging E11 (these parts), CONFIRMED by reviewer E. The details are from the
 `FourierContinuation` guide (§6, items 7–8).
@@ -2560,6 +2697,9 @@ exactly. The local analysis for $p>2$ was re-derived by reviewer E. The amplitud
 
 **Lean.** `Positivity.PhaseStripStatement`, `re_mem_Ioo_of_im_strictAnti`, `phaseStrip` (proved);
 `PeriodicMap.UpsilonMonotoneStatement`, `UpsilonImAxisStatement`, `UpsilonImHalfLineStatement`.
+Status: `UpsilonMonotoneStatement`, `UpsilonImAxisStatement` and `UpsilonImHalfLineStatement` are
+proved as `upsilonMonotone`, `upsilonImAxis` and `upsilonImHalfLine`
+(`PWExtremals/Proofs/PeriodicMap.lean`).
 
 **Verified.** Staging E2, CONFIRMED by reviewer E. The proved `re_mem_Ioo_of_im_strictAnti` shows
 that these ingredients suffice.
@@ -2581,10 +2721,10 @@ evaluates $2\int_0^\infty\varphi_p(x)e^{-\varepsilon x}\cos(\xi x)\dd x$, which 
 integral of $\widehat\varphi_p$. As $\varepsilon\to0$, it tends to $\widehat\varphi_p(\xi)$ for
 $|\xi|<\pi$, by the continuity of $\widehat\varphi_p$ (Theorem~\ref{thm:analyticity})."
 
-**Lean.** `Positivity.PositiveIntegralStatement`, proved as `positiveIntegral` in
-`PWExtremals/Proofs/Positivity.lean` through the damped identity (`damped_identity`,
-`tendsto_coshTransform_damped`, `damped_cosine`). This proof is conditional on
-`IsContourKernel`, i.e. on `ContourKernelStatement` (NB-085), which is still open.
+**Lean.** `Positivity.PositiveIntegralStatement` is conditional. It is concluded by `positiveIntegral`
+(`PWExtremals/Proofs/Positivity.lean`) through the damped identity (`damped_identity`,
+`tendsto_coshTransform_damped`, `damped_cosine`), and depends on the open formalization target
+`ContourKernelStatement` (NB-085).
 
 **Verified.** Implementation phase, I19 (`Positivity` implementer): proved in Lean by the
 implementer (file `PWExtremals/Proofs/Positivity.lean`); not counter-reviewed.
@@ -2627,9 +2767,11 @@ particular $\im\varrho_p(iy)=y+O(1/y)$. The factor $|z|^{-2/p}$ makes the integr
 arc tend to $0$, and the small arc around $0$ contributes nothing. Taking $z=iy$ gives
 $K_p(y)=\re J_p(iy)\le Cy^{-2/p}e^{-\pi y}$."
 
-**Lean.** `Positivity.ContourKernelStatement` (gap statement, planned), `IsContourKernel`. The
-missing supplier (uniform asymptotics of $\varrho_p$ near $i\mathbb R$) is unowned; review E (RC8)
-proposes a `PhaseSplittingQuadrantStatement` in `PhaseMap`.
+**Lean.** `Positivity.ContourKernelStatement` (with `IsContourKernel`) is an open formalization target. Its
+planned proof needs the uniform asymptotics `PhaseMap.PhaseQuadrantAsymptoticStatement` (review E,
+RC8), which is also an open formalization target. `PositiveIntegralStatement` and
+`ContourIdentityStatement` are conditional on it (`positiveIntegral`, `contourIdentity`;
+`PWExtremals/Proofs/Positivity.lean`).
 
 **Verified.**
 - Staging E1 (main part) and E3, CONFIRMED by reviewer E.
@@ -2667,8 +2809,9 @@ $\mu_p(-\bar z)=-\overline{\mu_p(z)}$, but oddness is not needed.
 **Correction.** Tex 1325: "since $\mu_p(z)\to z $ when $z\to \infty$" → "since $\mu_p(z)-z\to0$
 when $z\to\infty$ (by Lemma~\ref{lem:Laplace}, as $\mu_p(z)=\varrho_p^{-1}(z-\frac1p+\frac12)$)".
 
-**Lean.** `ZeroExpansion.IntegerCaseHerglotzStatement`. Its hypothesis list is open; review F, RC4
-lists $\mu_p(z)-z\to0$ among the missing hypotheses.
+**Lean.** `ZeroExpansion.IntegerCaseHerglotzStatement` is an open formalization target. Its hypothesis list
+is still open: review F (RC4) and `blueprint/STATUS.md` list $\mu_p(z)-z\to0$ and
+$\mu_p(s_n)=\tau_n$ among the missing hypotheses.
 
 **Verified.** Staging F13 (normalization part), CONFIRMED by reviewer F with a correction: F13's
 "needs $\mu_p(-\bar z)=-\overline{\mu_p(z)}$" is too strong. The text is reviewer F's new
@@ -2699,9 +2842,11 @@ $\partial S_0^+$ when $p<1$)".
 The continuity of $\mu_p$ at finite boundary points follows from the boundary correspondences of
 $\Psi_p$ and $\Upsilon_p$, now proved (NB-064).
 
-**Lean.** `Inputs.StieltjesInversionInput` (now in the files); `ZeroExpansion.IntegerCaseHerglotzStatement`
-(still an open target of Theorem 1.4; its docstring warns that its hypothesis list may be
-incomplete), `HerglotzZeroData`.
+**Lean.**
+- `Inputs.StieltjesInversionInput` (literature input, assumed by `theorem14_of_literature'`).
+- `ZeroExpansion.IntegerCaseHerglotzStatement` is an open formalization target; its docstring warns
+  that the hypothesis list may be incomplete.
+- `HerglotzZeroData`.
 
 **Verified.** New candidate of reviewer F (also `ZeroExpansion` guide §6, item 8); not
 counter-reviewed. The geometry of $\Upsilon_p(0)$ was checked numerically for $p=2/3$ (review F,
@@ -2751,8 +2896,9 @@ point of $\partial S_0^+$, where $\Psi_p^{-1}$ is conformal. For $p=1$ we have
 $\im\mu_1(\frac12-t)\asymp\log^{-2}(1/t)$. In both cases the integral converges. Outside the
 closed disc the series diverges, because $\im\mu_p>0$ near $c$ (Pringsheim)."
 
-**Lean.** `ZeroExpansion.EndpointIntegrabilityStatement` (gap statement, still an open target of
-Theorem 1.4), `HerglotzRadiusStatement`.
+**Lean.** `ZeroExpansion.EndpointIntegrabilityStatement` is an open formalization target, assumed by
+`theorem14_of_literature'` in the integer case. `HerglotzRadiusStatement` is proved as
+`herglotzRadius` (`PWExtremals/Proofs/ZeroExpansion.lean`).
 
 **Verified.** Staging F11, CONFIRMED by reviewer F, whose independent local analysis gives the
 rates. Numerically, $H_{2/3}(z)/(Ki(-iz)^p)\to1$ like $|z|^{1/3}$. This is still a sketch.
@@ -2825,11 +2971,11 @@ counter-reviewed.
 
 ## Summary table
 
-97 entries (NB-001 to NB-092 and the suffixed entries NB-014a, NB-016a, NB-019a, NB-063a, NB-084a): 14 errors, 28 gaps, 35 clarifications, 10 simplifications, 10 typos.
+98 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-063a, NB-084a): 14 errors, 28 gaps, 36 clarifications, 10 simplifications, 10 typos.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
-| NB-000 | clarification | front matter, tex 44–51 | pdfauthor lists Bondarenko, whose \author block is commented out | no: author decision |
+| NB-000 | clarification | front matter, tex 44–51 | pdfauthor lists Bondarenko, whose \author block is commented out | yes (authors' decision) |
 | NB-001 | clarification | §1, (1.2), tex 113 | (1.2) is [BCOS, Lemma 3.3], not Lemma 3.1 | partial: check the published [BCOS] numbering first |
 | NB-002 | clarification | §1 and §2, tex 113, 192, 326, 334, 336 | [BCOS] citations for real vs simple zeros | partial: check the published [BCOS] numbering first |
 | NB-003 | clarification | Thm 1.3, tex 177; §7.3, tex 1159 | Theorem 1.3: the strip is abs(Re ξ) < 3π | yes |
