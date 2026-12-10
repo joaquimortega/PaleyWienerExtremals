@@ -60,8 +60,8 @@ The main theorems:
   - `EndpointIntegrabilityStatement` (NB-090).
 - **Theorem 1.2** is `theorem12_of_literature'`. It assumes the inputs of Theorem 1.3; Montel,
   Hardy–Poisson, and bounded imaginary part; Hopf–Harnack and the extended minimum principle.
-  It also assumes three open targets:
-  - `RegularizedIdentityStatement` (NB-047);
+  It also assumes two open targets (the third, `RegularizedIdentityStatement` (NB-047), is now
+  proved as `regularizedIdentity`, `PWExtremals/Proofs/RegularizedIdentity.lean`):
   - `CorrectionInHardyStatement` (NB-046);
   - `KeyInequalityStatement` (Lemma 5.3, NB-053–NB-056).
 - **Formula (1.7)** (`PositiveIntegralStatement`) is not part of `Theorem13`. It is conditional on
@@ -1699,8 +1699,8 @@ Phragmén–Lindelöf point comes from the `CorrectionLimit` guide (§6, item 3)
 
 **Lean.**
 - `Monotonicity.EntropyPositivityStatement` is conditional: it is concluded by
-  `entropyPositivity_of_chain` (`PWExtremals/Proofs/Monotonicity.lean`) from the open targets
-  `KeyInequalityStatement` and `RegularizedIdentityStatement`.
+  `entropyPositivity_of_chain` (`PWExtremals/Proofs/Monotonicity.lean`) from the open target
+  `KeyInequalityStatement` and `RegularizedIdentityStatement` (now proved, `regularizedIdentity`).
 - `BridgePositivityStatement` is proved as `bridgePositivity`
   (`PWExtremals/Proofs/Monotonicity.lean`).
 - `MonotonicityStatement` is conditional, through `Monotonicity.monotonicity_of_massDerivative`
@@ -3001,7 +3001,7 @@ counter-reviewed.
 
 ## Summary table
 
-98 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-063a, NB-084a): 14 errors, 28 gaps, 36 clarifications, 10 simplifications, 10 typos.
+100 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-047a, NB-047b, NB-063a, NB-084a): 14 errors, 28 gaps, 37 clarifications, 11 simplifications, 10 typos.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
