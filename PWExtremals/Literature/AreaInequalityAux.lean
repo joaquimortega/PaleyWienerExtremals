@@ -85,7 +85,7 @@ theorem setLIntegral_Ioc_circleMap (F : ℂ → ℝ≥0∞) (t : ℝ) :
 
 /-- Integrals against `m` are Mathlib circle averages. -/
 theorem integral_circleMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {f : ℂ → E} (hf : AEStronglyMeasurable f circleMeasure) :
+    {f : ℂ → E} (hf : AEStronglyMeasurable f circleMeasure) :
     ∫ ζ, f ζ ∂circleMeasure = Real.circleAverage f 0 1 := by
   have hc : (ENNReal.ofReal (2 * π))⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 ENNReal.ofReal_ne_top
   rw [circleMeasure] at hf ⊢
@@ -264,7 +264,7 @@ theorem lintegral_circleMeasure_enorm_sq {g : ℂ → ℂ} {b : ℕ → ℂ} {R 
     (hGs x hx).norm_le_of_bounded hb.hasSum fun n => hterm n x hx
   have hgG : ∀ᵐ x ∂circleMeasure, g x = G x :=
     ae_circleMeasure_norm_eq_one.mono fun x hx => (hg x (by linarith)).unique (hGs x hx.le)
-  -- `∫ x̄^m G = b m`
+  -- `∫ conj x ^ m * G = b m`
   have h1 : ∀ m, ∫ x, conj x ^ m * G x ∂circleMeasure = b m := by
     intro m
     have hs := hasSum_integral_circleMeasure (F := fun n x => conj x ^ m * (b n * x ^ n))
