@@ -34,8 +34,7 @@ summary table).
 `blueprint/STATUS.md`).**
 - The four main results are the frozen propositions `Theorem11`–`Theorem14` of
   `PWExtremals/MainTheorems.lean`.
-- Each is proved as a Lean theorem whose hypotheses are literature inputs (`...Input`) and, for
-  Theorems 1.2 and 1.4, open formalization targets (`...Statement` that nothing proves yet).
+- Each is proved as a Lean theorem whose hypotheses are literature inputs (`...Input`) only.
 - All four depend only on the axioms `propext`, `Classical.choice` and `Quot.sound`. There is no
   `sorry` and no `axiom`.
 
@@ -2827,8 +2826,8 @@ $|\xi|<\pi$, by the continuity of $\widehat\varphi_p$ (Theorem~\ref{thm:analytic
 
 **Lean.** `Positivity.PositiveIntegralStatement` is conditional. It is concluded by `positiveIntegral`
 (`PWExtremals/Proofs/Positivity.lean`) through the damped identity (`damped_identity`,
-`tendsto_coshTransform_damped`, `damped_cosine`), and depends on the open formalization target
-`ContourKernelStatement` (NB-085).
+`tendsto_coshTransform_damped`, `damped_cosine`), from `ContourKernelStatement` (NB-085), now proved;
+the literature-only version is `positiveIntegral_of_literature` (`PWExtremals/Proofs/Formula17.lean`).
 
 **Verified.** Implementation phase, I19 (`Positivity` implementer): proved in Lean by the
 implementer (file `PWExtremals/Proofs/Positivity.lean`); not counter-reviewed.
