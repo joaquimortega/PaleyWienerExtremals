@@ -18,8 +18,9 @@ formalization.
 
 Lean `v4.36.0`, Mathlib `v4.36.0`, and the [Tau Ceti](https://github.com/TauCetiProject/TauCeti)
 library at its tag `v4.36.0` (commit `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`, same Lean and
-Mathlib, Apache-2.0), from which nine of the literature inputs are proved. No `sorry`, no `axiom`,
-no `native_decide`; every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
+Mathlib, Apache-2.0), from which nine of the literature inputs are proved; six more are proved by
+new proofs, partly ported from sibling formalizations. No `sorry`, no `axiom`, no `native_decide`;
+every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Main results and their status
 
@@ -37,20 +38,23 @@ The four main theorems are stated as the propositions `Theorem11`–`Theorem14` 
 
 They are proved conditionally: the literature inputs (`...Input`) that the project does not prove
 are explicit hypotheses of the Lean theorems. The final theorems are in
-[`Proofs/FinalTheorems.lean`](PWExtremals/Proofs/FinalTheorems.lean):
+[`Proofs/FinalTheorems.lean`](PWExtremals/Proofs/FinalTheorems.lean). Theorems 1.1, 1.3 and 1.4
+depend only on the four inputs specific to this problem (existence of extremals and uniqueness
+for `p ≥ 1` [Levin–Lubinsky], and the corrected [BCOS] Lemmas 3.2 and 3.3(a)); formula (1.7)
+depends on three of them, and Theorem 1.2 on the four and three classical inputs:
 
 | Result | Lean theorem | Remaining literature inputs (hypotheses) |
 | --- | --- | --- |
-| Theorem 1.1 | `theorem11_final` | 9: existence, uniqueness for `p ≥ 1`, the two [BCOS] inputs (only for `0 < p < 1`), Cartwright–Levinson, the reproducing formula, Bernstein, unimodular Parseval, the area inequality |
-| Theorem 1.3 | `theorem13_final` | 9: those of Theorem 1.1, with the two [BCOS] inputs for every `p > 0` |
-| Theorem 1.4 | `theorem14_final` | 9: those of Theorem 1.3 |
-| Theorem 1.2 | `theorem12_final` | 12: those of Theorem 1.3, `HardyPoissonInput`, `BoundedImaginaryPartInput`, `ExtendedMinimumPrincipleInput` |
-| Formula (1.7), `p > 2` | `positiveIntegral_final` | 8: those of Theorem 1.3 except `ExtremalExistenceInput` |
+| Theorem 1.1 | `theorem11_final` | 4: `ExtremalExistenceInput`, `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput` (the last two only for `0 < p < 1`) |
+| Theorem 1.3 | `theorem13_final` | 4: those of Theorem 1.1, with the two [BCOS] inputs for every `p > 0` |
+| Theorem 1.4 | `theorem14_final` | 4: those of Theorem 1.3 |
+| Theorem 1.2 | `theorem12_final` | 7: those of Theorem 1.3, `HardyPoissonInput`, `BoundedImaginaryPartInput`, `ExtendedMinimumPrincipleInput` |
+| Formula (1.7), `p > 2` | `positiveIntegral_final` | 3: `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput` |
 
 The final theorems apply the earlier assemblies to the theorems `...Input_holds` of
 [`PWExtremals/Literature/`](PWExtremals/Literature) (see below). The earlier assemblies stay in
-the library as reductions; they take every literature input they use as a hypothesis, the nine
-proved ones included:
+the library as reductions; they take every literature input they use as a hypothesis, the proved
+ones included:
 
 | Result | Earlier assembly (reduction) | File |
 | --- | --- | --- |
@@ -67,18 +71,20 @@ locators marked "to be checked" in the input docstrings have not been confirmed 
 sources.
 
 Of the 159 statements of the project, 156 are proved (from literature inputs), none is
-conditional or open, and 3 are hypothesis predicates. Of the 22 literature inputs, 9 are proved
-from Tau Ceti and 13 remain hypotheses: the 12 assumed by the final theorems and
-`PlancherelPolyaInput`, which no main theorem uses. The ledger
-[`blueprint/STATUS.md`](blueprint/STATUS.md) gives, for every statement, the theorem and file
-that prove it and their hypotheses, the exact hypothesis lists of the final theorems and of the
-earlier assemblies, and, for every literature input, whether and where it is proved.
+conditional or open, and 3 are hypothesis predicates. Of the 22 literature inputs, 15 are proved
+in Lean (9 from Tau Ceti declarations, 6 by new proofs) and 7 remain hypotheses of the final
+theorems. The ledger [`blueprint/STATUS.md`](blueprint/STATUS.md) gives, for every statement, the
+theorem and file that prove it and their hypotheses, the exact hypothesis lists of the final
+theorems and of the earlier assemblies, and, for every literature input, whether and how it is
+proved.
 
 ### Remaining literature inputs
 
-The final theorems for Theorems 1.1, 1.3 and 1.4 assume the nine inputs below; Theorem 1.1
-assumes `MultiplicityBoundInput` and `OrthogonalityInput` only for `0 < p < 1`. Locators marked
-"to be checked" in the docstrings have not been confirmed against the books.
+The final theorems for Theorems 1.1, 1.3 and 1.4 assume only the four inputs below, which concern
+the extremal problem itself; Theorem 1.1 assumes `MultiplicityBoundInput` and
+`OrthogonalityInput` only for `0 < p < 1`, and formula (1.7) does not use
+`ExtremalExistenceInput`. Locators marked "to be checked" in the docstrings have not been
+confirmed against the sources.
 
 | Input | Content | Source |
 | --- | --- | --- |
@@ -86,37 +92,48 @@ assumes `MultiplicityBoundInput` and `OrthogonalityInput` only for `0 < p < 1`. 
 | `UniquenessOneLeInput` | uniqueness of the extremal function for `p ≥ 1` | Levin–Lubinsky, J. Anal. Math. 125 (2015) |
 | `MultiplicityBoundInput` | a zero of order `m ≥ 2` of an extremal function satisfies `mp ≤ 1` | [BCOS, Lemma 3.2], corrected form |
 | `OrthogonalityInput` | the orthogonality relation (1.2) at the real zeros | [BCOS, Lemma 3.3(a)], from [BCOS, Lemma 3.1] |
-| `CartwrightLevinsonInput` | zero density of functions of Cartwright class | Levin, *Lectures on entire functions*, Lecture 17 |
-| `ReproducingInput` | reproducing formula `f = η ∗ f` in `PW^p` | Paley–Wiener–Schwartz theorem |
-| `BernsteinInput` | Bernstein's inequality for functions of exponential type `π` | Levin, *Lectures on entire functions*, Lecture 28; Boas, *Entire functions*, Thm. 11.1.2 |
-| `UnimodularParsevalInput` | `Σ \|a_n\|² = 1` for a self-map of the disc with unimodular radial limits a.e. | Garnett, *Bounded analytic functions*, Ch. II; Duren, *Theory of H^p spaces* |
-| `AreaInequalityInput` | `Σ n \|a_n\|² ≤ 1` for a univalent self-map of the disc | Duren, *Univalent functions*, Ch. 2; Pommerenke, *Univalent functions*, §1.3 |
 
 Theorem 1.2 adds `HardyPoissonInput` (Garnett, Ch. II), `BoundedImaginaryPartInput` (a corollary
 of M. Riesz's theorem, Garnett, Ch. III, not stated in this form in the literature; derivation in
 its docstring) and `ExtendedMinimumPrincipleInput` (Ransford, *Potential Theory in the Complex
-Plane*, Thm. 3.6.9). Formula (1.7) does not use `ExtremalExistenceInput`. [BCOS] is O. F. Brevig,
-A. Chirre, J. Ortega-Cerdà and K. Seip, *Point evaluation in Paley–Wiener spaces*, J. Anal. Math.
-153 (2024), 595–670.
+Plane*, Thm. 3.6.9). [BCOS] is O. F. Brevig, A. Chirre, J. Ortega-Cerdà and K. Seip, *Point
+evaluation in Paley–Wiener spaces*, J. Anal. Math. 153 (2024), 595–670.
 
-### Literature inputs proved from Tau Ceti
+### Proved literature inputs
 
-Nine former literature inputs are proved in [`PWExtremals/Literature/`](PWExtremals/Literature),
-each by a theorem `...Input_holds` without hypotheses, from the Tau Ceti library (tag `v4.36.0`,
-commit `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`). The docstrings of these files describe the
-bridges between the Tau Ceti statements and the inputs.
+Fifteen former literature inputs are proved in [`PWExtremals/Literature/`](PWExtremals/Literature),
+each by a theorem `...Input_holds` without hypotheses: nine from the Tau Ceti library (tag
+`v4.36.0`, commit `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`), six by new proofs. Some of the new
+proofs port code from three sibling formalizations directed by J. Ortega-Cerdà (same author,
+Apache-2.0 or no stated license, see "Third-party code"):
 
-| Input | Classical result (former source) | Lean theorem (file) | Tau Ceti declaration |
+- RudinDiag, *Contractivity of Rudin's diagonal restriction operator* (Lean v4.33; local
+  repository);
+- [weighted-l1-dirichlet](https://github.com/joaquimortega/weighted-l1-dirichlet), *A weighted
+  L¹ lower bound for polynomials*;
+- [MR1923965](https://github.com/joaquimortega/MR1923965), *Fourier frames* (Ortega-Cerdà–Seip
+  2002).
+
+The docstrings of the files describe the methods, the bridges to the Tau Ceti statements and the
+ported declarations.
+
+| Input | Classical result (former source) | Lean theorem (files) | Proof |
 | --- | --- | --- | --- |
-| `SchwarzReflectionInput` | Schwarz reflection principle (Ahlfors, §4.6.5) | `schwarzReflectionInput_holds` ([`SchwarzReflection.lean`](PWExtremals/Literature/SchwarzReflection.lean)) | `TauCeti.differentiableOn_schwarzReflection_of_symmetric` |
-| `RiemannMappingInput` | Riemann mapping theorem (Ahlfors, Ch. 6, Thm. 1) | `riemannMappingInput_holds` ([`RiemannMapping.lean`](PWExtremals/Literature/RiemannMapping.lean)) | `TauCeti.exists_isNormalizedRiemannMapOn` |
-| `MontelInput` | Montel's theorem for entire functions (Conway, Thm. VII.2.9) | `montelInput_holds` ([`Montel.lean`](PWExtremals/Literature/Montel.lean)) | `TauCeti.montel` |
-| `HopfLemmaInput` | lower Harnack inequality in a disc (Ransford, §1.3) | `hopfLemmaInput_holds` ([`HopfLemma.lean`](PWExtremals/Literature/HopfLemma.lean)) | `InnerProductSpace.HarmonicOnNhd.harnack_inequality_center` |
-| `ConformalEquivalenceInput` | univalent maps of `ℍ` with the same image differ by a real Möbius map (Ahlfors; Rudin, Thm. 12.6) | `conformalEquivalenceInput_holds` ([`ConformalEquivalence.lean`](PWExtremals/Literature/ConformalEquivalence.lean)) | `TauCeti.exists_eqOn_unitDiscStandardAutomorphismFormula_comp` (uniqueness of Riemann maps), with `TauCeti.isOpen_image_of_differentiableOn_of_injOn` and the Cayley map |
-| `HadamardPartialFractionInput` | partial-fraction expansion (3.5) of `φ'/φ` (Levin, Ch. I §10) | `hadamardPartialFractionInput_holds` ([`HadamardPartialFraction.lean`](PWExtremals/Literature/HadamardPartialFraction.lean)) | `TauCeti.OrderLE.logDeriv_eq_add_tsum`, `TauCeti.OrderLE.summable_norm_divisor_mul_one_div_sub_add_one_div` |
-| `HadamardEvenInput` | paired Hadamard product (4.1) of an even function (Levin, Lecture 4); used by no main theorem | `hadamardEvenInput_holds` ([`HadamardEven.lean`](PWExtremals/Literature/HadamardEven.lean)) | `TauCeti.hadamard_of_orderLE_one` |
-| `HerglotzRepresentationInput` | Herglotz–Nevanlinna representation (Teschl, Thm. 3.20) | `herglotzRepresentationInput_holds` ([`Herglotz.lean`](PWExtremals/Literature/Herglotz.lean)) | `TauCeti.exists_isFiniteMeasure_eq_nevanlinnaKernel_add` |
-| `StieltjesInversionInput` | Stieltjes inversion formula (Teschl, §3.4) | `stieltjesInversionInput_holds` ([`StieltjesInversion.lean`](PWExtremals/Literature/StieltjesInversion.lean)) | `MeasureTheory.tendsto_intervalIntegral_im_resolventTransform` |
+| `SchwarzReflectionInput` | Schwarz reflection principle (Ahlfors, §4.6.5) | `schwarzReflectionInput_holds` ([`SchwarzReflection.lean`](PWExtremals/Literature/SchwarzReflection.lean)) | Tau Ceti: `TauCeti.differentiableOn_schwarzReflection_of_symmetric` |
+| `RiemannMappingInput` | Riemann mapping theorem (Ahlfors, Ch. 6, Thm. 1) | `riemannMappingInput_holds` ([`RiemannMapping.lean`](PWExtremals/Literature/RiemannMapping.lean)) | Tau Ceti: `TauCeti.exists_isNormalizedRiemannMapOn` |
+| `MontelInput` | Montel's theorem for entire functions (Conway, Thm. VII.2.9) | `montelInput_holds` ([`Montel.lean`](PWExtremals/Literature/Montel.lean)) | Tau Ceti: `TauCeti.montel` |
+| `HopfLemmaInput` | lower Harnack inequality in a disc (Ransford, §1.3) | `hopfLemmaInput_holds` ([`HopfLemma.lean`](PWExtremals/Literature/HopfLemma.lean)) | Tau Ceti: `InnerProductSpace.HarmonicOnNhd.harnack_inequality_center` |
+| `ConformalEquivalenceInput` | univalent maps of `ℍ` with the same image differ by a real Möbius map (Ahlfors; Rudin, Thm. 12.6) | `conformalEquivalenceInput_holds` ([`ConformalEquivalence.lean`](PWExtremals/Literature/ConformalEquivalence.lean)) | Tau Ceti: `TauCeti.exists_eqOn_unitDiscStandardAutomorphismFormula_comp` (uniqueness of Riemann maps), with `TauCeti.isOpen_image_of_differentiableOn_of_injOn` and the Cayley map |
+| `HadamardPartialFractionInput` | partial-fraction expansion (3.5) of `φ'/φ` (Levin, Ch. I §10) | `hadamardPartialFractionInput_holds` ([`HadamardPartialFraction.lean`](PWExtremals/Literature/HadamardPartialFraction.lean)) | Tau Ceti: `TauCeti.OrderLE.logDeriv_eq_add_tsum`, `TauCeti.OrderLE.summable_norm_divisor_mul_one_div_sub_add_one_div` |
+| `HadamardEvenInput` | paired Hadamard product (4.1) of an even function (Levin, Lecture 4); used by no main theorem | `hadamardEvenInput_holds` ([`HadamardEven.lean`](PWExtremals/Literature/HadamardEven.lean)) | Tau Ceti: `TauCeti.hadamard_of_orderLE_one` |
+| `HerglotzRepresentationInput` | Herglotz–Nevanlinna representation (Teschl, Thm. 3.20) | `herglotzRepresentationInput_holds` ([`Herglotz.lean`](PWExtremals/Literature/Herglotz.lean)) | Tau Ceti: `TauCeti.exists_isFiniteMeasure_eq_nevanlinnaKernel_add` |
+| `StieltjesInversionInput` | Stieltjes inversion formula (Teschl, §3.4) | `stieltjesInversionInput_holds` ([`StieltjesInversion.lean`](PWExtremals/Literature/StieltjesInversion.lean)) | Tau Ceti: `MeasureTheory.tendsto_intervalIntegral_im_resolventTransform` |
+| `AreaInequalityInput` | area theorem `Σ n \|a_n\|² ≤ 1` for a univalent self-map of the disc (Duren, *Univalent functions*, Ch. 2) | `areaInequalityInput_holds` ([`AreaInequality.lean`](PWExtremals/Literature/AreaInequality.lean), [`AreaInequalityAux.lean`](PWExtremals/Literature/AreaInequalityAux.lean)) | New proof: Tau Ceti's area formula `TauCeti.volume_image_eq_lintegral_enorm_deriv_sq` and `∫_𝔻 \|g\|² = π Σ \|b_n\|²/(n + 1)`; the measures, polar coordinates and Parseval on circles (about 280 lines) are ported from RudinDiag |
+| `UnimodularParsevalInput` | `Σ \|a_n\|² = 1` for a self-map of the disc with unimodular radial limits a.e. (Garnett, Ch. II) | `unimodularParsevalInput_holds` ([`UnimodularParseval.lean`](PWExtremals/Literature/UnimodularParseval.lean)) | New proof (Parseval on circles of radius `r < 1`, radial limit, monotone limit), Mathlib only; the Cauchy-formula lemma `circleCoeff_eq_taylorCoeff` and a continuity lemma are ported from weighted-l1-dirichlet, the termwise integration is adapted from RudinDiag |
+| `BernsteinInput` | Bernstein's inequality `\|f'\| ≤ π sup_ℝ \|f\|` for exponential type `π` (Levin, Lecture 28) | `bernsteinInput_holds` ([`Bernstein.lean`](PWExtremals/Literature/Bernstein.lean)) | New proof, with the sharp constant `π`: M. Riesz's interpolation formula in a truncated form, Phragmén–Lindelöf and Cauchy's estimate |
+| `CartwrightLevinsonInput` | zero density `n_±(R)/R → 1` (Levin, Lecture 17), for the real functions of `PW^p` with real simple zeros and exact type `π` of the input | `cartwrightLevinsonInput_holds` ([`CartwrightLevinson.lean`](PWExtremals/Literature/CartwrightLevinson.lean) and `CartwrightLevinsonBounded`, `…Pick`, `…Poisson`, `…Count`) | New proof for the class of the input (notebook NB-012a): boundedness on `ℝ`, the Herglotz representation of a Pick function and Poisson sums from Hadamard's partial fractions (both proved from Tau Ceti), and an elementary Tauberian count; the general Cartwright–Levinson theorem is not formalized |
+| `ReproducingInput` | reproducing formulas `f = η ∗ f`, `f' = η' ∗ f` in `PW^p` (Paley–Wiener–Schwartz theorem) | `reproducingInput_holds` ([`Reproducing.lean`](PWExtremals/Literature/Reproducing.lean), [`ReproducingGauss.lean`](PWExtremals/Literature/ReproducingGauss.lean)) | New proof: Gaussian regularization, Fourier inversion and dominated convergence, with the Gaussian contour-shift bound ported from MR1923965 (`FourierFrames/Cited/PaleyWiener/Spectrum.lean`); boundedness on `ℝ` from `plancherelPolyaInput_holds` |
+| `PlancherelPolyaInput` | functions of `PW^p`, `p > 0`, are bounded on `ℝ` (Plancherel–Pólya 1937) | `plancherelPolyaInput_holds` ([`PlancherelPolya.lean`](PWExtremals/Literature/PlancherelPolya.lean), [`PlancherelPolyaAux.lean`](PWExtremals/Literature/PlancherelPolyaAux.lean)) | New proof by the window integrals of Plancherel and Pólya and two Phragmén–Lindelöf steps, with the sub-mean-value inequality from Tau Ceti's Jensen formula and maximum principle; no main theorem assumes this input, `reproducingInput_holds` uses it |
 
 ## Layout
 
@@ -127,7 +144,8 @@ bridges between the Tau Ceti statements and the inputs.
 - `PWExtremals/Proofs/`: the proofs of the statements and the assembly of the main theorems
   (`Theorem11.lean`, `MainAssembly.lean`, `PhaseRealBoundary.lean`, …), and the final theorems
   (`FinalTheorems.lean`). `PWExtremals.lean` imports everything.
-- `PWExtremals/Literature/`: the proofs of nine literature inputs from Tau Ceti.
+- `PWExtremals/Literature/`: the proofs of fifteen literature inputs, nine from Tau Ceti and six
+  by new proofs.
 - `blueprint/`: [README](blueprint/README.md) (module table and import graph), module guides
   (`modules/`), [STATUS.md](blueprint/STATUS.md) (ledger, generated by
   `python3 scripts/mkstatus.py`), [NOTEBOOK.md](blueprint/NOTEBOOK.md) (mistakes, gaps,
@@ -167,21 +185,23 @@ dot-notation lint. It exits with status 0 when there are no findings.
 
 **Comparator.** `python3 verification/run_comparator.py` runs `lake comparator` with the
 configuration [`comparator.json`](comparator.json). The challenge module `PWExtremalsChallenge` is
-the modular development (`import PWExtremals`); the solution module `PWExtremalsStandalone` is a
-single file importing only Mathlib (and a Lean core module for a cache reset), generated from it
-by `verification/assemble.py`; it now also inlines the Tau Ceti modules that the development
-imports (204 modules), so that it still imports nothing beyond Mathlib. For the 65 theorems listed
-in `comparator.json` (the final theorems `theorem11_final`, `theorem12_final`, `theorem13_final`,
-`theorem14_final` and `positiveIntegral_final`, the nine theorems `...Input_holds`, the earlier
-assemblies from the literature inputs, the reductions `theorem11_of_inputs` and
-`theorem12_of_statements`, and results across the modules), Comparator checks that the standalone
-file proves the same statements, that only `propext`, `Classical.choice` and `Quot.sound` are
-used, and that the Lean kernel accepts the proofs. Result with the Tau Ceti modules inlined: to be
-updated (number of theorems accepted, size and SHA-256 of the checked standalone file). The
-previous run (10 December 2026), before the Tau Ceti dependency, accepted all 51 theorems then
-listed ("Your solution is okay!"), for a standalone file with SHA-256
-`5bbd2c57887239c799dda9f50cb840945c3176acd686df4c12d23f6f4a94b14e`. Details in
-[`verification/README.md`](verification/README.md).
+the modular development (`import PWExtremals`). The solution module `PWExtremalsStandalone` is a
+single file generated by `verification/assemble.py`: it inlines the 110 modules of the
+development and the 211 Tau Ceti modules they import, so that it imports only Mathlib (and a Lean
+core module for a cache reset). Inlining Tau Ceti needs two adjustments, described in
+[`verification/README.md`](verification/README.md). After each Tau Ceti block the generator marks
+`irreducible` the definitions that the module does not expose (88 definitions in 48 modules),
+which restores their opacity across module boundaries during elaboration; the kernel declarations
+do not change. And the table `PATCHES` applies 10 replacements to the inlined copies of 7 Tau Ceti
+modules, where name resolution or simp sets differ in the single file; only proofs and the
+spelling of names change, never statements. For the 71 theorems listed in `comparator.json` (the
+five final theorems, the fifteen theorems `...Input_holds`, the earlier assemblies, the reductions
+`theorem11_of_inputs` and `theorem12_of_statements`, and results across the modules), Comparator
+checks that the standalone file proves the same statements, that only `propext`,
+`Classical.choice` and `Quot.sound` are used, and that the Lean kernel accepts the proofs.
+**Result (10 December 2026):** all 71 theorems accepted ("Your solution is okay!"), for a
+standalone file of 95,424 lines with SHA-256
+`1a8977b5836b7fe1acd2193fa6bf730d1cd571fda24b064f92a9297d15e0c02a`.
 
 ## Third-party code
 
@@ -191,6 +211,13 @@ the repository. The generated standalone file `verification/PWExtremalsStandalon
 source of the Tau Ceti modules that the development imports (Apache-2.0, copyright their authors).
 The checks in `verification/tauceti/` are adapted from Tau Ceti's tools (TauCetiTools,
 Apache-2.0).
+
+Parts of `PWExtremals/Literature/` are ported from sibling formalizations directed by
+J. Ortega-Cerdà, as the file docstrings record: from RudinDiag (`AreaInequalityAux.lean`, and the
+termwise integration in `UnimodularParseval.lean`), from
+[weighted-l1-dirichlet](https://github.com/joaquimortega/weighted-l1-dirichlet) (Apache-2.0;
+`UnimodularParseval.lean`) and from [MR1923965](https://github.com/joaquimortega/MR1923965)
+(Apache-2.0; `ReproducingGauss.lean`).
 
 ## License
 

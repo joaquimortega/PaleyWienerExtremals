@@ -9,8 +9,9 @@ Usage (from anywhere): python3 scripts/mkstatus.py
 * The section "Main theorems" lists the hypotheses of the final theorems
   (`Proofs/FinalTheorems.lean`) and of the earlier assemblies, read from their signatures.
 * The files of `PWExtremals/Literature/` imported by `PWExtremals.lean` are read separately:
-  their theorems `...Input_holds` prove literature inputs, most from the Tau Ceti library (column
-  "Proved in Lean" of the input table; the Tau Ceti declarations are listed in `status_data.py`).
+  their theorems `...Input_holds` prove literature inputs, nine from Tau Ceti declarations and the
+  others by new proofs (column "Proved in Lean" of the input table; the Tau Ceti declarations
+  and the methods of the new proofs are listed in `TAUCETI` and `OWN` of `status_data.py`).
   Their other declarations do not enter the ledger.
 * Header, notes, sources and plan notes are in `status_data.py`.
 * `blueprint/README.md`: the topological order, the column "Direct imports" of the module table
@@ -37,7 +38,7 @@ D, SRC, PAPER = DATA['D'], DATA['SRC'], DATA['PAPER']
 HEADER, NOTES, MAIN = DATA['HEADER'], DATA['NOTES'], DATA['MAIN']
 SUPPLIERS, EXPAND = DATA['SUPPLIERS'], DATA['EXPAND']
 DATA_PREDICATES, GUIDE_NOTES = DATA['DATA_PREDICATES'], DATA['GUIDE_NOTES']
-TAUCETI = DATA['TAUCETI']
+TAUCETI, OWN = DATA['TAUCETI'], DATA['OWN']
 
 LEAN = sorted((ROOT / 'PWExtremals').glob('*.lean'))
 PROOFS = sorted((ROOT / 'PWExtremals' / 'Proofs').glob('*.lean'))
@@ -47,7 +48,7 @@ MAIN_THEOREMS = ['theorem11_of_literature', "theorem13_of_literature'",
                  "theorem14_of_literature'", 'theorem14_nonInteger_of_literature',
                  "theorem12_of_literature'", 'theorem12_of_literature_only',
                  'theorem14_of_literature_only', 'positiveIntegral_of_literature']
-# The main theorems with the literature inputs proved from Tau Ceti discharged.
+# The main theorems with the proved literature inputs discharged.
 FINAL_THEOREMS = ['theorem11_final', 'theorem13_final', 'theorem14_final', 'theorem12_final',
                   'positiveIntegral_final']
 
@@ -280,6 +281,11 @@ for f in LITERATURE:
         assert head not in PROVED_INPUTS, head
         PROVED_INPUTS[head] = d
 assert set(TAUCETI) <= set(PROVED_INPUTS), set(TAUCETI) - set(PROVED_INPUTS)
+assert not set(TAUCETI) & set(OWN), set(TAUCETI) & set(OWN)
+assert set(OWN) == set(PROVED_INPUTS) - set(TAUCETI), set(OWN) ^ (set(PROVED_INPUTS) - set(TAUCETI))
+for n, (files, _) in OWN.items():
+    for x in files:
+        assert 'Literature.' + x in lit_seen, f'OWN[{n}]: no file Literature/{x}.lean'
 for n, names in TAUCETI.items():
     text = (ROOT / relpath(PROVED_INPUTS[n]['module'])).read_text()
     for x in names:
@@ -415,7 +421,8 @@ def main_hyps(name):
         ty = re.sub(r'\s+', ' ', m.group(1)).strip()
         proved = sorted(idents(ty) & set(PROVED_INPUTS))
         if idents(ty) & STMTS:
-            tag = 'open target'
+            done = all(status(x)[0] == 'proved' for x in idents(ty) & STMTS)
+            tag = 'statement hypothesis, proved' if done else 'open target'
         elif proved:
             tag = 'literature input, proved: ' + ', '.join(proved_ref(x) for x in proved)
         else:
@@ -430,10 +437,19 @@ for name in FINAL_THEOREMS:
     if set(main_thm(name)['hyps']) & set(PROVED_INPUTS):
         print(f"warning: {name} still assumes the proved inputs "
               f"{sorted(set(main_thm(name)['hyps']) & set(PROVED_INPUTS))}", file=sys.stderr)
+def input_names(name):
+    """The literature inputs among the hypotheses of `name`, in the order of the binders."""
+    out = []
+    for b in main_thm(name)['binders']:
+        out += [x for x in re.findall(r"[A-Za-z_][\w'.]*", b) if x in INPUTS and x not in out]
+    return ', '.join(code(x) for x in out)
+
+
 main = MAIN
 for name in FINAL_THEOREMS + MAIN_THEOREMS:
     main = main.replace(f'<<hyps:{name}>>', main_hyps(name))
     main = main.replace(f'<<n:{name}>>', str(len(main_thm(name)['binders'])))
+    main = main.replace(f'<<names:{name}>>', input_names(name))
 assert '<<' not in main
 main_inputs, final_inputs = {}, {}
 for names, acc in ((MAIN_THEOREMS, main_inputs), (FINAL_THEOREMS, final_inputs)):
@@ -469,9 +485,8 @@ totals = (f"Totals: {len(STMTS)} statements: {counts['proved']} proved, "
           f"{counts['conditional']} conditional, {counts['open']} open, "
           f"{counts['predicate']} predicates; {len(INPUTS)} literature inputs "
           f"({len(PROVED_INPUTS)} proved in {len(LITERATURE)} files of "
-          f"`PWExtremals/Literature/`, "
-          f"{len(set(TAUCETI) & set(PROVED_INPUTS))} of them from Tau Ceti; "
-          f"{len(INPUTS) - len(PROVED_INPUTS)} assumed); "
+          f"`PWExtremals/Literature/`, {len(TAUCETI)} from Tau Ceti declarations and "
+          f"{len(OWN)} by new proofs; {len(INPUTS) - len(PROVED_INPUTS)} assumed); "
           f"{sum(1 for t in thms if t['module'] in top_modules)} theorems in the statement files "
           f"and {sum(1 for t in thms if t['module'].startswith('Proofs.'))} in "
           f"{len(proof_modules)} proof files.")
@@ -493,8 +508,10 @@ lines.append('')
 
 # literature inputs
 lines.append('## Literature inputs\n')
-lines.append('*Proved in Lean*: the theorem of `PWExtremals/Literature/` proving the input and the '
-             'main Tau Ceti declarations it uses. *Final theorems*: the final theorems '
+lines.append('*Proved in Lean*: the theorem of `PWExtremals/Literature/` proving the input, with '
+             'either the main Tau Ceti declarations it uses or the further files and the method '
+             'of the new proof (code ported from sibling formalizations is named in the '
+             'docstrings of the files). *Final theorems*: the final theorems '
              '(`Proofs/FinalTheorems.lean`) taking the input as a hypothesis. '
              '*Earlier assemblies*: the reductions taking it as a hypothesis.\n')
 lines.append('| Input | Module | Source | Proved in Lean | Final theorems | Earlier assemblies |')
@@ -507,9 +524,13 @@ for n in sorted(INPUTS):
     src = SRC.get(n) or '; '.join(dict.fromkeys(cites)) or '—'
     used = ', '.join(code(x) for x in main_inputs.get(n, [])) or 'none'
     final = ', '.join(code(x) for x in final_inputs.get(n, [])) or 'none'
-    if n in PROVED_INPUTS:
-        proof = f"**proved**: {proved_ref(n)}" + (
-            ", from Tau Ceti's " + ', '.join(code(x) for x in TAUCETI[n]) if n in TAUCETI else '')
+    if n in TAUCETI:
+        proof = (f"**proved**: {proved_ref(n)}, from Tau Ceti's "
+                 + ', '.join(code(x) for x in TAUCETI[n]))
+    elif n in OWN:
+        files, how = OWN[n]
+        more = (' (with ' + ', '.join(f'`{x}.lean`' for x in files) + ')') if files else ''
+        proof = f"**proved**: {proved_ref(n)}{more}, new proof: {how}"
     else:
         proof = 'no (hypothesis)'
     lines.append(f"| {code(n)} | {code(d['module'])} | {src} | {proof} | {final} | {used} |")

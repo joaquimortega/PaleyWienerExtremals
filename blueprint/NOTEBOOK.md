@@ -36,46 +36,63 @@ summary table).
   `PWExtremals/MainTheorems.lean`.
 - Their final forms, in `PWExtremals/Proofs/FinalTheorems.lean`, are Lean theorems whose
   hypotheses are the remaining literature inputs (`...Input`) only.
-- Nine literature inputs are proved in `PWExtremals/Literature/` from the Tau Ceti library (tag
-  v4.36.0, commit `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`, a Lake dependency): Schwarz
-  reflection (`schwarzReflectionInput_holds`), the Riemann mapping theorem
-  (`riemannMappingInput_holds`), Montel (`montelInput_holds`), Harnack's inequality
-  (`hopfLemmaInput_holds`), $\operatorname{Aut}\mathbb H$ (`conformalEquivalenceInput_holds`),
-  the Hadamard partial fractions (`hadamardPartialFractionInput_holds`), the even Hadamard product
-  (`hadamardEvenInput_holds`, used by no main theorem), the Herglotz–Nevanlinna representation
-  (`herglotzRepresentationInput_holds`) and Stieltjes inversion (`stieltjesInversionInput_holds`).
+- The remaining inputs are, for Theorems 1.1, 1.3 and 1.4, the four specific to this problem:
+  existence of extremals and uniqueness for $p\ge1$ [LevinLubinsky] (`ExtremalExistenceInput`,
+  `UniquenessOneLeInput`) and the corrected [BCOS] Lemmas 3.2 and 3.3(a)
+  (`MultiplicityBoundInput`, `OrthogonalityInput`). Formula (1.7) needs three of them (not
+  existence); Theorem 1.2 needs the four and `HardyPoissonInput`, `BoundedImaginaryPartInput`
+  and `ExtendedMinimumPrincipleInput`.
+- Fifteen of the 22 literature inputs are proved in `PWExtremals/Literature/`, by theorems
+  `...Input_holds` without hypotheses.
+  - Nine from the Tau Ceti library (tag v4.36.0, commit
+    `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`, a Lake dependency): Schwarz reflection
+    (`schwarzReflectionInput_holds`), the Riemann mapping theorem (`riemannMappingInput_holds`),
+    Montel (`montelInput_holds`), Harnack's inequality (`hopfLemmaInput_holds`),
+    $\operatorname{Aut}\mathbb H$ (`conformalEquivalenceInput_holds`), the Hadamard partial
+    fractions (`hadamardPartialFractionInput_holds`), the even Hadamard product
+    (`hadamardEvenInput_holds`, used by no main theorem), the Herglotz–Nevanlinna representation
+    (`herglotzRepresentationInput_holds`) and Stieltjes inversion
+    (`stieltjesInversionInput_holds`).
+  - Six by new proofs, partly ported from sibling formalizations: the area inequality
+    (`areaInequalityInput_holds`; Tau Ceti's area formula, with polar coordinates and Parseval on
+    circles ported from RudinDiag), unimodular Parseval (`unimodularParsevalInput_holds`; lemmas
+    ported from weighted-l1-dirichlet and RudinDiag), Bernstein's inequality with the sharp
+    constant $\pi$ (`bernsteinInput_holds`; M. Riesz's interpolation formula), the
+    Cartwright–Levinson density for the class of the input (`cartwrightLevinsonInput_holds`,
+    NB-012a), the reproducing formula (`reproducingInput_holds`; Gaussian bounds ported from
+    MR1923965) and the Plancherel–Pólya theorem (`plancherelPolyaInput_holds`, used by the proof
+    of the reproducing formula).
 - The earlier assemblies (`theorem11_of_literature`, `theorem13_of_literature'`,
   `theorem14_of_literature_only`, `theorem12_of_literature_only`,
-  `positiveIntegral_of_literature`) take all their literature inputs, the nine proved ones
-  included, as hypotheses; the final theorems apply them to the `...Input_holds` theorems.
+  `positiveIntegral_of_literature`) take all their literature inputs, the proved ones included,
+  as hypotheses; the final theorems apply them to the `...Input_holds` theorems.
 - The project admits only the axioms `propext`, `Classical.choice` and `Quot.sound`. There is no
   `sorry` and no `axiom`.
 
 The main theorems:
 - **Theorem 1.1** is `theorem11_final`, assembled as `theorem11_of_literature`
-  (`PWExtremals/Proofs/Theorem11.lean`). Its nine remaining inputs:
+  (`PWExtremals/Proofs/Theorem11.lean`). Its four remaining inputs:
   - existence of extremals, and uniqueness for $p\ge1$ [LevinLubinsky];
   - for $p<1$, the [BCOS] first-variation results (`MultiplicityBoundInput`,
-    `OrthogonalityInput`);
-  - Cartwright–Levinson, the reproducing formula, and Bernstein;
-  - Parseval for unimodular boundary values, and the area formula.
+    `OrthogonalityInput`).
 
-  $\operatorname{Aut}\mathbb H$, Hadamard and the Riemann mapping theorem, also assumed by
-  `theorem11_of_literature`, are proved from Tau Ceti.
+  The other eight inputs of `theorem11_of_literature` are proved: $\operatorname{Aut}\mathbb H$,
+  Hadamard and the Riemann mapping theorem from Tau Ceti; Cartwright–Levinson, the reproducing
+  formula, Bernstein, unimodular Parseval and the area formula by new proofs.
 - **Theorem 1.3** is `theorem13_final`, assembled as `theorem13_of_literature'`
-  (`PWExtremals/Proofs/PhaseRealBoundary.lean`). Its nine remaining inputs are those above, with
+  (`PWExtremals/Proofs/PhaseRealBoundary.lean`). Its four remaining inputs are those above, with
   the [BCOS] inputs for every $p>0$; the Herglotz–Nevanlinna representation and Schwarz
   reflection, also assumed by `theorem13_of_literature'`, are proved from Tau Ceti.
 - **Theorem 1.4 for non-integer $2/p$** (unique odd expansion, radius 0) is conditional only on
   the inputs of `theorem13_of_literature'`: `theorem14_nonInteger_of_literature`, in
   `PWExtremals/Proofs/Theorem14NonInteger.lean`; `theorem14_final` covers this case.
-- **Theorem 1.4** is `theorem14_final`, with the nine remaining inputs of Theorem 1.3 (Stieltjes
+- **Theorem 1.4** is `theorem14_final`, with the four remaining inputs of Theorem 1.3 (Stieltjes
   inversion is proved from Tau Ceti). It is assembled from `theorem14_of_literature'`, which
   assumes the inputs of `theorem13_of_literature'`, Stieltjes inversion, and, only when
   $2/p\in\mathbb N$, `IntegerCaseHerglotzStatement` (NB-088) and `EndpointIntegrabilityStatement`
   (NB-090); both are proved from literature inputs (`integerCaseHerglotz`,
   `endpointIntegrability_of_literature`), which gives `theorem14_of_literature_only`.
-- **Theorem 1.2** is `theorem12_final`, with twelve remaining inputs: those of Theorem 1.3;
+- **Theorem 1.2** is `theorem12_final`, with seven remaining inputs: those of Theorem 1.3;
   Hardy–Poisson and bounded imaginary part; the extended minimum principle (Montel and
   Hopf–Harnack are proved from Tau Ceti). Its three former open targets are proved:
   `RegularizedIdentityStatement` (NB-047) as `regularizedIdentity`, `CorrectionInHardyStatement`
@@ -83,7 +100,7 @@ The main theorems:
   `keyInequality`. This gives `theorem12_of_literature_only` (`PWExtremals/Proofs/Theorem12.lean`),
   from which `theorem12_final` is assembled.
 - **Formula (1.7)** (`PositiveIntegralStatement`, for $p>2$) is not part of `Theorem13`. It is
-  `positiveIntegral_final`, with eight remaining inputs (those of Theorem 1.3 without existence),
+  `positiveIntegral_final`, with three remaining inputs (those of Theorem 1.3 without existence),
   assembled as `positiveIntegral_of_literature`, with the absolute monotonicity
   `absolutelyMonotone_of_literature` (`PWExtremals/Proofs/Formula17.lean`);
   `ContourKernelStatement` (NB-085) and `PhaseQuadrantAsymptoticStatement` are proved.
@@ -346,6 +363,8 @@ $|\varphi_p'|\le\pi$), followed by the intermediate value theorem.
 only $|\varphi_p(\xi)|\ge2^{-1/p}$.
 
 **Lean.** `TailEstimate.ThresholdStatement`, `threshold` (proved from `BernsteinInput`).
+`BernsteinInput` is proved, with the sharp constant $\pi$: `bernsteinInput_holds`
+(`PWExtremals/Literature/Bernstein.lean`).
 
 **Verified.** Staging A1, CONFIRMED by reviewer A.
 
@@ -413,7 +432,9 @@ bounded case, which suffices for extremals); `peetre_of_bounded` and `PeetreBoot
 (proved).
 Status: `PeetreBoundedStatement` is proved as `peetreBounded`
 (`PWExtremals/Proofs/LocalMaximal.lean`); `PeetreBootstrapStatement` is proved as `peetreBootstrap`
-(`PWExtremals/LocalMaximal.lean`).
+(`PWExtremals/LocalMaximal.lean`). `PlancherelPolyaInput` is proved by the window-integral
+argument of Plancherel and Pólya: `plancherelPolyaInput_holds`
+(`PWExtremals/Literature/PlancherelPolya.lean`).
 
 **Verified.** Staging A4, CONFIRMED by reviewer A for the gap. The relabelling remark is
 cosmetic. The Comment. Math. Helv. reference was confirmed by reviewer A.
@@ -466,6 +487,7 @@ $\varphi_p$ has exact type $\pi$), the limits in \eqref{eq:LC} hold by a classic
 - `SimpleZeros.CartwrightLevinsonInput` has realness and exact type as hypotheses. Realness is
   necessary: $e^{i\pi z/2}\operatorname{sinc}(\pi z/2)$ has density $\frac12$.
 - `Competitors.IsExtremal.comp_mul_not_mem_PW` and `SimpleZeros.zeroDensity_of` are proved.
+- `CartwrightLevinsonInput` is proved as `cartwrightLevinsonInput_holds` (NB-012a).
 
 **Verified.** Staging A9, CONFIRMED by reviewer A, who refined the wording. The same item appears
 in the `Competitors` and `SimpleZeros` guides.
@@ -1220,6 +1242,9 @@ arc point is from the `ImageDomain` and `ConformalImage` guides.
 Status: `BoundarySurjectivityStatement` is proved as `boundarySurjectivity`
 (`PWExtremals/Proofs/BoundarySurjectivity.lean`). `RiemannMappingInput` is now proved from Tau
 Ceti: `riemannMappingInput_holds` (`PWExtremals/Literature/RiemannMapping.lean`).
+`UnimodularParsevalInput` and `AreaInequalityInput` are proved: `unimodularParsevalInput_holds`
+(`PWExtremals/Literature/UnimodularParseval.lean`) and `areaInequalityInput_holds`
+(`PWExtremals/Literature/AreaInequality.lean`, with Tau Ceti's area formula).
 
 **Verified.** Staging C7, CONFIRMED by reviewer C.
 
@@ -3221,7 +3246,7 @@ counter-reviewed.
 
 ## Summary table
 
-110 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-046a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a, NB-085a, NB-085b, NB-085c, NB-087a, NB-087b, NB-089a): 15 errors, 31 gaps, 38 clarifications, 16 simplifications, 10 typos.
+111 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-012a, NB-014a, NB-016a, NB-019a, NB-046a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a, NB-085a, NB-085b, NB-085c, NB-087a, NB-087b, NB-089a): 15 errors, 31 gaps, 38 clarifications, 17 simplifications, 10 typos.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
