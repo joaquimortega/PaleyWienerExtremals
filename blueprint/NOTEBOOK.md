@@ -76,9 +76,9 @@ The open formalization targets are now two, both for formula (1.7): `ContourKern
 `endpointIntegrability_of_literature`).
 
 **Caveats.**
-- The docstring of `IntegerCaseHerglotzStatement` says that its hypothesis list may be incomplete.
-  If it is false as stated, the integer case of Theorem 1.4 is vacuous. (`CorrectionInHardyStatement`,
-  which carried the same warning, is now proved.)
+- The docstrings of `IntegerCaseHerglotzStatement` and `CorrectionInHardyStatement` warned that
+  their hypothesis lists might be incomplete; both statements are now proved (from literature
+  inputs), so the warning no longer affects any main theorem.
 - `RegularizedIdentityStatement` is now proved (`regularizedIdentity`); the earlier concern about
   a missing hypothesis was unfounded.
 - `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem, but it is not stated in this
@@ -2913,9 +2913,9 @@ $\mu_p(-\bar z)=-\overline{\mu_p(z)}$, but oddness is not needed.
 **Correction.** Tex 1325: "since $\mu_p(z)\to z $ when $z\to \infty$" → "since $\mu_p(z)-z\to0$
 when $z\to\infty$ (by Lemma~\ref{lem:Laplace}, as $\mu_p(z)=\varrho_p^{-1}(z-\frac1p+\frac12)$)".
 
-**Lean.** `ZeroExpansion.IntegerCaseHerglotzStatement` is an open formalization target. Its hypothesis list
-is still open: review F (RC4) and `blueprint/STATUS.md` list $\mu_p(z)-z\to0$ and
-$\mu_p(s_n)=\tau_n$ among the missing hypotheses.
+**Lean.** `ZeroExpansion.IntegerCaseHerglotzStatement` is proved as `integerCaseHerglotz`
+(`PWExtremals/Proofs/IntegerCaseHerglotz.lean`), from the literature inputs of §§2–6, which supply
+$\mu_p(z)-z\to0$ and $\mu_p(s_n)=\tau_n$ (earlier listed as missing hypotheses).
 
 **Verified.** Staging F13 (normalization part), CONFIRMED by reviewer F with a correction: F13's
 "needs $\mu_p(-\bar z)=-\overline{\mu_p(z)}$" is too strong. The text is reviewer F's new
