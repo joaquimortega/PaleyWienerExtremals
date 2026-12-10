@@ -12,13 +12,14 @@ project:
     p > 0 (Theorem 1.1); C¹ dependence of the extremal value 𝓜_p on p, with formula (1.6), and
     strict monotonicity of p 𝓜_p (Theorem 1.2); the cosine representation of φ_p and the analytic
     continuation of (π² - ξ²)^{1-2/p} φ̂_p(ξ) to |Re ξ| < 3π (Theorem 1.3); and the odd
-    asymptotic expansion of the zeros with its domain of convergence (Theorem 1.4). All four are
-    proved conditionally only on literature inputs, which are named hypotheses. Fifteen of the 22
-    literature inputs are themselves proved in Lean (nine from the Tau Ceti library, six by new
-    proofs), so that the final forms of Theorems 1.1, 1.3 and 1.4 assume only the four inputs
-    specific to the problem (existence of extremals and uniqueness for p ≥ 1 [Levin–Lubinsky],
-    the corrected [BCOS] Lemmas 3.2 and 3.3(a)); Theorem 1.2 also assumes three classical inputs
-    (the H² Poisson formula, a corollary of M. Riesz's theorem, the extended minimum principle).
+    asymptotic expansion of the zeros with its domain of convergence (Theorem 1.4). All four, and
+    formula (1.7), are proved with no hypotheses (theorem11, theorem12, theorem13, theorem14 and
+    formula17 in PWExtremals/Proofs/Unconditional.lean), using only the axioms propext,
+    Classical.choice and Quot.sound. The 22 literature results that the paper uses are stated as
+    named propositions (...Input) and all proved in Lean: nine from the Tau Ceti library and
+    thirteen by new proofs, among them the four results specific to the problem that the draft
+    cites (existence of extremals and uniqueness for p ≥ 1 [Levin–Lubinsky], the corrected [BCOS]
+    Lemmas 3.2 and 3.3(a)), each by a short self-contained argument.
   authors: ["Claude Code agents (Anthropic, claude-opus-5-5)"]
   responsible_maintainers: [Joaquim Ortega-Cerdà]
   license: Apache-2.0
@@ -51,7 +52,8 @@ sources:
     note: >-
       Cited as [BCOS]. Source of MultiplicityBoundInput (Lemma 3.2, corrected form) and
       OrthogonalityInput (the orthogonality relation (1.2), Lemma 3.3(a), obtained from the
-      first-variation Lemma 3.1), and, with Levin–Lubinsky, of ExtremalExistenceInput (§2).
+      first-variation Lemma 3.1), and, with Levin–Lubinsky, of ExtremalExistenceInput (§2). All
+      three are now proved in Lean by self-contained arguments (NB-001a, NB-013a).
   - title: L_p Christoffel functions, L_p universality, and Paley–Wiener spaces
     authors: [Eli Levin, Doron S. Lubinsky]
     id: J. Anal. Math. 125 (2015), 243–283
@@ -59,7 +61,8 @@ sources:
     relationship: background
     note: >-
       Source of ExtremalExistenceInput (existence of an extremal function for every p > 0) and
-      UniquenessOneLeInput (uniqueness for p ≥ 1); the locators are still to be checked.
+      UniquenessOneLeInput (uniqueness for p ≥ 1); the locators are still to be checked. Both are
+      now proved in Lean (uniqueness for p = 1 included, NB-000a).
   - title: Lectures on Entire Functions
     authors: [B. Ya. Levin]
     id: AMS, 1996
@@ -127,8 +130,8 @@ sources:
     note: >-
       UnimodularParsevalInput and HardyPoissonInput (Ch. II); BoundedImaginaryPartInput, a
       corollary of M. Riesz's theorem (Ch. III) that is not stated in this form in the
-      literature (derivation in its docstring). UnimodularParsevalInput is now proved in Lean;
-      the other two remain hypotheses of theorem12_final.
+      literature (derivation in its docstring). All three are now proved in Lean
+      (unimodularParsevalInput_holds, hardyPoissonInput_holds, boundedImaginaryPartInput_holds).
   - title: Theory of H^p Spaces
     authors: [Peter L. Duren]
     type: book
@@ -160,7 +163,7 @@ sources:
     relationship: background
     note: >-
       HopfLemmaInput (lower Harnack inequality), now proved in Lean from the Tau Ceti library, and
-      ExtendedMinimumPrincipleInput, a hypothesis of theorem12_final.
+      ExtendedMinimumPrincipleInput, now proved in Lean (extendedMinimumPrincipleInput_holds).
   - title: Elliptic Partial Differential Equations of Second Order
     authors: [David Gilbarg, Neil S. Trudinger]
     type: book
@@ -185,11 +188,15 @@ related_formalizations:
       riemannMappingInput_holds, montelInput_holds, hopfLemmaInput_holds (Harnack's inequality),
       conformalEquivalenceInput_holds (univalent maps of the half-plane with the same image),
       hadamardPartialFractionInput_holds, hadamardEvenInput_holds (used by no main theorem),
-      herglotzRepresentationInput_holds and stieltjesInversionInput_holds. Two of the six new
-      proofs also use Tau Ceti: areaInequalityInput_holds (the area formula
-      TauCeti.volume_image_eq_lintegral_enorm_deriv_sq) and plancherelPolyaInput_holds (Jensen's
-      formula and a maximum principle for functions with the sub-mean-value property). The
-      Comparator standalone file inlines the 211 Tau Ceti modules that the development imports;
+      herglotzRepresentationInput_holds and stieltjesInversionInput_holds. Several of the
+      thirteen new proofs also use Tau Ceti: areaInequalityInput_holds (the area formula
+      TauCeti.volume_image_eq_lintegral_enorm_deriv_sq), plancherelPolyaInput_holds (Jensen's
+      formula and a maximum principle for functions with the sub-mean-value property),
+      extendedMinimumPrincipleInput_holds (the strong minimum principle for harmonic functions)
+      and boundedImaginaryPartInput_holds (through the Herglotz representation and Stieltjes
+      inversion). hardyPoissonInput_holds follows the proof of Tau Ceti at its development head
+      (commit ba0390d8, Apache-2.0), from which one lemma is copied (HardyPoissonAux.lean). The
+      Comparator standalone file inlines the 213 Tau Ceti modules that the development imports;
       the definitions that these modules do not expose are marked irreducible after each block,
       and 10 patches to 7 inlined modules adjust name resolution and simp sets
       (verification/README.md).
@@ -215,6 +222,19 @@ related_formalizations:
       (Apache-2.0). The contour shift and the Gaussian bound of its L² Paley–Wiener theorem
       (FourierFrames/Cited/PaleyWiener/Spectrum.lean) are ported into
       PWExtremals/Literature/ReproducingGauss.lean, used for reproducingInput_holds.
+  - id: "BCOSNew: Lean v4.19 formalization of an earlier BCOS draft (local repository directed by J. Ortega-Cerdà, paused 24 September 2026)"
+    relationship: independent
+    note: >-
+      Earlier formalization of a related Paley–Wiener extremal paper, with no sorry; it proves
+      uniqueness of the extremal for p > 1 and the Euler first variation for p > 1, but not the
+      main theorems, and assumes existence of extremals and the properties of their zeros. Its
+      p > 1 results were ported to Lean v4.36 during this project and then superseded by the
+      proofs for every p in PWExtremals/Literature/; no code of it is in the repository.
+  - id: "BCOS_Gamma_v3: Lean v4.19 formalization of Some analytic properties of extremal functions in Paley–Wiener spaces (local repository directed by J. Ortega-Cerdà)"
+    relationship: independent
+    note: >-
+      Formalization for 1 < p < ∞ (with the BCOSSteroids and BesselZeroLaw trees); the properties
+      of the extremal function enter as assumed facts. Not used by this project.
 
 classification:
   arxiv: [math.CV, math.CA]
@@ -222,141 +242,90 @@ classification:
 
 status:
   scope: >-
-    The four main theorems are proved conditional only on named literature inputs (hypotheses
-    ...Input, listed with their sources under main_results). The final forms are in
-    PWExtremals/Proofs/FinalTheorems.lean: theorem11_final, theorem13_final and theorem14_final
-    assume only the four inputs specific to the problem (ExtremalExistenceInput and
-    UniquenessOneLeInput [Levin–Lubinsky], MultiplicityBoundInput and OrthogonalityInput, the
-    corrected [BCOS] Lemmas 3.2 and 3.3(a)); theorem12_final assumes seven (those four,
-    HardyPoissonInput, BoundedImaginaryPartInput and ExtendedMinimumPrincipleInput). Formula
-    (1.7) of the paper (not part of Theorem 1.3) is positiveIntegral_final, with three inputs
-    (UniquenessOneLeInput, MultiplicityBoundInput, OrthogonalityInput); the absolute
-    monotonicity of the Fourier transform for p > 2 is absolutelyMonotone_of_literature. Fifteen
-    of the 22 literature inputs are proved in PWExtremals/Literature/ by theorems ..._holds
-    without hypotheses: nine from the Tau Ceti library (v4.36.0, see related_formalizations):
-    Schwarz reflection, the Riemann mapping theorem, Montel's theorem, Harnack's inequality
-    (HopfLemmaInput), the automorphisms of the half-plane (ConformalEquivalenceInput), the
-    Hadamard partial-fraction expansion, the even Hadamard product, the Herglotz–Nevanlinna
-    representation and Stieltjes inversion; six by new proofs, partly ported from sibling
-    formalizations: the area inequality, unimodular Parseval, Bernstein's inequality (sharp
-    constant π, via M. Riesz's interpolation formula), the Cartwright–Levinson density for the
-    class of the input, the reproducing formula and the Plancherel–Pólya theorem. The earlier
-    assemblies theorem11_of_literature, theorem12_of_literature_only, theorem13_of_literature',
+    The four main theorems and formula (1.7) are proved with no hypotheses: theorem11, theorem12,
+    theorem13, theorem14 and formula17 (PWExtremals/Proofs/Unconditional.lean) depend only on
+    propext, Classical.choice and Quot.sound. They apply the final theorems of
+    PWExtremals/Proofs/FinalTheorems.lean (theorem11_final, theorem12_final, theorem13_final,
+    theorem14_final, positiveIntegral_final, which take the last seven literature inputs as
+    hypotheses) to the theorems ..._holds of PWExtremals/Literature/, which prove all 22
+    literature inputs without hypotheses: nine from the Tau Ceti library (v4.36.0, see
+    related_formalizations): Schwarz reflection, the Riemann mapping theorem, Montel's theorem,
+    Harnack's inequality (HopfLemmaInput), the automorphisms of the half-plane
+    (ConformalEquivalenceInput), the Hadamard partial-fraction expansion, the even Hadamard
+    product, the Herglotz–Nevanlinna representation and Stieltjes inversion; thirteen by new
+    proofs, partly ported from sibling formalizations: the area inequality, unimodular Parseval,
+    Bernstein's inequality (sharp constant π, via M. Riesz's interpolation formula), the
+    Cartwright–Levinson density for the class of the input, the reproducing formula, the
+    Plancherel–Pólya theorem, existence of extremals for every p > 0 (Montel and Fatou),
+    uniqueness for every p ≥ 1 including p = 1 (convex combinations and Liouville, NB-000a), the
+    multiplicity bound mp ≤ 1 for every p > 0 (a direct competitor, NB-013a), the orthogonality
+    relation (1.2) for every p > 0 (a real first variation, NB-001a), the Poisson formula for H²
+    of the half-plane, the bounded-imaginary-part corollary (a Pick majorant, without M. Riesz's
+    theorem) and the extended minimum principle (logarithmic barriers). The earlier assemblies
+    theorem11_of_literature, theorem12_of_literature_only, theorem13_of_literature',
     theorem14_of_literature_only and positiveIntegral_of_literature, which take all their inputs
     as hypotheses, remain as reductions. No open formalization target remains: of the 159
-    statements of the project, 156 are proved from literature inputs and 3 are hypothesis
-    predicates (ledger blueprint/STATUS.md). Literature locators marked "to be checked" in the
-    docstrings of the inputs have not been confirmed against the sources.
+    statements of the project, 156 are proved and 3 are hypothesis predicates (ledger
+    blueprint/STATUS.md). The absolute monotonicity of the Fourier transform for p > 2 is
+    absolutelyMonotone_of_literature. Literature locators marked "to be checked" in the docstrings
+    of the inputs have not been confirmed against the sources; they only record where the
+    classical results are stated.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
   main_results:
-    - declaration: PWExtremals.theorem11_final
-      file: PWExtremals/Proofs/FinalTheorems.lean
+    - declaration: PWExtremals.theorem11
+      file: PWExtremals/Proofs/Unconditional.lean
       sorry_count: 0
       axioms: [propext, Classical.choice, Quot.sound]
       comparator_config: comparator.json
+      literature_dependencies: []
       note: >-
-        Theorem 1.1 (proposition Theorem11): for every p > 0 the extremal function is unique.
-        Final form: theorem11_of_literature applied to the proofs ..._holds of its other eight
-        inputs (PWExtremals/Literature/: ConformalEquivalence, HadamardPartialFraction and
-        RiemannMapping from Tau Ceti; CartwrightLevinson, Reproducing, Bernstein,
-        UnimodularParseval and AreaInequality by new proofs). Conditional only on the four
-        inputs below, specific to the problem; MultiplicityBoundInput and OrthogonalityInput are
-        assumed only for 0 < p < 1.
-      literature_dependencies:
-        - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
-          source: "Levin–Lubinsky, J. Anal. Math. 125 (2015); Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, §2 (locator to be checked)"
-        - statement: "UniquenessOneLeInput: uniqueness of the extremal function for p ≥ 1"
-          source: "Levin–Lubinsky, J. Anal. Math. 125 (2015) (locator to be checked)"
-        - statement: "MultiplicityBoundInput: a zero of order m ≥ 2 of an extremal function satisfies mp ≤ 1"
-          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.2 (corrected form)"
-        - statement: "OrthogonalityInput: the orthogonality relation (1.2) at the real zeros"
-          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.3(a), from Lemma 3.1"
-    - declaration: PWExtremals.theorem13_final
-      file: PWExtremals/Proofs/FinalTheorems.lean
+        Theorem 1.1 (proposition Theorem11): for every p > 0 the extremal function is unique. No
+        hypotheses: theorem11_final applied to extremalExistenceInput_holds,
+        uniquenessOneLeInput_holds, multiplicityBoundInput_holds and orthogonalityInput_holds.
+    - declaration: PWExtremals.theorem12
+      file: PWExtremals/Proofs/Unconditional.lean
       sorry_count: 0
       axioms: [propext, Classical.choice, Quot.sound]
       comparator_config: comparator.json
+      literature_dependencies: []
+      note: >-
+        Theorem 1.2 (proposition Theorem12, i.e. MonotonicityStatement): p ↦ 𝓜_p is C¹ with the
+        derivative formula (1.6), and p ↦ p 𝓜_p is strictly increasing. No hypotheses:
+        theorem12_final applied to the four inputs of Theorem 1.1, hardyPoissonInput_holds,
+        boundedImaginaryPartInput_holds and extendedMinimumPrincipleInput_holds.
+    - declaration: PWExtremals.theorem13
+      file: PWExtremals/Proofs/Unconditional.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: comparator.json
+      literature_dependencies: []
       note: >-
         Theorem 1.3 (proposition Theorem13): the cosine representation of φ_p and the analytic
         continuation of (π² - ξ²)^{1-2/p} φ̂_p(ξ) to |Re ξ| < 3π, positive at ±π, entire of
-        exponential type when 2/p ∈ ℤ. Final form: theorem13_of_literature' with the inputs
-        proved for theorem11_final and HerglotzRepresentationInput and SchwarzReflectionInput
-        (Tau Ceti) discharged. Conditional only on the four inputs below (MultiplicityBoundInput
-        and OrthogonalityInput for every p > 0). Formula (1.7) is not included.
-      literature_dependencies:
-        - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
-          source: "Levin–Lubinsky, J. Anal. Math. 125 (2015); Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, §2 (locator to be checked)"
-        - statement: "UniquenessOneLeInput: uniqueness of the extremal function for p ≥ 1"
-          source: "Levin–Lubinsky, J. Anal. Math. 125 (2015) (locator to be checked)"
-        - statement: "MultiplicityBoundInput: a zero of order m ≥ 2 of an extremal function satisfies mp ≤ 1"
-          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.2 (corrected form)"
-        - statement: "OrthogonalityInput: the orthogonality relation (1.2) at the real zeros"
-          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.3(a), from Lemma 3.1"
-    - declaration: PWExtremals.theorem14_final
-      file: PWExtremals/Proofs/FinalTheorems.lean
+        exponential type when 2/p ∈ ℤ. No hypotheses: theorem13_final applied to the four inputs
+        of Theorem 1.1. Formula (1.7) is formula17.
+    - declaration: PWExtremals.theorem14
+      file: PWExtremals/Proofs/Unconditional.lean
       sorry_count: 0
       axioms: [propext, Classical.choice, Quot.sound]
       comparator_config: comparator.json
+      literature_dependencies: []
       note: >-
         Theorem 1.4 (proposition Theorem14), the full zero expansion (1.8) including the integer
-        case and the closed disc of convergence. Final form: theorem14_of_literature_only with
-        the inputs proved for theorem13_final and StieltjesInversionInput (Tau Ceti)
-        discharged. Conditional only on the four inputs below, those of theorem13_final.
-      literature_dependencies:
-        - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
-          source: "Levin–Lubinsky, J. Anal. Math. 125 (2015); Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, §2 (locator to be checked)"
-        - statement: "UniquenessOneLeInput: uniqueness of the extremal function for p ≥ 1"
-          source: "Levin–Lubinsky, J. Anal. Math. 125 (2015) (locator to be checked)"
-        - statement: "MultiplicityBoundInput: a zero of order m ≥ 2 of an extremal function satisfies mp ≤ 1"
-          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.2 (corrected form)"
-        - statement: "OrthogonalityInput: the orthogonality relation (1.2) at the real zeros"
-          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.3(a), from Lemma 3.1"
-    - declaration: PWExtremals.theorem12_final
-      file: PWExtremals/Proofs/FinalTheorems.lean
+        case and the closed disc of convergence. No hypotheses: theorem14_final applied to the
+        four inputs of Theorem 1.1.
+    - declaration: PWExtremals.formula17
+      file: PWExtremals/Proofs/Unconditional.lean
       sorry_count: 0
       axioms: [propext, Classical.choice, Quot.sound]
       comparator_config: comparator.json
+      literature_dependencies: []
       note: >-
-        Theorem 1.2 (proposition Theorem12, i.e. MonotonicityStatement): p ↦ 𝓜_p is C¹ with the
-        derivative formula (1.6), and p ↦ p 𝓜_p is strictly increasing. Final form:
-        theorem12_of_literature_only with the inputs proved for theorem13_final, MontelInput and
-        HopfLemmaInput (Harnack's inequality, Tau Ceti) discharged. Conditional only on the seven
-        inputs below: the four of theorem13_final and three classical ones.
-      literature_dependencies:
-        - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
-          source: "Levin–Lubinsky, J. Anal. Math. 125 (2015); Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, §2 (locator to be checked)"
-        - statement: "UniquenessOneLeInput: uniqueness of the extremal function for p ≥ 1"
-          source: "Levin–Lubinsky, J. Anal. Math. 125 (2015) (locator to be checked)"
-        - statement: "MultiplicityBoundInput: a zero of order m ≥ 2 of an extremal function satisfies mp ≤ 1"
-          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.2 (corrected form)"
-        - statement: "OrthogonalityInput: the orthogonality relation (1.2) at the real zeros"
-          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.3(a), from Lemma 3.1"
-        - statement: "HardyPoissonInput: the Poisson representation of H² functions of the upper half-plane"
-          source: "Garnett, Bounded Analytic Functions, Ch. II"
-        - statement: "BoundedImaginaryPartInput: a holomorphic function on the upper half-plane with bounded nonnegative imaginary part is uniformly in L²(dx/(1 + x²)) on the lines Im z = y, 0 < y ≤ 1"
-          source: "corollary of M. Riesz's theorem, Garnett, Bounded Analytic Functions, Ch. III; not stated in this form in the literature (derivation in its docstring)"
-        - statement: "ExtendedMinimumPrincipleInput: the extended maximum (minimum) principle for bounded harmonic functions with nonnegative lower boundary limits off a finite set"
-          source: "Ransford, Potential Theory in the Complex Plane, Thm. 3.6.9 (theorem number to be checked)"
-    - declaration: PWExtremals.positiveIntegral_final
-      file: PWExtremals/Proofs/FinalTheorems.lean
-      sorry_count: 0
-      axioms: [propext, Classical.choice, Quot.sound]
-      comparator_config: comparator.json
-      note: >-
-        Formula (1.7) for p > 2: the Fourier transform of φ_p is 2∫ K_p(y) cosh(ξy) dy with a
-        positive kernel K_p. Final form: positiveIntegral_of_literature with its nine proved
-        inputs discharged. Conditional only on the three inputs below (those of theorem13_final
-        without ExtremalExistenceInput; MultiplicityBoundInput and OrthogonalityInput for every
-        p > 0).
-      literature_dependencies:
-        - statement: "UniquenessOneLeInput: uniqueness of the extremal function for p ≥ 1"
-          source: "Levin–Lubinsky, J. Anal. Math. 125 (2015) (locator to be checked)"
-        - statement: "MultiplicityBoundInput: a zero of order m ≥ 2 of an extremal function satisfies mp ≤ 1"
-          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.2 (corrected form)"
-        - statement: "OrthogonalityInput: the orthogonality relation (1.2) at the real zeros"
-          source: "Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, Lemma 3.3(a), from Lemma 3.1"
+        Formula (1.7) for p > 2 (PositiveIntegralStatement; not part of Theorem13). No hypotheses:
+        positiveIntegral_final applied to uniquenessOneLeInput_holds,
+        multiplicityBoundInput_holds and orthogonalityInput_holds.
     - declaration: PWExtremals.theorem11_of_literature
       file: PWExtremals/Proofs/Theorem11.lean
       sorry_count: 0
@@ -366,7 +335,7 @@ status:
         Theorem 1.1 (proposition Theorem11): for every p > 0 the extremal function is unique.
         Conditional only on the twelve literature inputs below; MultiplicityBoundInput and
         OrthogonalityInput are assumed only for 0 < p < 1. Earlier assembly: eight of these
-        inputs are proved (PWExtremals/Literature/), see theorem11_final.
+        inputs are proved (PWExtremals/Literature/), see theorem11.
       literature_dependencies:
         - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
           source: "Levin–Lubinsky, J. Anal. Math. 125 (2015); Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, §2 (locator to be checked)"
@@ -403,7 +372,7 @@ status:
         exponential type when 2/p ∈ ℤ. Conditional only on the fourteen literature inputs below
         (MultiplicityBoundInput and OrthogonalityInput for every p > 0). Formula (1.7) is not
         included. Earlier assembly: ten of these inputs are proved (PWExtremals/Literature/),
-        see theorem13_final.
+        see theorem13.
       literature_dependencies:
         - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
           source: "Levin–Lubinsky, J. Anal. Math. 125 (2015); Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, §2 (locator to be checked)"
@@ -442,7 +411,7 @@ status:
         Theorem 1.4 for non-integer 2/p: the unique odd asymptotic expansion (1.8) of the zeros,
         with radius of convergence 0. Conditional only on the same fourteen literature inputs as
         Theorem 1.3; it does not use the statements of the integer case. Earlier assembly: ten
-        of these inputs are proved (PWExtremals/Literature/); theorem14_final covers this case.
+        of these inputs are proved (PWExtremals/Literature/); theorem14 covers this case.
       literature_dependencies:
         - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
           source: "Levin–Lubinsky, J. Anal. Math. 125 (2015); Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, §2 (locator to be checked)"
@@ -481,7 +450,7 @@ status:
         Theorem 1.4 (proposition Theorem14), the full zero expansion including the integer case
         and the closed disc of convergence. Conditional only on the fourteen literature inputs below
         and StieltjesInversionInput (Teschl, §3.4). Earlier assembly: eleven of these inputs are
-        proved (PWExtremals/Literature/), see theorem14_final.
+        proved (PWExtremals/Literature/), see theorem14.
       literature_dependencies:
         - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
           source: "Levin–Lubinsky, J. Anal. Math. 125 (2015); Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, §2 (locator to be checked)"
@@ -522,7 +491,7 @@ status:
         Formula (1.7) for p > 2: the Fourier transform of φ_p is 2∫ K_p(y) cosh(ξy) dy with a
         positive kernel K_p. Conditional only on the literature inputs below (those of Theorem 1.3
         without existence and ConformalEquivalenceInput). Earlier assembly: nine of these inputs
-        are proved (PWExtremals/Literature/), see positiveIntegral_final.
+        are proved (PWExtremals/Literature/), see formula17.
       literature_dependencies:
         - statement: "UniquenessOneLeInput: uniqueness of the extremal function for p ≥ 1"
           source: "Levin–Lubinsky, J. Anal. Math. 125 (2015) (locator to be checked)"
@@ -559,7 +528,7 @@ status:
         (eleven of them since proved) and, only when 2/p is a positive integer, on
         IntegerCaseHerglotzStatement and EndpointIntegrabilityStatement, both since proved
         (integerCaseHerglotz, endpointIntegrability_of_literature; see
-        theorem14_of_literature_only and theorem14_final).
+        theorem14_of_literature_only and theorem14).
       statement_hypotheses: [IntegerCaseHerglotzStatement, EndpointIntegrabilityStatement]
       literature_dependencies:
         - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
@@ -603,7 +572,7 @@ status:
         nineteen literature inputs below: the three statements of §5.2–5.3 assumed by
         theorem12_of_literature' are proved (regularizedIdentity, correctionInHardy,
         keyInequality). Earlier assembly: twelve of these inputs are proved
-        (PWExtremals/Literature/), see theorem12_final.
+        (PWExtremals/Literature/), see theorem12.
       literature_dependencies:
         - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
           source: "Levin–Lubinsky, J. Anal. Math. 125 (2015); Brevig–Chirre–Ortega-Cerdà–Seip, Point evaluation in Paley–Wiener spaces, §2 (locator to be checked)"
@@ -653,7 +622,7 @@ status:
         derivative formula (1.6), and p ↦ p 𝓜_p is strictly increasing. Reduction: conditional on the
         nineteen literature inputs below (twelve of them since proved) and on
         RegularizedIdentityStatement, CorrectionInHardyStatement and KeyInequalityStatement, all
-        three since proved (see theorem12_of_literature_only and theorem12_final).
+        three since proved (see theorem12_of_literature_only and theorem12).
       statement_hypotheses: [RegularizedIdentityStatement, CorrectionInHardyStatement, KeyInequalityStatement]
       literature_dependencies:
         - statement: "ExtremalExistenceInput: an extremal function exists for every p > 0"
@@ -721,7 +690,7 @@ status:
 automation:
   methods:
     - method: agent
-      models: [claude-opus-5-5]
+      models: [claude-opus-5-5, claude-fable-5-2]
       framework: Claude Code
       tool_setup: >-
         Multi-agent pipeline directed by Joaquim Ortega-Cerdà. A lead agent split the paper into
@@ -731,11 +700,12 @@ automation:
         the statements, the guides and the candidate issues against the tex, often numerically;
         their verdicts produced the formalization notebook. Opus implementation agents then
         proved the statements in separate proof files without changing any statement, and the
-        lead integrated them. Agents then proved fifteen literature inputs
-        (PWExtremals/Literature/): nine from the Tau Ceti library and six by new proofs, partly
-        ported from sibling formalizations (RudinDiag, weighted-l1-dirichlet, MR1923965), and
-        stated the final theorems with those inputs discharged
-        (PWExtremals/Proofs/FinalTheorems.lean). Tooling: Lean and Mathlib 4.36.0,
+        lead integrated them. Agents then proved all 22 literature inputs
+        (PWExtremals/Literature/): nine from the Tau Ceti library and thirteen by new proofs,
+        partly ported from sibling formalizations (RudinDiag, weighted-l1-dirichlet, MR1923965)
+        or guided by Tau Ceti's development head, and stated the main theorems with all inputs
+        discharged (PWExtremals/Proofs/FinalTheorems.lean, PWExtremals/Proofs/Unconditional.lean).
+        Most of the late literature proofs were written by claude-fable-5-2 agents. Tooling: Lean and Mathlib 4.36.0,
         the Tau Ceti library at its tag v4.36.0 (commit d91980bdc255e6e50506be147ad9bcb88eb9fcc0,
         a Lake dependency declared in lakefile.toml), Lake, Comparator (lake comparator on local
         leanexport exports; the standalone solution file inlines the Tau Ceti modules used), and
@@ -749,8 +719,8 @@ automation:
   notes: >-
     Statements of results of the paper are frozen Prop-valued definitions (...Statement);
     literature inputs (...Input) are explicit hypotheses of the theorems that use them, never
-    axioms; fifteen of the 22 are proved in PWExtremals/Literature/ (nine from the Tau Ceti
-    library, six by new proofs). The ledger blueprint/STATUS.md is generated from the Lean
+    axioms; all 22 are proved in PWExtremals/Literature/ (nine from the Tau Ceti library,
+    thirteen by new proofs), so the main theorems have no hypotheses. The ledger blueprint/STATUS.md is generated from the Lean
     files.
 
 fidelity:
@@ -767,7 +737,7 @@ fidelity:
     circle: the quadrant part {x ≥ 0, y > 0, |z| ≥ a_p} lies in Ω_p (NB-063a,
     PhaseDomainQuadrantStatement), with a_p defined by the boundary value Ψ_p(a_p + i0) = -iπ/2
     (NB-063). (7) Literature results and classical theorems missing from Mathlib are named
-    hypotheses (...Input), not axioms; MultiplicityBoundInput is the corrected form of
+    propositions (...Input), not axioms, all proved in PWExtremals/Literature/; MultiplicityBoundInput is the corrected form of
     [BCOS, Lemma 3.2], OrthogonalityInput is [BCOS, Lemma 3.3(a)] (cited in the draft as
     Lemma 3.1, NB-001), and CartwrightLevinsonInput carries the realness and exact-type
     hypotheses that the draft leaves implicit (NB-012). (8) Theorem 1.2 is MonotonicityStatement
@@ -793,12 +763,15 @@ review:
     marked in the notebook as not counter-reviewed. The project was directed by Joaquim
     Ortega-Cerdà, a co-author of the source. The Lean proofs are checked by the kernel: lake
     build with warnings as errors, the quality checks of verification/quality.sh, and the
-    Comparator check of comparator.json (verification/README.md), which compares the 71 listed
-    theorems of the modular development with a standalone flattening that imports only Mathlib
-    (the 110 project modules and the 211 Tau Ceti modules they import are inlined), restricts
-    the axioms to propext, Classical.choice and Quot.sound, and replays the proofs in the
-    kernel. Comparator accepted all 71 theorems on 10 December 2026 (standalone file of 95,424
-    lines, SHA-256 9f82d4cc42212834104731b07d9e831de3baaa61a980a88d10a83c423307c98c). The
+    Comparator check of comparator.json (verification/README.md), which compares the 83 listed
+    theorems of the modular development (the five main theorems without hypotheses first) with a
+    standalone flattening that imports only Mathlib (the 119 project modules and the 213
+    Tau Ceti modules they import are inlined), restricts the axioms to propext,
+    Classical.choice and Quot.sound, and replays the proofs in the kernel. Comparator accepted
+    all 83 theorems on 10 December 2026 (standalone file of 98,311 lines, SHA-256
+    bfc2f0b9bc3add9c61a52d8ad5b7183cb69b3c436dbf588594f843f1d7820e38). The proofs of the four inputs specific to the problem and of the three classical
+    inputs of Theorem 1.2 (10 December 2026) are agent-written and kernel-checked, and are not
+    counter-reviewed by a separate agent. The
     docstrings of two statements flagged their hypothesis lists as possibly incomplete; both
     statements are proved.
 
@@ -806,67 +779,74 @@ alignment:
   namespace: PWExtremals
   statements:
     - source: Theorem 1.1 (uniqueness)
-      lean: PWExtremals.theorem11_final
-      module: PWExtremals/Proofs/FinalTheorems.lean
+      lean: PWExtremals.theorem11
+      module: PWExtremals/Proofs/Unconditional.lean
       status: proved
       note: >-
-        Conditional only on ExtremalExistenceInput, UniquenessOneLeInput, MultiplicityBoundInput
-        and OrthogonalityInput; proposition Theorem11 in PWExtremals/MainTheorems.lean. Earlier
-        assembly theorem11_of_literature (PWExtremals/Proofs/Theorem11.lean).
+        No hypotheses; proposition Theorem11 in PWExtremals/MainTheorems.lean. From
+        theorem11_final (PWExtremals/Proofs/FinalTheorems.lean) and the earlier assembly
+        theorem11_of_literature (PWExtremals/Proofs/Theorem11.lean).
     - source: Theorem 1.2 (monotonicity, (1.6))
-      lean: PWExtremals.theorem12_final
-      module: PWExtremals/Proofs/FinalTheorems.lean
+      lean: PWExtremals.theorem12
+      module: PWExtremals/Proofs/Unconditional.lean
       status: proved
       note: >-
-        Conditional only on the four inputs of Theorem 1.1, HardyPoissonInput,
-        BoundedImaginaryPartInput and ExtendedMinimumPrincipleInput. Earlier assemblies
-        theorem12_of_literature_only (PWExtremals/Proofs/Theorem12.lean) and the reduction
-        theorem12_of_literature' (PWExtremals/Proofs/PhaseRealBoundary.lean).
+        No hypotheses. From theorem12_final, the earlier assembly theorem12_of_literature_only
+        (PWExtremals/Proofs/Theorem12.lean) and the reduction theorem12_of_literature'
+        (PWExtremals/Proofs/PhaseRealBoundary.lean).
     - source: Theorem 1.3 (cosine representation and analytic continuation of φ̂_p)
-      lean: PWExtremals.theorem13_final
-      module: PWExtremals/Proofs/FinalTheorems.lean
+      lean: PWExtremals.theorem13
+      module: PWExtremals/Proofs/Unconditional.lean
       status: proved
       note: >-
-        Conditional only on the four inputs of Theorem 1.1. Earlier assembly
-        theorem13_of_literature' (PWExtremals/Proofs/PhaseRealBoundary.lean). Formula (1.7) is a
-        separate result.
+        No hypotheses. From theorem13_final and the earlier assembly theorem13_of_literature'
+        (PWExtremals/Proofs/PhaseRealBoundary.lean). Formula (1.7) is a separate result.
     - source: Formula (1.7) and §8 (positive cosh transform for p > 2)
-      lean: PWExtremals.positiveIntegral_final
-      module: PWExtremals/Proofs/FinalTheorems.lean
+      lean: PWExtremals.formula17
+      module: PWExtremals/Proofs/Unconditional.lean
       status: proved
       note: >-
-        Conditional only on UniquenessOneLeInput, MultiplicityBoundInput and OrthogonalityInput.
-        Earlier assembly positiveIntegral_of_literature (PWExtremals/Proofs/Formula17.lean); the
-        contour kernel of §8 (gap of the source, NB-085) is contourKernel_of_inputs
+        No hypotheses. From positiveIntegral_final and the earlier assembly
+        positiveIntegral_of_literature (PWExtremals/Proofs/Formula17.lean); the contour kernel of
+        §8 (gap of the source, NB-085) is contourKernel_of_inputs
         (PWExtremals/Proofs/ContourKernel.lean).
     - source: Theorem 1.4 (zero expansion (1.8) and its domain of convergence)
-      lean: PWExtremals.theorem14_final
-      module: PWExtremals/Proofs/FinalTheorems.lean
+      lean: PWExtremals.theorem14
+      module: PWExtremals/Proofs/Unconditional.lean
       status: proved
       note: >-
-        Conditional only on the four inputs of Theorem 1.1. Earlier assembly
-        theorem14_of_literature_only (PWExtremals/Proofs/Theorem14.lean), from the reduction
-        theorem14_of_literature' and the proofs of its integer-case statements.
+        No hypotheses. From theorem14_final and the earlier assembly theorem14_of_literature_only
+        (PWExtremals/Proofs/Theorem14.lean), from the reduction theorem14_of_literature' and the
+        proofs of its integer-case statements.
     - source: Existence of extremals; uniqueness for p ≥ 1
-      lean: PWExtremals.ExtremalExistenceInput, PWExtremals.UniquenessOneLeInput
-      module: PWExtremals/Uniqueness.lean
-      status: literature-dependency
-      note: Levin–Lubinsky, J. Anal. Math. 125 (2015); [BCOS, §2].
+      lean: PWExtremals.extremalExistenceInput_holds, PWExtremals.uniquenessOneLeInput_holds
+      module: PWExtremals/Literature/ExtremalExistence.lean, PWExtremals/Literature/UniquenessOneLe.lean
+      status: proved
+      note: >-
+        Formerly literature dependencies (Levin–Lubinsky, J. Anal. Math. 125 (2015); [BCOS, §2]),
+        now proved: existence by Montel and Fatou, uniqueness for every p ≥ 1 including p = 1 by
+        convex combinations and Liouville (NB-000a).
     - source: Orthogonality relation (1.2)
-      lean: PWExtremals.OrthogonalityInput
-      module: PWExtremals/CauchyTransform.lean
-      status: literature-dependency
-      note: "[BCOS, Lemma 3.3(a)]."
+      lean: PWExtremals.orthogonalityInput_holds
+      module: PWExtremals/Literature/Orthogonality.lean
+      status: proved
+      note: >-
+        Formerly [BCOS, Lemma 3.3(a)]; now proved for every p > 0 by a real first variation
+        (NB-001a).
     - source: Multiplicity of zeros ([BCOS, Lemma 3.2], used in Lemma 2.3)
-      lean: PWExtremals.MultiplicityBoundInput
-      module: PWExtremals/SimpleZeros.lean
-      status: literature-dependency
-      note: Corrected form of [BCOS, Lemma 3.2].
+      lean: PWExtremals.multiplicityBoundInput_holds
+      module: PWExtremals/Literature/MultiplicityBound.lean
+      status: proved
+      note: >-
+        Formerly the corrected form of [BCOS, Lemma 3.2]; now proved for every p > 0 by a direct
+        competitor (NB-013a).
     - source: H² Poisson formula, bounded imaginary part (M. Riesz), extended minimum principle (§5)
-      lean: PWExtremals.HardyPoissonInput, PWExtremals.BoundedImaginaryPartInput, PWExtremals.ExtendedMinimumPrincipleInput
-      module: PWExtremals/Monotonicity.lean
-      status: literature-dependency
-      note: Hypotheses of theorem12_final only (Garnett, Ch. II and III; Ransford, Thm. 3.6.9).
+      lean: PWExtremals.hardyPoissonInput_holds, PWExtremals.boundedImaginaryPartInput_holds, PWExtremals.extendedMinimumPrincipleInput_holds
+      module: PWExtremals/Literature/HardyPoisson.lean, PWExtremals/Literature/BoundedImaginaryPart.lean, PWExtremals/Literature/ExtendedMinimumPrinciple.lean
+      status: proved
+      note: >-
+        Formerly hypotheses of theorem12_final (Garnett, Ch. II and III; Ransford, Thm. 3.6.9);
+        now proved (the bounded-imaginary-part corollary without M. Riesz's theorem).
     - source: Schwarz reflection principle (literature input)
       lean: PWExtremals.schwarzReflectionInput_holds
       module: PWExtremals/Literature/SchwarzReflection.lean

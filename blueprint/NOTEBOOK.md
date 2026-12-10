@@ -34,16 +34,13 @@ summary table).
 `blueprint/STATUS.md`).**
 - The four main results are the frozen propositions `Theorem11`–`Theorem14` of
   `PWExtremals/MainTheorems.lean`.
-- Their final forms, in `PWExtremals/Proofs/FinalTheorems.lean`, are Lean theorems whose
-  hypotheses are the remaining literature inputs (`...Input`) only.
-- The remaining inputs are, for Theorems 1.1, 1.3 and 1.4, the four specific to this problem:
-  existence of extremals and uniqueness for $p\ge1$ [LevinLubinsky] (`ExtremalExistenceInput`,
-  `UniquenessOneLeInput`) and the corrected [BCOS] Lemmas 3.2 and 3.3(a)
-  (`MultiplicityBoundInput`, `OrthogonalityInput`). Formula (1.7) needs three of them (not
-  existence); Theorem 1.2 needs the four and `HardyPoissonInput`, `BoundedImaginaryPartInput`
-  and `ExtendedMinimumPrincipleInput`.
-- Fifteen of the 22 literature inputs are proved in `PWExtremals/Literature/`, by theorems
-  `...Input_holds` without hypotheses.
+- They are proved, with formula (1.7) for $p>2$, **with no hypotheses** by the theorems
+  `theorem11`, `theorem12`, `theorem13`, `theorem14` and `formula17` of
+  `PWExtremals/Proofs/Unconditional.lean`, which depend only on the axioms `propext`,
+  `Classical.choice` and `Quot.sound`.
+- These apply the final theorems of `PWExtremals/Proofs/FinalTheorems.lean` (whose hypotheses
+  were the last seven literature inputs) to the theorems `...Input_holds` of
+  `PWExtremals/Literature/`, which prove all 22 literature inputs without hypotheses.
   - Nine from the Tau Ceti library (tag v4.36.0, commit
     `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`, a Lake dependency): Schwarz reflection
     (`schwarzReflectionInput_holds`), the Riemann mapping theorem (`riemannMappingInput_holds`),
@@ -53,23 +50,31 @@ summary table).
     (`hadamardEvenInput_holds`, used by no main theorem), the Herglotz–Nevanlinna representation
     (`herglotzRepresentationInput_holds`) and Stieltjes inversion
     (`stieltjesInversionInput_holds`).
-  - Six by new proofs, partly ported from sibling formalizations: the area inequality
+  - Thirteen by new proofs, partly ported from sibling formalizations: the area inequality
     (`areaInequalityInput_holds`; Tau Ceti's area formula, with polar coordinates and Parseval on
     circles ported from RudinDiag), unimodular Parseval (`unimodularParsevalInput_holds`; lemmas
     ported from weighted-l1-dirichlet and RudinDiag), Bernstein's inequality with the sharp
     constant $\pi$ (`bernsteinInput_holds`; M. Riesz's interpolation formula), the
     Cartwright–Levinson density for the class of the input (`cartwrightLevinsonInput_holds`,
     NB-012a), the reproducing formula (`reproducingInput_holds`; Gaussian bounds ported from
-    MR1923965) and the Plancherel–Pólya theorem (`plancherelPolyaInput_holds`, used by the proof
-    of the reproducing formula).
+    MR1923965), the Plancherel–Pólya theorem (`plancherelPolyaInput_holds`); the four inputs
+    specific to the problem, by short self-contained arguments: existence of extremals for every
+    $p>0$ (`extremalExistenceInput_holds`; Montel and Fatou), uniqueness for every $p\ge1$
+    including $p=1$ (`uniquenessOneLeInput_holds`, NB-000a), the multiplicity bound $mp\le1$ for
+    every $p>0$ (`multiplicityBoundInput_holds`, NB-013a) and the orthogonality relation (1.2) for
+    every $p>0$ (`orthogonalityInput_holds`, NB-001a); and the three classical inputs of Theorem
+    1.2: the Poisson formula for $H^2$ of the half-plane (`hardyPoissonInput_holds`), the
+    bounded-imaginary-part corollary (`boundedImaginaryPartInput_holds`, by a Pick majorant,
+    without M. Riesz's theorem) and the extended minimum principle
+    (`extendedMinimumPrincipleInput_holds`).
 - The earlier assemblies (`theorem11_of_literature`, `theorem13_of_literature'`,
   `theorem14_of_literature_only`, `theorem12_of_literature_only`,
-  `positiveIntegral_of_literature`) take all their literature inputs, the proved ones included,
-  as hypotheses; the final theorems apply them to the `...Input_holds` theorems.
+  `positiveIntegral_of_literature`) take all their literature inputs as hypotheses; the final
+  theorems apply them to the `...Input_holds` theorems.
 - The project admits only the axioms `propext`, `Classical.choice` and `Quot.sound`. There is no
   `sorry` and no `axiom`.
 
-The main theorems:
+How the main theorems were assembled (the inputs called "remaining" below are now proved too):
 - **Theorem 1.1** is `theorem11_final`, assembled as `theorem11_of_literature`
   (`PWExtremals/Proofs/Theorem11.lean`). Its four remaining inputs:
   - existence of extremals, and uniqueness for $p\ge1$ [LevinLubinsky];
@@ -105,7 +110,7 @@ The main theorems:
   `absolutelyMonotone_of_literature` (`PWExtremals/Proofs/Formula17.lean`);
   `ContourKernelStatement` (NB-085) and `PhaseQuadrantAsymptoticStatement` are proved.
 
-No open formalization target remains: `IntegerCaseHerglotzStatement`,
+No open formalization target and no hypothesis remains: `IntegerCaseHerglotzStatement`,
 `EndpointIntegrabilityStatement`, `ContourKernelStatement` and `PhaseQuadrantAsymptoticStatement`
 are proved from literature inputs, and formula (1.7) is `positiveIntegral_of_literature`.
 
@@ -116,7 +121,9 @@ are proved from literature inputs, and formula (1.7) is `positiveIntegral_of_lit
 - `RegularizedIdentityStatement` is now proved (`regularizedIdentity`); the earlier concern about
   a missing hypothesis was unfounded.
 - `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem, but it is not stated in this
-  form in the literature.
+  form in the literature; it is now proved without M. Riesz's theorem. The proof of
+  `CorrectionInHardyStatement` (through the phase map of §6) does not use it, so it is a
+  hypothesis of the Theorem 1.2 chain only syntactically.
 
 **What is included.**
 - Every CONFIRMED candidate, with the reviewer's refinements applied.
@@ -210,7 +217,8 @@ argument" with "This was established in \cite[Lemma 3.3]{BCOS} by a first variat
 version (J. Anal. Math. 153 (2024)) before applying.
 
 **Lean.** External input `CauchyTransform.OrthogonalityInput` (true at every real zero of any
-multiplicity). Its docstring now cites [BCOS, Lemma 3.3(a)] (review B, R3).
+multiplicity). Its docstring now cites [BCOS, Lemma 3.3(a)] (review B, R3). Now proved for every
+$p>0$ as `orthogonalityInput_holds` (NB-001a).
 
 **Verified.** New candidate, proposed independently by reviewers A (N4) and B; not
 counter-reviewed. The numbering was checked only in the revised BCOS manuscript of the workspace.
@@ -257,7 +265,8 @@ Check against the published [BCOS] before applying; the guide `SimpleZeros.md` n
 published Theorem 1.4 still states simplicity for all $p$.
 
 **Lean.** `SimpleZeros.RealZerosStatement`, `SimpleZeros.MultiplicityBoundInput`.
-Status: `RealZerosStatement` is proved as `realZeros` (`PWExtremals/Proofs/SimpleZeros.lean`).
+Status: `RealZerosStatement` is proved as `realZeros` (`PWExtremals/Proofs/SimpleZeros.lean`);
+`MultiplicityBoundInput` is proved as `multiplicityBoundInput_holds` (NB-013a).
 
 **Verified.** New candidate, proposed by reviewer A (N1); not counter-reviewed. Based on the
 red-marked revision in the workspace.
@@ -563,7 +572,8 @@ is bounded on $\mathbb R$) and `cartwrightLevinson_of_bounded`.
 - At tex 368, replace "Since \(0<p<1/2\)" with "Since $mp<1$ and $m\ge2$ force $p<1/2$".
 
 **Lean.** `SimpleZeros.MultiplicityBoundInput` (true for every $p$; an instance of the corrected
-[BCOS, Lemma 3.1]).
+[BCOS, Lemma 3.1]). Now proved for every $p>0$ as `multiplicityBoundInput_holds`, by a direct
+competitor (NB-013a).
 
 **Verified.** Staging A8, CONFIRMED by reviewer A. If this entry is not adopted, the citation at
 tex 334 must still be fixed as in NB-002.

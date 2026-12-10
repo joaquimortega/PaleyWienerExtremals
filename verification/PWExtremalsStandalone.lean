@@ -95422,3 +95422,2890 @@ theorem positiveIntegral_final
 end PWExtremals
 end
 end Part320
+
+/- PWExtremals.Literature.ExtremalExistence
+   SHA256 391241b47df8c01df0f7b658a4dd5c2d9d2e16da0af462d2649134257c4eb17b -/
+section Part321
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# Existence of an extremal function in `PW^p`, `p > 0`
+
+Proof of the external input `ExtremalExistenceInput p` (`Uniqueness`; E. Levin and
+D. S. Lubinsky, *`L_p` Christoffel functions, `L_p` universality, and Paley–Wiener spaces*,
+J. Anal. Math. 125 (2015), 243–283; [BCOS, §2]) for every `p > 0`: the point-evaluation problem
+`inf {∫_ℝ |f|^p : f ∈ PW^p, f(0) = 1}` has a minimizer.
+
+1. The admissible class is not empty: `sinc(π z / k)^k` has exponential type `π`, takes the value
+   `1` at `0` and is `O((1 + |x|)^{-k})` on `ℝ`, so its `p`-th power is integrable when
+   `k p > 1` (`admissible_nonempty`).
+2. Take admissible `f_n` whose masses tend to the infimum `m` of the masses. By the pointwise
+   Plancherel–Pólya inequality `π |f(x)|^p ≤ 2 e^{p(π + 1)} ∫_ℝ |f|^p`, whose constant does not
+   depend on `f` (`norm_ofReal_le_of_lpMass_le`), the `f_n` are uniformly bounded on `ℝ`, and by
+   the Phragmén–Lindelöf bound `upperGrowth` they satisfy `|f_n(z)| ≤ K e^{π |Im z|}`
+   (`norm_le_mul_exp`).
+3. Montel's theorem (`montelInput_holds`) gives a subsequence converging locally uniformly to an
+   entire `g` with `g(0) = 1` and the same bound, so `g` has exponential type at most `π`.
+4. Fatou's lemma gives `∫_ℝ |g|^p ≤ m`, so `g` is admissible and minimizes the mass
+   (`exists_admissible_lpMass_le`).
+
+## Main results
+
+* `LiteratureExistenceAux.admissible_nonempty`: the admissible class is not empty.
+* `LiteratureExistenceAux.exists_admissible_lpMass_le`: the compactness step.
+* `extremalExistenceInput_holds`: `ExtremalExistenceInput p` holds for every `p > 0`.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals.LiteratureExistenceAux
+
+open MeasureTheory Complex Set Filter Topology
+
+/-! ### An admissible function -/
+
+/-- The function `z ↦ sinc(π z / k)^k`, of exponential type `π`, equal to `1` at the origin and
+`O((1 + |x|)^{-k})` on `ℝ`. -/
+def sincPow (k : ℕ) (z : ℂ) : ℂ := csinc (((Real.pi / k : ℝ) : ℂ) * z) ^ k
+
+/-- `sincPow k` takes the value `1` at the origin. -/
+theorem sincPow_zero (k : ℕ) : sincPow k 0 = 1 := by
+  simp [sincPow, csinc, dslope_same, Complex.deriv_sin]
+
+/-- `sincPow k` is entire of exponential type at most `π` for `k ≥ 1`. -/
+theorem hasExpTypeLE_sincPow {k : ℕ} (hk : 0 < k) : HasExpTypeLE (sincPow k) Real.pi := by
+  refine ⟨(hasExpTypeLE_csinc.1.comp (differentiable_id.const_mul _)).pow k, fun ε hε ↦ ?_⟩
+  obtain ⟨C, hC⟩ := hasExpTypeLE_csinc.2 (ε / Real.pi) (div_pos hε Real.pi_pos)
+  refine ⟨C ^ k, fun z ↦ ?_⟩
+  have hnorm : ‖((Real.pi / k : ℝ) : ℂ) * z‖ = Real.pi / k * ‖z‖ := by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  have h1 := hC (((Real.pi / k : ℝ) : ℂ) * z)
+  rw [hnorm] at h1
+  calc ‖sincPow k z‖ = ‖csinc (((Real.pi / k : ℝ) : ℂ) * z)‖ ^ k := norm_pow _ _
+    _ ≤ (C * Real.exp ((1 + ε / Real.pi) * (Real.pi / k * ‖z‖))) ^ k :=
+        pow_le_pow_left₀ (norm_nonneg _) h1 k
+    _ = C ^ k * Real.exp ((Real.pi + ε) * ‖z‖) := by
+        rw [mul_pow, ← Real.exp_nat_mul]
+        congr 2
+        field_simp
+
+/-- `|sinc(a x)| ≤ (1 + 1/a) / (1 + |x|)` on the real line, for `a > 0`. -/
+theorem norm_csinc_mul_le {a : ℝ} (ha : 0 < a) (x : ℝ) :
+    ‖csinc ((a * x : ℝ) : ℂ)‖ ≤ (1 + a⁻¹) * (1 + |x|)⁻¹ := by
+  have h0 : 0 < 1 + |x| := by positivity
+  rw [← div_eq_mul_inv, le_div_iff₀ h0, mul_add, mul_one]
+  refine add_le_add (norm_csinc_ofReal_le_one _) ?_
+  rcases eq_or_ne x 0 with rfl | hx
+  · simpa using ha.le
+  · have h1 := norm_csinc_ofReal_le_inv (mul_ne_zero ha.ne' hx)
+    rw [abs_mul, abs_of_pos ha, mul_inv] at h1
+    calc ‖csinc ((a * x : ℝ) : ℂ)‖ * |x| ≤ a⁻¹ * |x|⁻¹ * |x| := by gcongr
+      _ = a⁻¹ := by rw [mul_assoc, inv_mul_cancel₀ (abs_ne_zero.2 hx), mul_one]
+
+/-- `|sincPow k|^p` is integrable on `ℝ` when `k p > 1`. -/
+theorem integrable_norm_sincPow_rpow {p : ℝ} (hp : 0 < p) {k : ℕ} (hk : 0 < k)
+    (hkp : 1 < k * p) : Integrable fun x : ℝ ↦ ‖sincPow k (x : ℂ)‖ ^ p := by
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  have ha : 0 < Real.pi / k := div_pos Real.pi_pos hk'
+  have hint : Integrable fun x : ℝ ↦
+      (1 + (Real.pi / k)⁻¹) ^ (k * p : ℝ) * (1 + ‖x‖) ^ (-(k * p : ℝ)) :=
+    (integrable_one_add_norm (by simpa using hkp)).const_mul _
+  refine hint.mono'
+    (continuous_norm_rpow hp (hasExpTypeLE_sincPow hk).1.continuous).aestronglyMeasurable
+    (Eventually.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+  have h1 : ‖sincPow k (x : ℂ)‖ = ‖csinc ((Real.pi / k * x : ℝ) : ℂ)‖ ^ k := by
+    rw [sincPow, norm_pow, Complex.ofReal_mul]
+  have h3 : 0 < 1 + |x| := by positivity
+  calc ‖sincPow k (x : ℂ)‖ ^ p = ‖csinc ((Real.pi / k * x : ℝ) : ℂ)‖ ^ (k * p : ℝ) := by
+        rw [h1, Real.rpow_mul (norm_nonneg _), Real.rpow_natCast]
+    _ ≤ ((1 + (Real.pi / k)⁻¹) * (1 + |x|)⁻¹) ^ (k * p : ℝ) :=
+        Real.rpow_le_rpow (norm_nonneg _) (norm_csinc_mul_le ha x) (by positivity)
+    _ = (1 + (Real.pi / k)⁻¹) ^ (k * p : ℝ) * (1 + ‖x‖) ^ (-(k * p : ℝ)) := by
+        rw [Real.mul_rpow (by positivity) (by positivity), Real.inv_rpow h3.le,
+          Real.norm_eq_abs, Real.rpow_neg h3.le]
+
+/-- The admissible class `{f ∈ PW^p : f(0) = 1}` is not empty for `p > 0`: it contains
+`sinc(π z / k)^k` as soon as `k p > 1`. -/
+theorem admissible_nonempty {p : ℝ} (hp : 0 < p) : (Admissible p).Nonempty := by
+  obtain ⟨k, hk⟩ := exists_nat_gt (1 / p)
+  have hk0 : 0 < k := by
+    have h : (0 : ℝ) < k := (one_div_pos.2 hp).trans hk
+    exact_mod_cast h
+  have hkp : 1 < k * p := by rwa [div_lt_iff₀ hp] at hk
+  exact ⟨sincPow k, ⟨hasExpTypeLE_sincPow hk0, integrable_norm_sincPow_rpow hp hk0 hkp⟩,
+    sincPow_zero k⟩
+
+/-! ### Uniform bounds in terms of the mass -/
+
+/-- The pointwise Plancherel–Pólya bound with a constant depending only on `p` and on a bound
+for the mass: `|f(x)| ≤ (2 e^{p(π + 1)} M / π)^{1/p}` for `f ∈ PW^p` with `∫_ℝ |f|^p ≤ M`. -/
+theorem norm_ofReal_le_of_lpMass_le {p : ℝ} (hp : 0 < p) {f : ℂ → ℂ} (hf : f ∈ PW p) {M : ℝ}
+    (hM : lpMass p f ≤ M) (x : ℝ) :
+    ‖f x‖ ≤ (2 * (Real.exp (p * (Real.pi + 1)) * M) / Real.pi) ^ p⁻¹ := by
+  obtain ⟨C, hC⟩ := hf.1.2 1 one_pos
+  have h1 : ‖f x‖ ^ p ≤ 2 * (Real.exp (p * (Real.pi + 1)) * M) / Real.pi := by
+    rw [le_div_iff₀ Real.pi_pos]
+    refine (LiteraturePlancherelPolyaAux.norm_rpow_mul_pi_le hf.1.1 hC (by positivity)
+      (HasExpTypeLE.const_nonneg hC) hf.2 hp x).trans ?_
+    exact mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_left hM (Real.exp_pos _).le) zero_le_two
+  calc ‖f x‖ = (‖f x‖ ^ p) ^ p⁻¹ := (Real.rpow_rpow_inv (norm_nonneg _) hp.ne').symm
+    _ ≤ (2 * (Real.exp (p * (Real.pi + 1)) * M) / Real.pi) ^ p⁻¹ :=
+        Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) h1 (inv_nonneg.2 hp.le)
+
+/-- The Phragmén–Lindelöf bound with a constant: an entire function of exponential type at most
+`π` bounded by `K > 0` on `ℝ` satisfies `|f(z)| ≤ K e^{π |Im z|}`. -/
+theorem norm_le_mul_exp {f : ℂ → ℂ} (hf : HasExpTypeLE f Real.pi) {K : ℝ} (hK : 0 < K)
+    (hb : ∀ x : ℝ, ‖f x‖ ≤ K) (z : ℂ) : ‖f z‖ ≤ K * Real.exp (Real.pi * |z.im|) := by
+  have hb' : ∀ x : ℝ, ‖((K⁻¹ : ℝ) : ℂ) * f x‖ ≤ 1 := fun x ↦ by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 hK.le),
+      inv_mul_le_iff₀ hK, mul_one]
+    exact hb x
+  have h := upperGrowth (fun w ↦ ((K⁻¹ : ℝ) : ℂ) * f w) (hf.const_mul _) hb' z
+  rwa [norm_mul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 hK.le),
+    inv_mul_le_iff₀ hK] at h
+
+/-- An entire function with `|g(z)| ≤ K e^{π |Im z|}` has exponential type at most `π`. -/
+theorem hasExpTypeLE_of_bound {g : ℂ → ℂ} (hg : Differentiable ℂ g) {K : ℝ} (hK : 0 ≤ K)
+    (hb : ∀ z, ‖g z‖ ≤ K * Real.exp (Real.pi * |z.im|)) : HasExpTypeLE g Real.pi := by
+  refine ⟨hg, fun ε hε ↦ ⟨K, fun z ↦ (hb z).trans ?_⟩⟩
+  refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hK
+  have h1 := Complex.abs_im_le_norm z
+  nlinarith [Real.pi_pos, norm_nonneg z]
+
+/-! ### The compactness step -/
+
+/-- The compactness step: if `f_n` are admissible and their masses tend to `m`, there is an
+admissible `g` with `∫_ℝ |g|^p ≤ m`. The `f_n` are uniformly bounded by `K e^{π |Im z|}`
+(Plancherel–Pólya and Phragmén–Lindelöf), a subsequence converges locally uniformly to an entire
+`g` (Montel), and Fatou's lemma bounds the mass of `g`. -/
+theorem exists_admissible_lpMass_le {p : ℝ} (hp : 0 < p) {f : ℕ → ℂ → ℂ}
+    (hf : ∀ n, f n ∈ Admissible p) {m : ℝ}
+    (hm : Tendsto (fun n ↦ lpMass p (f n)) atTop (𝓝 m)) :
+    ∃ g ∈ Admissible p, lpMass p g ≤ m := by
+  obtain ⟨M, hM⟩ := hm.bddAbove_range
+  have hM' : ∀ n, lpMass p (f n) ≤ M := fun n ↦ hM (mem_range_self n)
+  set K : ℝ := max ((2 * (Real.exp (p * (Real.pi + 1)) * M) / Real.pi) ^ p⁻¹) 1
+  have hK : 0 < K := lt_max_of_lt_right one_pos
+  have hbound : ∀ n z, ‖f n z‖ ≤ K * Real.exp (Real.pi * |z.im|) := fun n z ↦
+    norm_le_mul_exp (hf n).1.1 hK (fun x ↦
+      (norm_ofReal_le_of_lpMass_le hp (hf n).1 (hM' n) x).trans (le_max_left _ _)) z
+  -- Montel
+  have hB : Continuous fun z : ℂ ↦ K * Real.exp (Real.pi * |z.im|) := by fun_prop
+  obtain ⟨ψ, g, hψ, hlim⟩ := montelInput_holds f _ hB (fun n ↦ (hf n).1.1.1) hbound
+  have hg : Differentiable ℂ g := by
+    rw [← differentiableOn_univ]
+    exact (tendstoLocallyUniformlyOn_univ.2 hlim).differentiableOn
+      (Eventually.of_forall fun k ↦ (hf (ψ k)).1.1.1.differentiableOn) isOpen_univ
+  have hpt : ∀ z, Tendsto (fun k ↦ f (ψ k) z) atTop (𝓝 (g z)) := fun z ↦
+    ((tendstoLocallyUniformly_iff_forall_isCompact.1 hlim) {z} isCompact_singleton).tendsto_at
+      (mem_singleton z)
+  have hgb : ∀ z, ‖g z‖ ≤ K * Real.exp (Real.pi * |z.im|) := fun z ↦
+    le_of_tendsto' (hpt z).norm fun k ↦ hbound (ψ k) z
+  have hg0 : g 0 = 1 := by
+    refine tendsto_nhds_unique (hpt 0) ?_
+    simp only [fun k ↦ (hf (ψ k)).2]
+    exact tendsto_const_nhds
+  -- Fatou
+  have hnn : ∀ (h : ℂ → ℂ), 0 ≤ᵐ[volume] fun x : ℝ ↦ ‖h (x : ℂ)‖ ^ p := fun h ↦
+    Eventually.of_forall fun x ↦ Real.rpow_nonneg (norm_nonneg _) _
+  have hFm : ∀ k, Measurable fun x : ℝ ↦ ENNReal.ofReal (‖f (ψ k) (x : ℂ)‖ ^ p) := fun k ↦
+    ENNReal.measurable_ofReal.comp
+      (continuous_norm_rpow hp (hf (ψ k)).1.1.1.continuous).measurable
+  have hFlim : ∀ x : ℝ, liminf (fun k ↦ ENNReal.ofReal (‖f (ψ k) (x : ℂ)‖ ^ p)) atTop =
+      ENNReal.ofReal (‖g (x : ℂ)‖ ^ p) := fun x ↦
+    (ENNReal.tendsto_ofReal ((hpt x).norm.rpow_const (Or.inr hp.le))).liminf_eq
+  have hFint : ∀ k, ∫⁻ x : ℝ, ENNReal.ofReal (‖f (ψ k) (x : ℂ)‖ ^ p) =
+      ENNReal.ofReal (lpMass p (f (ψ k))) := fun k ↦ by
+    rw [lpMass, ofReal_integral_eq_lintegral_ofReal (hf (ψ k)).1.2 (hnn _)]
+  have hliminf : liminf (fun k ↦ ENNReal.ofReal (lpMass p (f (ψ k)))) atTop =
+      ENNReal.ofReal m :=
+    (ENNReal.tendsto_ofReal (hm.comp hψ.tendsto_atTop)).liminf_eq
+  have hfatou := lintegral_liminf_le (μ := volume) (u := atTop) hFm
+  simp only [hFlim, hFint, hliminf] at hfatou
+  have hint : Integrable fun x : ℝ ↦ ‖g (x : ℂ)‖ ^ p := by
+    refine ⟨(continuous_norm_rpow hp hg.continuous).aestronglyMeasurable, ?_⟩
+    rw [hasFiniteIntegral_iff_ofReal (hnn g)]
+    exact hfatou.trans_lt ENNReal.ofReal_lt_top
+  have hm0 : 0 ≤ m := ge_of_tendsto' hm fun n ↦ lpMass_nonneg _ _
+  refine ⟨g, ⟨⟨hasExpTypeLE_of_bound hg hK.le hgb, hint⟩, hg0⟩, ?_⟩
+  rw [← ENNReal.ofReal_le_ofReal_iff hm0, lpMass,
+    ofReal_integral_eq_lintegral_ofReal hint (hnn g)]
+  exact hfatou
+
+end PWExtremals.LiteratureExistenceAux
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology LiteratureExistenceAux
+
+/-- Existence of an extremal function, `ExtremalExistenceInput p`, holds for every `p > 0`
+(Levin–Lubinsky; [BCOS, §2]). Proof: the set of masses of the admissible functions is not empty
+(`admissible_nonempty`) and bounded below by `0`; a minimizing sequence has, by
+`exists_admissible_lpMass_le` (Plancherel–Pólya, Phragmén–Lindelöf, Montel, Fatou), an
+admissible limit whose mass is at most the infimum. -/
+theorem extremalExistenceInput_holds : ∀ p : ℝ, 0 < p → ExtremalExistenceInput p := by
+  intro p hp
+  have hne : (lpMass p '' Admissible p).Nonempty := (admissible_nonempty hp).image _
+  have hbdd : BddBelow (lpMass p '' Admissible p) :=
+    ⟨0, by rintro _ ⟨f, -, rfl⟩; exact lpMass_nonneg p f⟩
+  obtain ⟨u, -, hu, hmem⟩ := exists_seq_tendsto_sInf hne hbdd
+  choose f hf hfu using hmem
+  have hm : Tendsto (fun n ↦ lpMass p (f n)) atTop (𝓝 (sInf (lpMass p '' Admissible p))) := by
+    simpa only [hfu] using hu
+  obtain ⟨g, hg, hle⟩ := exists_admissible_lpMass_le hp hf hm
+  exact ⟨g, hg, fun h hh ↦ hle.trans (csInf_le hbdd (mem_image_of_mem _ hh))⟩
+
+end PWExtremals
+end
+end Part321
+
+/- PWExtremals.Literature.UniquenessOneLe
+   SHA256 e281ec891fbd2b7a2c38bdb5018739cd87ac233f3f3eab373230a1e923bc5a69 -/
+section Part322
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# Uniqueness of the extremal function for `p ≥ 1`
+
+Proof of the external input `UniquenessOneLeInput p` (`Uniqueness`; the paper, tex line 107,
+cites [Levin–Lubinsky] for it) for every `p ≥ 1`, including the Hörmander–Bernhardsson case
+`p = 1`, where `L¹` is not strictly convex. One argument covers the whole range; it uses neither
+strict convexity nor the simplicity of the zeros, only that the zeros of an extremal function
+are real (`realZeros`, [BCOS, Lemma 3.2]).
+
+Let `φ`, `ψ` be extremal and `0 < t < 1`.
+
+* By the convexity of `x ↦ x ^ p`, `χ_t = (1 - t) φ + t ψ` is admissible with
+  `|χ_t|^p ≤ (1 - t) |φ|^p + t |ψ|^p` on `ℝ`. Both sides have the same integral `𝓜_p`, so
+  `χ_t` is extremal and equality holds at every real point
+  (`isExtremal_convexComb`, `norm_convexComb_rpow_eq`).
+* A zero of `χ_t` is real, hence, by the pointwise equality, a common zero of `φ` and `ψ`
+  (`eq_zero_of_convexComb_eq_zero`).
+* Therefore `ψ / φ` takes no value in `(-∞, 0]` where `φ ψ ≠ 0`
+  (`div_mem_slitPlane`): the value `-δ < 0` at `z` would make `z` a zero of `χ_t` with
+  `t = 1 / (1 + δ)`.
+* `K = (log (ψ / φ) + 2 π i)⁻¹` is then holomorphic and bounded by `1 / π` off the zeros of
+  `φ ψ`, which are isolated. By Riemann's removable singularity theorem and Liouville's theorem
+  it is constant (`eq_of_bounded_off_zeros`), so `ψ / φ = ψ(0) / φ(0) = 1` near `0`, and
+  `φ = ψ` by the identity theorem.
+
+## Main results
+
+* `uniquenessOneLeInput_holds`: `UniquenessOneLeInput p` holds for every `p ≥ 1`.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology
+
+namespace LiteratureUniquenessAux
+
+variable {p t : ℝ} {φ ψ : ℂ → ℂ}
+
+/-- Pointwise convexity: `‖(1 - t) u + t v‖ ^ p ≤ (1 - t) ‖u‖ ^ p + t ‖v‖ ^ p` for `p ≥ 1` and
+`0 ≤ t ≤ 1`. -/
+theorem norm_convexComb_rpow_le (hp : 1 ≤ p) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (u v : ℂ) :
+    ‖((1 - t : ℝ) : ℂ) * u + (t : ℂ) * v‖ ^ p ≤ (1 - t) * ‖u‖ ^ p + t * ‖v‖ ^ p := by
+  have h1 : ‖((1 - t : ℝ) : ℂ) * u + (t : ℂ) * v‖ ≤ (1 - t) * ‖u‖ + t * ‖v‖ := by
+    refine (norm_add_le _ _).trans_eq ?_
+    rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg ht0,
+      Real.norm_of_nonneg (sub_nonneg.2 ht1)]
+  have h2 := (convexOn_rpow hp).2 (norm_nonneg u) (norm_nonneg v) (sub_nonneg.2 ht1) ht0
+    (sub_add_cancel 1 t)
+  simp only [smul_eq_mul] at h2
+  exact (Real.rpow_le_rpow (norm_nonneg _) h1 (zero_le_one.trans hp)).trans h2
+
+/-- A convex combination of two admissible functions is admissible (`p ≥ 1`). -/
+theorem convexComb_mem_admissible (hp : 1 ≤ p) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    (hφ : φ ∈ Admissible p) (hψ : ψ ∈ Admissible p) :
+    (fun z ↦ ((1 - t : ℝ) : ℂ) * φ z + (t : ℂ) * ψ z) ∈ Admissible p := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have hexp := (hφ.1.1.const_mul ((1 - t : ℝ) : ℂ)).add (hψ.1.1.const_mul (t : ℂ))
+  refine ⟨⟨hexp, ?_⟩, ?_⟩
+  · refine ((hφ.1.2.const_mul (1 - t)).add (hψ.1.2.const_mul t)).mono'
+      (continuous_norm_rpow hp0 hexp.1.continuous).aestronglyMeasurable
+      (Eventually.of_forall fun x ↦ ?_)
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+    exact norm_convexComb_rpow_le hp ht0 ht1 _ _
+  · simp only [hφ.2, hψ.2, mul_one]
+    push_cast
+    ring
+
+/-- For two extremal functions and `p ≥ 1`, the convexity inequality is an equality at every
+real point: `‖(1 - t) φ x + t ψ x‖ ^ p = (1 - t) ‖φ x‖ ^ p + t ‖ψ x‖ ^ p`. Indeed the difference
+is continuous, nonnegative and has integral `≤ 0`. -/
+theorem norm_convexComb_rpow_eq (hp : 1 ≤ p) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    (hφ : IsExtremal p φ) (hψ : IsExtremal p ψ) (x : ℝ) :
+    ‖((1 - t : ℝ) : ℂ) * φ x + (t : ℂ) * ψ x‖ ^ p = (1 - t) * ‖φ x‖ ^ p + t * ‖ψ x‖ ^ p := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have hadm := convexComb_mem_admissible hp ht0 ht1 hφ.1 hψ.1
+  have hint : Integrable fun y : ℝ ↦ (1 - t) * ‖φ y‖ ^ p + t * ‖ψ y‖ ^ p :=
+    (hφ.1.1.2.const_mul (1 - t)).add (hψ.1.1.2.const_mul t)
+  have hmass : lpMass p ψ = lpMass p φ := le_antisymm (hψ.2 φ hφ.1) (hφ.2 ψ hψ.1)
+  have hzero : ∫ y : ℝ, ((1 - t) * ‖φ y‖ ^ p + t * ‖ψ y‖ ^ p -
+      ‖((1 - t : ℝ) : ℂ) * φ y + (t : ℂ) * ψ y‖ ^ p) = 0 := by
+    refine le_antisymm ?_ (integral_nonneg fun y ↦ sub_nonneg.2
+      (norm_convexComb_rpow_le hp ht0 ht1 _ _))
+    have hle := hφ.2 _ hadm
+    have hsum : ∫ y : ℝ, ((1 - t) * ‖φ y‖ ^ p + t * ‖ψ y‖ ^ p) =
+        (1 - t) * lpMass p φ + t * lpMass p ψ := by
+      rw [integral_add (hφ.1.1.2.const_mul (1 - t)) (hψ.1.1.2.const_mul t), integral_const_mul,
+        integral_const_mul]
+      rfl
+    rw [integral_sub hint hadm.1.2, hsum, hmass]
+    unfold lpMass at hle ⊢
+    linarith
+  have hcont : Continuous fun y : ℝ ↦ (1 - t) * ‖φ y‖ ^ p + t * ‖ψ y‖ ^ p -
+      ‖((1 - t : ℝ) : ℂ) * φ y + (t : ℂ) * ψ y‖ ^ p :=
+    (((continuous_norm_rpow hp0 hφ.1.1.1.1.continuous).const_mul (1 - t)).add
+      ((continuous_norm_rpow hp0 hψ.1.1.1.1.continuous).const_mul t)).sub
+      (continuous_norm_rpow hp0 hadm.1.1.1.continuous)
+  have h := eq_zero_of_integral_eq_zero hcont
+    (fun y ↦ sub_nonneg.2 (norm_convexComb_rpow_le hp ht0 ht1 _ _)) (hint.sub hadm.1.2) hzero x
+  linarith
+
+/-- A convex combination of two extremal functions is extremal (`p ≥ 1`). -/
+theorem isExtremal_convexComb (hp : 1 ≤ p) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    (hφ : IsExtremal p φ) (hψ : IsExtremal p ψ) :
+    IsExtremal p (fun z ↦ ((1 - t : ℝ) : ℂ) * φ z + (t : ℂ) * ψ z) := by
+  have hadm := convexComb_mem_admissible hp ht0 ht1 hφ.1 hψ.1
+  have hmass : lpMass p ψ = lpMass p φ := le_antisymm (hψ.2 φ hφ.1) (hφ.2 ψ hψ.1)
+  have heq : lpMass p (fun z ↦ ((1 - t : ℝ) : ℂ) * φ z + (t : ℂ) * ψ z) = lpMass p φ := by
+    have h1 : lpMass p (fun z ↦ ((1 - t : ℝ) : ℂ) * φ z + (t : ℂ) * ψ z) =
+        ∫ y : ℝ, ((1 - t) * ‖φ y‖ ^ p + t * ‖ψ y‖ ^ p) :=
+      integral_congr_ae (Eventually.of_forall fun y ↦
+        norm_convexComb_rpow_eq hp ht0 ht1 hφ hψ y)
+    rw [h1, integral_add (hφ.1.1.2.const_mul (1 - t)) (hψ.1.1.2.const_mul t),
+      integral_const_mul, integral_const_mul]
+    change (1 - t) * lpMass p φ + t * lpMass p ψ = lpMass p φ
+    rw [hmass]
+    ring
+  exact ⟨hadm, fun f hf ↦ heq.trans_le (hφ.2 f hf)⟩
+
+/-- A zero of a proper convex combination of two extremal functions (`p ≥ 1`) is a common zero:
+it is real because the combination is extremal (`realZeros`), and at a real point the pointwise
+equality `norm_convexComb_rpow_eq` forces both terms to vanish. -/
+theorem eq_zero_of_convexComb_eq_zero (hp : 1 ≤ p) (ht0 : 0 < t) (ht1 : t < 1)
+    (hφ : IsExtremal p φ) (hψ : IsExtremal p ψ) {z : ℂ}
+    (hz : ((1 - t : ℝ) : ℂ) * φ z + (t : ℂ) * ψ z = 0) : φ z = 0 ∧ ψ z = 0 := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have him : z.im = 0 :=
+    realZeros hp0 _ (isExtremal_convexComb hp ht0.le ht1.le hφ hψ) z hz
+  have hzr : z = (z.re : ℂ) := Complex.ext (by simp) (by simp [him])
+  have h := norm_convexComb_rpow_eq hp ht0.le ht1.le hφ hψ z.re
+  rw [← hzr, hz, norm_zero, Real.zero_rpow hp0.ne'] at h
+  have ha : 0 ≤ ‖φ z‖ ^ p := Real.rpow_nonneg (norm_nonneg _) _
+  have hb : 0 ≤ ‖ψ z‖ ^ p := Real.rpow_nonneg (norm_nonneg _) _
+  have h1t : 0 < 1 - t := sub_pos.2 ht1
+  have h3 : 0 ≤ (1 - t) * ‖φ z‖ ^ p := mul_nonneg h1t.le ha
+  have h4 : 0 ≤ t * ‖ψ z‖ ^ p := mul_nonneg ht0.le hb
+  have ha0 : ‖φ z‖ ^ p = 0 :=
+    (mul_eq_zero.1 (le_antisymm (by linarith) h3)).resolve_left h1t.ne'
+  have hb0 : ‖ψ z‖ ^ p = 0 :=
+    (mul_eq_zero.1 (le_antisymm (by linarith) h4)).resolve_left ht0.ne'
+  exact ⟨norm_eq_zero.1 ((Real.rpow_eq_zero (norm_nonneg _) hp0.ne').1 ha0),
+    norm_eq_zero.1 ((Real.rpow_eq_zero (norm_nonneg _) hp0.ne').1 hb0)⟩
+
+/-- For two extremal functions (`p ≥ 1`) the quotient `ψ / φ` takes no value in `(-∞, 0]` at the
+points where neither vanishes: a value `-δ < 0` at `z` makes `z` a zero of the convex combination
+with `t = 1 / (1 + δ)`, which is then a zero of `φ`. -/
+theorem div_mem_slitPlane (hp : 1 ≤ p) (hφ : IsExtremal p φ) (hψ : IsExtremal p ψ) {z : ℂ}
+    (h1 : φ z ≠ 0) (h2 : ψ z ≠ 0) : ψ z / φ z ∈ slitPlane := by
+  rw [mem_slitPlane_iff_not_le_zero]
+  intro hle
+  obtain ⟨hre, him⟩ := Complex.le_def.1 hle
+  simp only [zero_re, zero_im] at hre him
+  have hw : ψ z / φ z = ((ψ z / φ z).re : ℂ) := Complex.ext (by simp) (by simp [him])
+  set δ : ℝ := -(ψ z / φ z).re with hδ
+  have hδ0 : 0 < δ := by
+    rcases hre.lt_or_eq with hlt | heq
+    · rw [hδ]
+      linarith
+    · rw [heq, Complex.ofReal_zero] at hw
+      exact absurd hw (div_ne_zero h2 h1)
+  have hψz : ψ z = -(δ : ℂ) * φ z := by
+    have h3 : ψ z = ψ z / φ z * φ z := by field_simp
+    rw [h3, hw, hδ]
+    push_cast
+    ring
+  have hδ1 : (1 + δ : ℝ) ≠ 0 := by positivity
+  have hzero : ((1 - 1 / (1 + δ) : ℝ) : ℂ) * φ z + ((1 / (1 + δ) : ℝ) : ℂ) * ψ z = 0 := by
+    have hδ1' : (1 + δ : ℂ) ≠ 0 := by exact_mod_cast hδ1
+    rw [hψz]
+    push_cast
+    field_simp
+    ring
+  have ht1 : 1 / (1 + δ) < 1 := by
+    rw [div_lt_one (by positivity)]
+    linarith
+  exact h1 (eq_zero_of_convexComb_eq_zero hp (by positivity) ht1 hφ hψ hzero).1
+
+/-- Removable singularities and Liouville: a function that is holomorphic and bounded off the
+zero set of an entire function `g ≢ 0` is constant there. -/
+theorem eq_of_bounded_off_zeros {g K : ℂ → ℂ} (hg : Differentiable ℂ g) {z₀ : ℂ}
+    (hg0 : g z₀ ≠ 0) (hK : ∀ z, g z ≠ 0 → DifferentiableAt ℂ K z) {C : ℝ}
+    (hC : ∀ z, ‖K z‖ ≤ C) {z : ℂ} (hz : g z ≠ 0) : K z = K z₀ := by
+  classical
+  set H : ℂ → ℂ := fun w ↦ if g w = 0 then limUnder (𝓝[≠] w) K else K w with hH
+  have hopen : IsOpen {w : ℂ | g w ≠ 0} := isOpen_ne_fun hg.continuous continuous_const
+  have hHK : ∀ w, g w ≠ 0 → H w = K w := fun w hw ↦ by simp [hH, hw]
+  -- the zeros of `g` are isolated
+  have hiso : ∀ c, ∀ᶠ w in 𝓝[≠] c, g w ≠ 0 := fun c ↦ by
+    rcases (hg.analyticAt c).eventually_eq_zero_or_eventually_ne_zero with h | h
+    · exact absurd (AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero
+        (fun w _ ↦ hg.analyticAt w) isPreconnected_univ (mem_univ c) h (mem_univ z₀)) hg0
+    · exact h
+  have hHd : Differentiable ℂ H := fun c ↦ by
+    by_cases hc : g c = 0
+    · obtain ⟨s, hs, hso, hcs⟩ := eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 (hiso c))
+      have hsc : s ∈ 𝓝 c := hso.mem_nhds hcs
+      have hd : DifferentiableOn ℂ K (s \ {c}) := fun w hw ↦
+        (hK w (hs w hw.1 hw.2)).differentiableWithinAt
+      have hb : BddAbove (norm ∘ K '' (s \ {c})) :=
+        ⟨C, by rintro _ ⟨w, -, rfl⟩; exact hC w⟩
+      have hupd := Complex.differentiableOn_update_limUnder_of_bddAbove hsc hd hb
+      refine (hupd.differentiableAt hsc).congr_of_eventuallyEq ?_
+      filter_upwards [hsc] with w hw
+      rcases eq_or_ne w c with rfl | hwc
+      · simp [hH, hc]
+      · rw [Function.update_of_ne hwc, hHK w (hs w hw hwc)]
+    · refine (hK c hc).congr_of_eventuallyEq ?_
+      filter_upwards [hopen.mem_nhds hc] with w hw using hHK w hw
+  have hHb : ∀ w, ‖H w‖ ≤ C := fun w ↦ by
+    by_cases hw : g w = 0
+    · have htend : Tendsto (fun v ↦ ‖H v‖) (𝓝[≠] w) (𝓝 ‖H w‖) :=
+        ((hHd w).continuousAt.norm).mono_left nhdsWithin_le_nhds
+      refine le_of_tendsto htend ?_
+      filter_upwards [hiso w] with v hv
+      rw [hHK v hv]
+      exact hC v
+    · rw [hHK w hw]
+      exact hC w
+  have hbdd : Bornology.IsBounded (range H) :=
+    isBounded_iff_forall_norm_le.2 ⟨C, by rintro _ ⟨w, rfl⟩; exact hHb w⟩
+  rw [← hHK z hz, ← hHK z₀ hg0]
+  exact hHd.apply_eq_apply_of_bounded hbdd z z₀
+
+/-- Two extremal functions coincide when `p ≥ 1`. -/
+theorem eq_of_isExtremal (hp : 1 ≤ p) (hφ : IsExtremal p φ) (hψ : IsExtremal p ψ) : φ = ψ := by
+  have hφd : Differentiable ℂ φ := hφ.1.1.1.1
+  have hψd : Differentiable ℂ ψ := hψ.1.1.1.1
+  set K : ℂ → ℂ := fun z ↦ (Complex.log (ψ z / φ z) + 2 * Real.pi * I)⁻¹ with hK
+  have him : ∀ w : ℂ, Real.pi ≤ (Complex.log w + 2 * Real.pi * I).im := fun w ↦ by
+    have h := Complex.neg_pi_lt_arg w
+    simp only [add_im, Complex.log_im, mul_im, mul_re, re_ofNat, im_ofNat, ofReal_re, ofReal_im,
+      I_re, I_im]
+    linarith
+  have hne : ∀ w : ℂ, Complex.log w + 2 * Real.pi * I ≠ 0 := fun w h0 ↦ by
+    have h := him w
+    rw [h0, zero_im] at h
+    exact absurd h (not_le.2 Real.pi_pos)
+  have hbound : ∀ z, ‖K z‖ ≤ Real.pi⁻¹ := fun z ↦ by
+    rw [hK, norm_inv]
+    refine inv_anti₀ Real.pi_pos ((him (ψ z / φ z)).trans ?_)
+    exact (le_abs_self _).trans (Complex.abs_im_le_norm _)
+  have hg0 : φ 0 * ψ 0 ≠ 0 := by simp [hφ.1.2, hψ.1.2]
+  have hKd : ∀ z, φ z * ψ z ≠ 0 → DifferentiableAt ℂ K z := fun z hz ↦ by
+    have h1 := left_ne_zero_of_mul hz
+    have h2 := right_ne_zero_of_mul hz
+    exact (((hψd z).div (hφd z) h1).clog (div_mem_slitPlane hp hφ hψ h1 h2)).add_const _ |>.inv
+      (hne _)
+  have hconst : ∀ z, φ z * ψ z ≠ 0 → φ z = ψ z := fun z hz ↦ by
+    have h1 := left_ne_zero_of_mul hz
+    have h2 := right_ne_zero_of_mul hz
+    have hKz := eq_of_bounded_off_zeros (hφd.mul hψd) hg0 hKd hbound hz
+    simp only [hK, hφ.1.2, hψ.1.2, div_one, Complex.log_one, zero_add] at hKz
+    have hlog : Complex.log (ψ z / φ z) = 0 := by
+      have := inv_injective hKz
+      simpa using this
+    have hexp := Complex.exp_log (div_ne_zero h2 h1)
+    rw [hlog, Complex.exp_zero] at hexp
+    exact ((div_eq_one_iff_eq h1).1 hexp.symm).symm
+  have hopen : IsOpen {w : ℂ | φ w * ψ w ≠ 0} :=
+    isOpen_ne_fun (hφd.mul hψd).continuous continuous_const
+  have hev : φ =ᶠ[𝓝 0] ψ := by
+    filter_upwards [hopen.mem_nhds hg0] with w hw using hconst w hw
+  exact funext fun z ↦ AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
+    (fun w _ ↦ hφd.analyticAt w) (fun w _ ↦ hψd.analyticAt w) isPreconnected_univ (mem_univ 0)
+    hev (mem_univ z)
+
+end LiteratureUniquenessAux
+
+/-- The external input `UniquenessOneLeInput p` holds for every `p ≥ 1`: the extremal function
+of the point-evaluation problem in `PW^p` is unique. The case `p = 1` is included, and no
+further input is needed. -/
+theorem uniquenessOneLeInput_holds : ∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p :=
+  fun _ hp _ _ hφ hψ ↦ LiteratureUniquenessAux.eq_of_isExtremal hp hφ hψ
+
+end PWExtremals
+end
+end Part322
+
+/- PWExtremals.Literature.MultiplicityBound
+   SHA256 ca25a6f194bbdad117e90d27c90ea1c169050613f0a20da796551034ac4022f4 -/
+section Part323
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# The multiplicity bound for the zeros of an extremal function
+
+Proof of the external input `MultiplicityBoundInput p` for every `p > 0` ([BCOS, Lemma 3.2] in
+its corrected form; used at tex line 336 in the proof of Lemma 2.3): a zero of order `m ≥ 2` of
+an extremal function satisfies `m p ≤ 1`.
+
+In [BCOS] this follows from the first variation [BCOS, Lemma 3.1] applied to the rational
+multiplier `r(z) = z² / (z - t)²`, which is admissible exactly when `m p > 1`. Here the
+derivative is not formed. The competitor is the one of the first variation,
+`ψ_s = (1 - s² r) φ`, in the entire form
+
+`ψ_s(z) = ((z - t)² - s² z²) · dslope (dslope φ t) t z`  (`zeroSpread φ t s`),
+
+and its mass is estimated directly for small `s > 0` by three pointwise bounds on the real line:
+
+* on `|x - t| ≤ 2 s |t|` (a set of length `4 s |t|`), `|ψ_s(x)| ≤ C s^m`, so the mass there is
+  at most `C' s^{m p + 1}`;
+* outside that set, `0 ≤ (x - t)² - s² x² ≤ (x - t)²`, so `|ψ_s(x)| ≤ |φ(x)|`;
+* on a fixed interval `[ρ/2, ρ]` near the origin, where `|φ| ≥ 1/2`,
+  `|ψ_s(x)|^p ≤ |φ(x)|^p - κ s²` by Bernoulli's inequality.
+
+Hence `‖ψ_s‖_p^p ≤ ‖φ‖_p^p - (ρ κ / 2) s² + C'' s^{m p + 1}`, which is `< ‖φ‖_p^p` for small `s`
+when `m p > 1`, contradicting extremality.
+
+## Main results
+
+* `LiteratureMultiplicityAux.exists_admissible_lpMass_lt`: an admissible function with a real
+  zero of order `m ≥ 2`, `m p > 1`, is not a minimizer.
+* `multiplicityBoundInput_holds`: `MultiplicityBoundInput p` holds for every `p > 0`.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology
+
+namespace LiteratureMultiplicityAux
+
+/-! ### Real-variable inequalities -/
+
+/-- Bernoulli's inequality in the form `(1 - u)^p ≤ 1 - min(p, 1) u` for `0 ≤ u ≤ 1`. -/
+theorem one_sub_rpow_le {p u : ℝ} (hp : 0 < p) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    (1 - u) ^ p ≤ 1 - min p 1 * u := by
+  rcases le_total p 1 with h | h
+  · rw [min_eq_left h]
+    have hb := rpow_one_add_le_one_add_mul_self (s := -u) (by linarith) hp.le h
+    rw [← sub_eq_add_neg] at hb
+    linarith
+  · rw [min_eq_right h, one_mul]
+    have hb := Real.rpow_le_rpow_of_exponent_ge' (x := 1 - u) (by linarith) (by linarith)
+      zero_le_one h
+    rwa [Real.rpow_one] at hb
+
+/-- Away from the zero, `|x - t| ≥ 2 s |t|` with `s ≤ 1/2`, the multiplier `1 - s² x²/(x - t)²`
+is nonnegative: `s² x² ≤ (x - t)²`. -/
+theorem sq_mul_sq_le_of_le_abs_sub {s t x : ℝ} (hs0 : 0 ≤ s) (hs : s ≤ 1 / 2)
+    (hx : 2 * s * |t| ≤ |x - t|) : s ^ 2 * x ^ 2 ≤ (x - t) ^ 2 := by
+  have h1 : |x| ≤ |x - t| + |t| := by
+    have := abs_add_le (x - t) t
+    rwa [sub_add_cancel] at this
+  have h2 : |s * x| ≤ |x - t| := by
+    rw [abs_mul, abs_of_nonneg hs0]
+    nlinarith [abs_nonneg x, abs_nonneg t, abs_nonneg (x - t)]
+  have h3 := sq_le_sq.2 h2
+  calc s ^ 2 * x ^ 2 = (s * x) ^ 2 := by ring
+    _ ≤ (x - t) ^ 2 := h3
+
+/-- Near the zero, `|x - t| ≤ 2 s |t|` with `s ≤ 1/2`, the polynomial factor of the competitor
+is small: `|(x - t)² - s² x²| ≤ 8 s² t²`. -/
+theorem abs_sq_sub_le_of_abs_sub_le {s t x : ℝ} (hs : s ≤ 1 / 2)
+    (hx : |x - t| ≤ 2 * s * |t|) : |(x - t) ^ 2 - s ^ 2 * x ^ 2| ≤ 8 * s ^ 2 * t ^ 2 := by
+  have hst : s * |t| ≤ 1 / 2 * |t| := mul_le_mul_of_nonneg_right hs (abs_nonneg t)
+  have h1 : (x - t) ^ 2 ≤ 4 * s ^ 2 * t ^ 2 := by
+    have := pow_le_pow_left₀ (abs_nonneg (x - t)) hx 2
+    rw [sq_abs] at this
+    calc (x - t) ^ 2 ≤ (2 * s * |t|) ^ 2 := this
+      _ = 4 * s ^ 2 * t ^ 2 := by rw [mul_pow, mul_pow, sq_abs]; ring
+  have h2 : |x| ≤ 2 * |t| := by
+    have h := abs_add_le (x - t) t
+    rw [sub_add_cancel] at h
+    linarith
+  have h3 : x ^ 2 ≤ 4 * t ^ 2 := by
+    have := pow_le_pow_left₀ (abs_nonneg x) h2 2
+    rw [sq_abs] at this
+    calc x ^ 2 ≤ (2 * |t|) ^ 2 := this
+      _ = 4 * t ^ 2 := by rw [mul_pow, sq_abs]; ring
+  have h4 : s ^ 2 * x ^ 2 ≤ s ^ 2 * (4 * t ^ 2) := mul_le_mul_of_nonneg_left h3 (sq_nonneg s)
+  have h5 : 0 ≤ s ^ 2 * x ^ 2 := by positivity
+  have h6 : 0 ≤ (x - t) ^ 2 := sq_nonneg _
+  rw [abs_le]
+  constructor <;> linarith
+
+/-- On the gain interval `[ρ/2, ρ]`, `0 < ρ ≤ |t|/2`: the point `x` is far from `t`, the
+multiplier `1 - s² x²/(x - t)²` is at most `1 - s² r₀` with `r₀ = ρ²/(16 t²)`, and
+`s² r₀ ≤ 1`. -/
+theorem sq_sub_le_of_mem_Icc {s t ρ x : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (hρ0 : 0 < ρ)
+    (hρ : ρ ≤ |t| / 2) (hx : x ∈ Icc (ρ / 2) ρ) :
+    |t| / 2 ≤ |x - t| ∧
+      (x - t) ^ 2 - s ^ 2 * x ^ 2 ≤ (1 - s ^ 2 * (ρ ^ 2 / (16 * t ^ 2))) * (x - t) ^ 2 ∧
+      s ^ 2 * (ρ ^ 2 / (16 * t ^ 2)) ≤ 1 := by
+  have htpos : 0 < |t| := by linarith
+  have ht : t ≠ 0 := abs_pos.1 htpos
+  have hx0 : 0 < x := by linarith [hx.1]
+  have hxa : |x| = x := abs_of_pos hx0
+  have h1 : |t| ≤ |x| + |x - t| := by
+    have := abs_sub x (x - t)
+    rwa [sub_sub_cancel] at this
+  have hfar : |t| / 2 ≤ |x - t| := by linarith [hx.2]
+  have h2 : |x - t| ≤ 2 * |t| := by
+    have := abs_sub x t
+    linarith [hx.2]
+  have hsq_hi : (x - t) ^ 2 ≤ 4 * t ^ 2 := by
+    have := pow_le_pow_left₀ (abs_nonneg (x - t)) h2 2
+    rw [sq_abs, mul_pow, sq_abs] at this
+    linarith
+  have hρ2 : ρ ^ 2 ≤ t ^ 2 / 4 := by
+    have := pow_le_pow_left₀ hρ0.le hρ 2
+    rw [div_pow, sq_abs] at this
+    linarith
+  have hx2' : ρ ^ 2 / 4 ≤ x ^ 2 := by nlinarith [hx.1]
+  have hs2 : s ^ 2 ≤ 1 := pow_le_one₀ hs0 hs1
+  have ht2 : 0 < t ^ 2 := by positivity
+  set r := ρ ^ 2 / (16 * t ^ 2) with hr
+  have hr0 : 0 ≤ r := by positivity
+  have hr4 : r * (4 * t ^ 2) = ρ ^ 2 / 4 := by
+    rw [hr]
+    field_simp
+    ring
+  have hr1 : r ≤ 1 := by
+    rw [hr, div_le_one (by positivity)]
+    linarith
+  have h5 : r * (x - t) ^ 2 ≤ x ^ 2 :=
+    (mul_le_mul_of_nonneg_left hsq_hi hr0).trans (by rw [hr4]; exact hx2')
+  have h6 : s ^ 2 * (r * (x - t) ^ 2) ≤ s ^ 2 * x ^ 2 :=
+    mul_le_mul_of_nonneg_left h5 (sq_nonneg s)
+  refine ⟨hfar, by linarith, ?_⟩
+  calc s ^ 2 * r ≤ 1 * 1 := mul_le_mul hs2 hr1 hr0 zero_le_one
+    _ = 1 := one_mul 1
+
+/-! ### The double difference quotient at a multiple zero -/
+
+/-- The double difference quotient of an entire function is entire. -/
+theorem differentiable_dslope_dslope {φ : ℂ → ℂ} (hφ : Differentiable ℂ φ) (t : ℂ) :
+    Differentiable ℂ (dslope (dslope φ t) t) := by
+  have h1 : Differentiable ℂ (dslope φ t) := differentiableOn_univ.1
+    ((differentiableOn_dslope Filter.univ_mem).2 hφ.differentiableOn)
+  exact differentiableOn_univ.1
+    ((differentiableOn_dslope Filter.univ_mem).2 h1.differentiableOn)
+
+/-- At a double zero, `φ z = (z - t)² · dslope (dslope φ t) t z` for every `z`. -/
+theorem eq_sq_mul_dslope_dslope {φ : ℂ → ℂ} {t : ℂ} (h0 : φ t = 0) (h1 : deriv φ t = 0)
+    (z : ℂ) : φ z = (z - t) ^ 2 * dslope (dslope φ t) t z := by
+  have e1 := sub_smul_dslope φ t z
+  have e2 := sub_smul_dslope (dslope φ t) t z
+  rw [h0, sub_zero, smul_eq_mul] at e1
+  rw [dslope_same, h1, sub_zero, smul_eq_mul] at e2
+  rw [← e1, ← e2]
+  ring
+
+/-- At a zero of order `m ≥ 2` with cofactor `g` (`φ z = (z - t)^m g z`), the double difference
+quotient is `(z - t)^(m-2) g z`, also at `z = t`. -/
+theorem dslope_dslope_eq {φ g : ℂ → ℂ} {t : ℂ} {m : ℕ} (hφ : Differentiable ℂ φ)
+    (hg : Differentiable ℂ g) (hm : 2 ≤ m) (h0 : φ t = 0) (h1 : deriv φ t = 0)
+    (hfg : ∀ z, φ z = (z - t) ^ m * g z) (z : ℂ) :
+    dslope (dslope φ t) t z = (z - t) ^ (m - 2) * g z := by
+  have hD : Continuous (dslope (dslope φ t) t) := (differentiable_dslope_dslope hφ t).continuous
+  have hG : Continuous fun z ↦ (z - t) ^ (m - 2) * g z :=
+    ((continuous_id.sub continuous_const).pow _).mul hg.continuous
+  have heq : EqOn (dslope (dslope φ t) t) (fun z ↦ (z - t) ^ (m - 2) * g z) {t}ᶜ := by
+    intro w hw
+    have hw' : (w - t) ^ 2 ≠ 0 := pow_ne_zero _ (sub_ne_zero.2 hw)
+    refine mul_left_cancel₀ hw' ?_
+    change (w - t) ^ 2 * dslope (dslope φ t) t w = (w - t) ^ 2 * ((w - t) ^ (m - 2) * g w)
+    rw [← eq_sq_mul_dslope_dslope h0 h1 w, hfg w, ← mul_assoc, ← pow_add,
+      Nat.add_sub_cancel' hm]
+  exact congrFun (Continuous.ext_on (dense_compl_singleton t) hD hG heq) z
+
+/-! ### The competitor -/
+
+/-- The competitor `ψ_s(z) = (1 - s² z²/(z - t)²) φ(z)` of the first variation [BCOS, Lemma 3.1]
+with the multiplier `r(z) = z²/(z - t)²`, written as
+`((z - t)² - s² z²) · dslope (dslope φ t) t z` so that it is entire. At a double zero `t` of
+`φ` it replaces the factor `(z - t)²` of `φ` by `(z - t)² - s² z²`, whose zeros are
+`t/(1 ± s)`. -/
+def zeroSpread (φ : ℂ → ℂ) (t s : ℝ) (z : ℂ) : ℂ :=
+  ((z - t) ^ 2 - (s : ℂ) ^ 2 * z ^ 2) * dslope (dslope φ t) t z
+
+/-- `ψ_s` has exponential type at most `π` when `φ` does. -/
+theorem hasExpTypeLE_zeroSpread {φ : ℂ → ℂ} (hφ : HasExpTypeLE φ Real.pi) (t s : ℝ) :
+    HasExpTypeLE (zeroSpread φ t s) Real.pi := by
+  have hd := (hφ.dslope Real.pi_pos.le t).dslope Real.pi_pos.le t
+  have h := (hasExpTypeLE_quadratic ((t : ℂ) ^ 2) (-2 * t) (1 - (s : ℂ) ^ 2)).mul hd
+  rw [zero_add] at h
+  convert h using 1
+  funext z
+  simp only [zeroSpread]
+  ring
+
+/-- `ψ_s(0) = φ(0)` at a double zero `t` of `φ`. -/
+theorem zeroSpread_zero {φ : ℂ → ℂ} {t : ℝ} (s : ℝ) (h0 : φ t = 0) (h1 : deriv φ t = 0) :
+    zeroSpread φ t s 0 = φ 0 := by
+  rw [eq_sq_mul_dslope_dslope h0 h1 0, zeroSpread]
+  ring
+
+/-- The modulus of `φ` on the real line at a double zero `t`:
+`|φ(x)| = (x - t)² |dslope (dslope φ t) t x|`. -/
+theorem norm_ofReal_eq {φ : ℂ → ℂ} {t : ℝ} (h0 : φ t = 0) (h1 : deriv φ t = 0) (x : ℝ) :
+    ‖φ x‖ = (x - t) ^ 2 * ‖dslope (dslope φ t) t x‖ := by
+  rw [eq_sq_mul_dslope_dslope h0 h1 x, norm_mul, norm_pow, ← Complex.ofReal_sub,
+    Complex.norm_real, Real.norm_eq_abs, sq_abs]
+
+/-- The modulus of `ψ_s` on the real line:
+`|ψ_s(x)| = |(x - t)² - s² x²| |dslope (dslope φ t) t x|`. -/
+theorem norm_zeroSpread_ofReal (φ : ℂ → ℂ) (t s x : ℝ) :
+    ‖zeroSpread φ t s x‖ = |(x - t) ^ 2 - s ^ 2 * x ^ 2| * ‖dslope (dslope φ t) t x‖ := by
+  rw [zeroSpread, norm_mul,
+    show ((x : ℂ) - t) ^ 2 - (s : ℂ) ^ 2 * (x : ℂ) ^ 2 =
+      (((x - t) ^ 2 - s ^ 2 * x ^ 2 : ℝ) : ℂ) by push_cast; ring,
+    Complex.norm_real, Real.norm_eq_abs]
+
+/-! ### Pointwise bounds on the real line -/
+
+/-- The three pointwise bounds on `|ψ_s|^p` in one inequality: for an entire `φ` with
+`φ(0) = 1` and a zero of order `m ≥ 2` at a real `t ≠ 0`, there are `κ, ρ > 0` and `C ≥ 0` such
+that for `0 < s ≤ 1/8` and every real `x`,
+`|ψ_s(x)|^p ≤ |φ(x)|^p - κ s² 1_{[ρ/2, ρ]}(x) + C s^{mp} 1_{[t - 2s|t|, t + 2s|t|]}(x)`. -/
+theorem exists_pointwise_bound {p : ℝ} (hp : 0 < p) {φ : ℂ → ℂ} (hφ : Differentiable ℂ φ)
+    (hφ0 : φ 0 = 1) {t : ℝ} (ht : t ≠ 0) {m : ℕ} (hm : 2 ≤ m) (hzo : HasZeroOfOrder φ t m) :
+    ∃ κ ρ C : ℝ, 0 < κ ∧ 0 < ρ ∧ 0 ≤ C ∧ ∀ s : ℝ, 0 < s → s ≤ 1 / 8 → ∀ x : ℝ,
+      ‖zeroSpread φ t s x‖ ^ p ≤
+        ‖φ x‖ ^ p - (Icc (ρ / 2) ρ).indicator (fun _ ↦ κ * s ^ 2) x +
+          (Icc (t - 2 * s * |t|) (t + 2 * s * |t|)).indicator
+            (fun _ ↦ C * s ^ ((m : ℝ) * p)) x := by
+  obtain ⟨h0, h1⟩ := hzo.eq_zero_and_deriv_eq_zero hm
+  obtain ⟨g, hg, -, hfg⟩ := hzo
+  have htpos : 0 < |t| := abs_pos.2 ht
+  -- a neighbourhood of the origin where `|φ| ≥ 1/2`
+  have hcont : ContinuousAt (fun x : ℝ ↦ ‖φ x‖) 0 :=
+    (hφ.continuous.comp continuous_ofReal).norm.continuousAt
+  have hhalf : (1 / 2 : ℝ) < ‖φ ((0 : ℝ) : ℂ)‖ := by
+    rw [Complex.ofReal_zero, hφ0, norm_one]
+    norm_num
+  obtain ⟨ρ₀, hρ₀, hρ₀φ⟩ :=
+    Metric.eventually_nhds_iff.1 (hcont.tendsto.eventually (lt_mem_nhds hhalf))
+  set ρ := min (ρ₀ / 2) (|t| / 2)
+  have hρ : 0 < ρ := lt_min (by positivity) (by positivity)
+  have hρt : ρ ≤ |t| / 2 := min_le_right _ _
+  have hρρ₀ : ρ ≤ ρ₀ / 2 := min_le_left _ _
+  have hφJ : ∀ x ∈ Icc (ρ / 2) ρ, 1 / 2 ≤ ‖φ x‖ := fun x hx ↦ (hρ₀φ (by
+    rw [Real.dist_eq, sub_zero, abs_of_pos (by linarith [hx.1])]
+    linarith [hx.2])).le
+  -- a bound for the cofactor `g` near `t`
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := t - |t|) (b := t + |t|)).exists_bound_of_continuousOn
+    (hg.continuous.comp continuous_ofReal).continuousOn
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM t ⟨by linarith, by linarith⟩)
+  set r₀ := ρ ^ 2 / (16 * t ^ 2)
+  have hr₀ : 0 < r₀ := by positivity
+  set c := min p 1
+  have hc : 0 < c := lt_min hp one_pos
+  refine ⟨c * r₀ * (1 / 2) ^ p, ρ, (2 * M * (2 * |t|) ^ m) ^ p,
+    mul_pos (mul_pos hc hr₀) (Real.rpow_pos_of_pos (by norm_num) p), hρ, by positivity,
+    fun s hs0 hs x ↦ ?_⟩
+  have hN : ‖dslope (dslope φ t) t x‖ = |x - t| ^ (m - 2) * ‖g x‖ := by
+    rw [dslope_dslope_eq hφ hg hm h0 h1 hfg, norm_mul, norm_pow, ← Complex.ofReal_sub,
+      Complex.norm_real, Real.norm_eq_abs]
+  have hφx := norm_ofReal_eq h0 h1 x
+  have hψx := norm_zeroSpread_ofReal φ t s x
+  have hN0 : 0 ≤ ‖dslope (dslope φ t) t x‖ := norm_nonneg _
+  have hF0 : 0 ≤ ‖φ x‖ ^ p := Real.rpow_nonneg (norm_nonneg _) _
+  by_cases hB : x ∈ Icc (t - 2 * s * |t|) (t + 2 * s * |t|)
+  · -- the loss region near `t`
+    have hxt : |x - t| ≤ 2 * s * |t| := abs_sub_le_iff.2 ⟨by linarith [hB.2], by linarith [hB.1]⟩
+    have hxt1 : |x - t| ≤ |t| := by nlinarith
+    have hJ : x ∉ Icc (ρ / 2) ρ := by
+      intro hJ
+      have := (sq_sub_le_of_mem_Icc hs0.le (by linarith) hρ hρt hJ).1
+      nlinarith
+    rw [indicator_of_mem hB, indicator_of_notMem hJ, sub_zero]
+    have hle : ‖zeroSpread φ t s x‖ ≤ 2 * M * (2 * |t|) ^ m * s ^ m := by
+      rw [hψx, hN]
+      have h8 := abs_sq_sub_le_of_abs_sub_le (by linarith) hxt
+      have hpow : |x - t| ^ (m - 2) ≤ (2 * s * |t|) ^ (m - 2) :=
+        pow_le_pow_left₀ (abs_nonneg _) hxt _
+      have hgx : ‖g x‖ ≤ M := by
+        have h := abs_sub_le_iff.1 hxt1
+        exact hM x ⟨by linarith [h.2], by linarith [h.1]⟩
+      calc |(x - t) ^ 2 - s ^ 2 * x ^ 2| * (|x - t| ^ (m - 2) * ‖g x‖)
+          ≤ 8 * s ^ 2 * t ^ 2 * ((2 * s * |t|) ^ (m - 2) * M) :=
+            mul_le_mul h8 (mul_le_mul hpow hgx (norm_nonneg _) (by positivity))
+              (by positivity) (by positivity)
+        _ = 2 * M * (2 * |t|) ^ m * s ^ m := by
+            obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+            rw [Nat.add_sub_cancel_left, ← sq_abs t]
+            ring
+    calc ‖zeroSpread φ t s x‖ ^ p ≤ (2 * M * (2 * |t|) ^ m * s ^ m) ^ p :=
+          Real.rpow_le_rpow (norm_nonneg _) hle hp.le
+      _ = (2 * M * (2 * |t|) ^ m) ^ p * s ^ ((m : ℝ) * p) := by
+          rw [Real.mul_rpow (by positivity) (by positivity), Real.rpow_natCast_mul hs0.le]
+      _ ≤ ‖φ x‖ ^ p + (2 * M * (2 * |t|) ^ m) ^ p * s ^ ((m : ℝ) * p) := by linarith
+  · rw [indicator_of_notMem hB, add_zero]
+    have hxt : 2 * s * |t| ≤ |x - t| := by
+      by_contra hlt
+      rw [not_le] at hlt
+      have h := abs_sub_lt_iff.1 hlt
+      exact hB ⟨by linarith [h.2], by linarith [h.1]⟩
+    have hsq := sq_mul_sq_le_of_le_abs_sub hs0.le (by linarith) hxt
+    by_cases hJ : x ∈ Icc (ρ / 2) ρ
+    · -- the gain region near the origin
+      rw [indicator_of_mem hJ]
+      obtain ⟨-, hle, hu1⟩ := sq_sub_le_of_mem_Icc hs0.le (by linarith) hρ hρt hJ
+      have hu0 : 0 ≤ s ^ 2 * r₀ := by positivity
+      have h1' : ‖zeroSpread φ t s x‖ ≤ (1 - s ^ 2 * r₀) * ‖φ x‖ := by
+        rw [hψx, hφx, abs_of_nonneg (sub_nonneg.2 hsq), ← mul_assoc]
+        exact mul_le_mul_of_nonneg_right hle hN0
+      have hhalfp : (1 / 2 : ℝ) ^ p ≤ ‖φ x‖ ^ p :=
+        Real.rpow_le_rpow (by norm_num) (hφJ x hJ) hp.le
+      have hc0 : 0 ≤ c * (s ^ 2 * r₀) := by positivity
+      calc ‖zeroSpread φ t s x‖ ^ p ≤ ((1 - s ^ 2 * r₀) * ‖φ x‖) ^ p :=
+            Real.rpow_le_rpow (norm_nonneg _) h1' hp.le
+        _ = (1 - s ^ 2 * r₀) ^ p * ‖φ x‖ ^ p := Real.mul_rpow (by linarith) (norm_nonneg _)
+        _ ≤ (1 - c * (s ^ 2 * r₀)) * ‖φ x‖ ^ p :=
+            mul_le_mul_of_nonneg_right (one_sub_rpow_le hp hu0 hu1) hF0
+        _ ≤ ‖φ x‖ ^ p - c * r₀ * (1 / 2) ^ p * s ^ 2 := by
+            nlinarith [mul_le_mul_of_nonneg_left hhalfp hc0]
+    · -- elsewhere the competitor is pointwise smaller
+      rw [indicator_of_notMem hJ, sub_zero]
+      refine Real.rpow_le_rpow (norm_nonneg _) ?_ hp.le
+      rw [hψx, hφx, abs_of_nonneg (sub_nonneg.2 hsq)]
+      refine mul_le_mul_of_nonneg_right ?_ hN0
+      nlinarith [sq_nonneg (s * x)]
+
+/-! ### The mass of the competitor -/
+
+/-- Integrating the pointwise bound: `ψ_s ∈ PW^p` and
+`‖ψ_s‖_p^p ≤ ‖φ‖_p^p - (ρ/2) κ s² + 4 s |t| C s^a`. -/
+theorem lpMass_zeroSpread_le {p : ℝ} (hp : 0 < p) {φ : ℂ → ℂ} (hφ : φ ∈ PW p)
+    {t s κ ρ C a : ℝ} (hs : 0 ≤ s) (hρ : 0 ≤ ρ)
+    (hbound : ∀ x : ℝ, ‖zeroSpread φ t s x‖ ^ p ≤
+      ‖φ x‖ ^ p - (Icc (ρ / 2) ρ).indicator (fun _ ↦ κ * s ^ 2) x +
+        (Icc (t - 2 * s * |t|) (t + 2 * s * |t|)).indicator (fun _ ↦ C * s ^ a) x) :
+    zeroSpread φ t s ∈ PW p ∧
+      lpMass p (zeroSpread φ t s) ≤
+        lpMass p φ - ρ / 2 * (κ * s ^ 2) + 4 * s * |t| * (C * s ^ a) := by
+  have htype := hasExpTypeLE_zeroSpread hφ.1 t s
+  have hJi : Integrable ((Icc (ρ / 2) ρ).indicator fun _ : ℝ ↦ κ * s ^ 2) :=
+    (continuous_const.integrableOn_Icc).integrable_indicator measurableSet_Icc
+  have hBi : Integrable
+      ((Icc (t - 2 * s * |t|) (t + 2 * s * |t|)).indicator fun _ : ℝ ↦ C * s ^ a) :=
+    (continuous_const.integrableOn_Icc).integrable_indicator measurableSet_Icc
+  have hFJ : Integrable fun x : ℝ ↦
+      ‖φ x‖ ^ p - (Icc (ρ / 2) ρ).indicator (fun _ ↦ κ * s ^ 2) x := hφ.2.sub hJi
+  have hU : Integrable fun x : ℝ ↦
+      ‖φ x‖ ^ p - (Icc (ρ / 2) ρ).indicator (fun _ ↦ κ * s ^ 2) x +
+        (Icc (t - 2 * s * |t|) (t + 2 * s * |t|)).indicator (fun _ ↦ C * s ^ a) x :=
+    hFJ.add hBi
+  have hΨ : Integrable fun x : ℝ ↦ ‖zeroSpread φ t s x‖ ^ p :=
+    hU.mono' (continuous_norm_rpow hp htype.1.continuous).aestronglyMeasurable
+      (Eventually.of_forall fun x ↦ by
+        rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+        exact hbound x)
+  refine ⟨⟨htype, hΨ⟩, ?_⟩
+  have hmono := integral_mono hΨ hU hbound
+  have hst : 0 ≤ s * |t| := mul_nonneg hs (abs_nonneg t)
+  rw [integral_add hFJ hBi, integral_sub hφ.2 hJi,
+    integral_indicator_const _ measurableSet_Icc, integral_indicator_const _ measurableSet_Icc,
+    Real.volume_real_Icc_of_le (by linarith), Real.volume_real_Icc_of_le (by linarith),
+    smul_eq_mul, smul_eq_mul] at hmono
+  calc lpMass p (zeroSpread φ t s)
+      ≤ lpMass p φ - (ρ - ρ / 2) * (κ * s ^ 2) +
+          (t + 2 * s * |t| - (t - 2 * s * |t|)) * (C * s ^ a) := hmono
+    _ = lpMass p φ - ρ / 2 * (κ * s ^ 2) + 4 * s * |t| * (C * s ^ a) := by ring
+
+/-- An admissible function with a zero of order `m ≥ 2` at a real point, `m p > 1`, is not a
+minimizer: some `ψ_s` is admissible with strictly smaller mass. -/
+theorem exists_admissible_lpMass_lt {p : ℝ} (hp : 0 < p) {φ : ℂ → ℂ} (hφ : φ ∈ Admissible p)
+    {t : ℝ} {m : ℕ} (hm : 2 ≤ m) (hzo : HasZeroOfOrder φ t m) (hmp : 1 < (m : ℝ) * p) :
+    ∃ ψ ∈ Admissible p, lpMass p ψ < lpMass p φ := by
+  obtain ⟨h0, h1⟩ := hzo.eq_zero_and_deriv_eq_zero hm
+  have ht : t ≠ 0 := by
+    rintro rfl
+    rw [Complex.ofReal_zero, hφ.2] at h0
+    exact one_ne_zero h0
+  obtain ⟨κ, ρ, C, hκ, hρ, -, hb⟩ := exists_pointwise_bound hp hφ.1.1.1 hφ.2 ht hm hzo
+  have ha : 0 < (m : ℝ) * p - 1 := by linarith
+  have htend : Tendsto (fun s : ℝ ↦ 4 * |t| * C * s ^ ((m : ℝ) * p - 1)) (𝓝[>] 0) (𝓝 0) := by
+    have := ((Real.continuousAt_rpow_const 0 _ (Or.inr ha.le)).tendsto).const_mul (4 * |t| * C)
+    rw [Real.zero_rpow ha.ne', mul_zero] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  have hgain : 0 < ρ / 2 * κ := by positivity
+  obtain ⟨s, hs, hs0, hs8⟩ := ((htend.eventually (gt_mem_nhds hgain)).and
+    (Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / 8 by norm_num))).exists
+  obtain ⟨hmem, hle⟩ := lpMass_zeroSpread_le hp hφ.1 hs0.le hρ.le (hb s hs0 hs8.le)
+  refine ⟨zeroSpread φ t s, ⟨hmem, by rw [zeroSpread_zero s h0 h1, hφ.2]⟩, ?_⟩
+  have hpow : s ^ ((m : ℝ) * p) = s ^ ((m : ℝ) * p - 1) * s := by
+    rw [← Real.rpow_add_one hs0.ne', sub_add_cancel]
+  rw [hpow] at hle
+  have hs2 : 0 < s ^ 2 := by positivity
+  nlinarith [mul_lt_mul_of_pos_right hs hs2]
+
+end LiteratureMultiplicityAux
+
+/-- The multiplicity bound `MultiplicityBoundInput p` ([BCOS, Lemma 3.2] in its corrected form)
+holds for every `p > 0`: a zero of order `m ≥ 2` of an extremal function has `m p ≤ 1`. -/
+theorem multiplicityBoundInput_holds : ∀ p : ℝ, 0 < p → MultiplicityBoundInput p := by
+  intro p hp φ h t m hm hzo
+  by_contra hlt
+  rw [not_le] at hlt
+  obtain ⟨ψ, hψ, hψlt⟩ :=
+    LiteratureMultiplicityAux.exists_admissible_lpMass_lt hp h.1 hm hzo hlt
+  exact absurd (h.2 ψ hψ) (not_le.2 hψlt)
+
+end PWExtremals
+end
+end Part323
+
+/- PWExtremals.Literature.Orthogonality
+   SHA256 d8b3b5cb1e53b2c431c8191ad2b94b6ce963069b282cf9e1fba596830414c567 -/
+section Part324
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# The orthogonality relation (1.2) at the zeros of an extremal function
+
+Proof of the external input `OrthogonalityInput` ([BCOS, Lemma 3.3(a)], the relation (1.2)
+`eq:ortho1` of the paper): for every `p > 0`, every extremal function `φ` of `PW^p` and every
+real zero `t` of `φ` (of any multiplicity),
+`∫ x |φ(x)|^p / (x - t) dx = 0`.
+
+The proof is the first-variation argument of [BCOS, Lemma 3.1] with `r(z) = z / (z - t)`,
+written so that one argument covers every `p > 0`.
+
+* The competitor is `shiftZero φ t ε z = ((1 + ε) z - t) · φ(z) / (z - t)` (the quotient is the
+  entire function `dslope φ t`), which moves the zero `t` to `t / (1 + ε)` (and removes it for
+  `ε = -1`). It is `φ` for `ε = 0`, it lies in `PW^p` and takes the value `1` at `0`; on the
+  real line `|shiftZero φ t ε x| = |φ(x)| |1 + ε x/(x - t)|`. Only real `ε` is needed, because
+  the kernel `x / (x - t)` is real.
+* The mass `ε ↦ ∫ |shiftZero φ t ε|^p` is differentiable at `ε = 0` with derivative
+  `p ∫ x |φ(x)|^p / (x - t) dx` (`hasDerivAt_lpMass_shiftZero`), by dominated convergence of
+  the difference quotients. The domination is elementary: for `0 < |ε| ≤ 1`,
+  `|(|1 + ε r|^p - 1) / ε| ≤ |1 + r|^p + |1 - r|^p + |r|` (`abs_quotient_le`; for `p ≤ 1` from
+  `|a^p - 1| ≤ |a - 1|`, for `p ≥ 1` from the convexity of `|·|^p`), and the three terms
+  multiplied by `|φ|^p` are `|shiftZero φ t 1|^p`, `|shiftZero φ t (-1)|^p` and the integrand of
+  (1.2), which is absolutely integrable (`orthogonalityIntegrable`).
+* Since `ε = 0` is a minimum of the mass, the derivative vanishes.
+
+## Main results
+
+* `orthogonalityInput_holds`: `OrthogonalityInput p φ` for every `p > 0` and every extremal `φ`.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology
+
+namespace LiteratureOrthogonalityAux
+
+/-! ### Scalar inequalities for `ε ↦ |1 + ε r|^p` -/
+
+/-- For `0 < p ≤ 1` and `a ≥ 0`, `|a^p - 1| ≤ |a - 1|`. -/
+theorem abs_rpow_sub_one_le {p a : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) (ha : 0 ≤ a) :
+    |a ^ p - 1| ≤ |a - 1| := by
+  rcases le_total 1 a with h | h
+  · have h1 : 1 ≤ a ^ p := Real.one_le_rpow h hp.le
+    have h2 : a ^ p ≤ a := Real.rpow_le_self_of_one_le h hp1
+    rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]
+    linarith
+  · have h1 : a ^ p ≤ 1 := Real.rpow_le_one ha h hp.le
+    have h2 : a ≤ a ^ p := Real.self_le_rpow_of_le_one ha h hp1
+    rw [abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]
+    linarith
+
+/-- Two-point convexity of `|·|^p` for `p ≥ 1`:
+`|a x + b y|^p ≤ a |x|^p + b |y|^p` when `a, b ≥ 0` and `a + b = 1`. -/
+theorem abs_rpow_convex {p : ℝ} (hp : 1 ≤ p) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hab : a + b = 1) (x y : ℝ) :
+    |a * x + b * y| ^ p ≤ a * |x| ^ p + b * |y| ^ p := by
+  have h1 : |a * x + b * y| ≤ a * |x| + b * |y| := by
+    refine (abs_add_le _ _).trans_eq ?_
+    rw [abs_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb]
+  have h2 := (convexOn_rpow hp).2 (abs_nonneg x) (abs_nonneg y) ha hb hab
+  simp only [smul_eq_mul] at h2
+  exact (Real.rpow_le_rpow (abs_nonneg _) h1 (by linarith)).trans h2
+
+/-- The difference quotient of `ε ↦ |1 + ε r|^p` at `0`, for `0 < ε ≤ 1` and `p ≥ 1`: the
+upper bound comes from `1 + ε r = (1 - ε) · 1 + ε (1 + r)` and the lower bound from
+`1 = (1 + ε r) / (1 + ε) + ε (1 - r) / (1 + ε)`. -/
+theorem abs_quotient_le_of_pos {p : ℝ} (hp : 1 ≤ p) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (r : ℝ) :
+    |ε⁻¹ * (|1 + ε * r| ^ p - 1)| ≤ |1 + r| ^ p + |1 - r| ^ p := by
+  have hA := abs_rpow_convex hp (sub_nonneg.2 hε1) hε.le (by ring) 1 (1 + r)
+  have hB := abs_rpow_convex hp (a := 1 / (1 + ε)) (b := ε / (1 + ε)) (by positivity)
+    (by positivity) (by field_simp) (1 + ε * r) (1 - r)
+  have e1 : (1 - ε) * 1 + ε * (1 + r) = 1 + ε * r := by ring
+  have e2 : 1 / (1 + ε) * (1 + ε * r) + ε / (1 + ε) * (1 - r) = 1 := by field_simp; ring
+  rw [e1] at hA
+  rw [e2] at hB
+  simp only [abs_one, Real.one_rpow] at hA hB
+  have hB' : 1 + ε ≤ |1 + ε * r| ^ p + ε * |1 - r| ^ p := by
+    have h := mul_le_mul_of_nonneg_left hB (show 0 ≤ 1 + ε by positivity)
+    have e3 : (1 + ε) * (1 / (1 + ε) * |1 + ε * r| ^ p + ε / (1 + ε) * |1 - r| ^ p) =
+        |1 + ε * r| ^ p + ε * |1 - r| ^ p := by field_simp
+    linarith
+  rw [abs_le]
+  constructor
+  · rw [← sub_nonneg]
+    have e : ε⁻¹ * (|1 + ε * r| ^ p - 1) - -(|1 + r| ^ p + |1 - r| ^ p) =
+        ε⁻¹ * (|1 + ε * r| ^ p + ε * |1 - r| ^ p - (1 + ε) + ε * (1 + |1 + r| ^ p)) := by
+      field_simp; ring
+    rw [e]
+    have h : 0 ≤ ε * (1 + |1 + r| ^ p) := by positivity
+    exact mul_nonneg (inv_nonneg.2 hε.le) (by linarith)
+  · rw [← sub_nonneg]
+    have e : |1 + r| ^ p + |1 - r| ^ p - ε⁻¹ * (|1 + ε * r| ^ p - 1) =
+        ε⁻¹ * ((1 - ε) * 1 + ε * |1 + r| ^ p - |1 + ε * r| ^ p + ε * (1 + |1 - r| ^ p)) := by
+      field_simp; ring
+    rw [e]
+    have h : 0 ≤ ε * (1 + |1 - r| ^ p) := by positivity
+    exact mul_nonneg (inv_nonneg.2 hε.le) (by linarith)
+
+/-- The difference quotient of `ε ↦ |1 + ε r|^p` at `0` is bounded by
+`|1 + r|^p + |1 - r|^p + |r|` for `0 < |ε| ≤ 1` and every `p > 0`. -/
+theorem abs_quotient_le {p : ℝ} (hp : 0 < p) {ε : ℝ} (hε : ε ≠ 0) (hε1 : |ε| ≤ 1) (r : ℝ) :
+    |ε⁻¹ * (|1 + ε * r| ^ p - 1)| ≤ |1 + r| ^ p + |1 - r| ^ p + |r| := by
+  have hP : 0 ≤ |1 + r| ^ p := Real.rpow_nonneg (abs_nonneg _) _
+  have hM : 0 ≤ |1 - r| ^ p := Real.rpow_nonneg (abs_nonneg _) _
+  rcases le_total p 1 with hp1 | hp1
+  · have h1 := abs_rpow_sub_one_le hp hp1 (abs_nonneg (1 + ε * r))
+    have h2 : |(|1 + ε * r| - 1)| ≤ |ε| * |r| := by
+      have h := abs_abs_sub_abs_le (1 + ε * r) 1
+      rwa [abs_one, add_sub_cancel_left, abs_mul] at h
+    have hε0 : 0 < |ε| := abs_pos.2 hε
+    rw [abs_mul, abs_inv, inv_mul_le_iff₀ hε0]
+    nlinarith [abs_nonneg r]
+  · rcases lt_or_gt_of_ne hε with hneg | hpos
+    · have h := abs_quotient_le_of_pos hp1 (ε := -ε) (by linarith)
+        (by rw [abs_of_neg hneg] at hε1; exact hε1) (-r)
+      have e : (-ε)⁻¹ * (|1 + -ε * -r| ^ p - 1) = -(ε⁻¹ * (|1 + ε * r| ^ p - 1)) := by
+        rw [neg_mul_neg, inv_neg, neg_mul]
+      rw [e, abs_neg, ← sub_eq_add_neg, sub_neg_eq_add] at h
+      linarith [abs_nonneg r]
+    · have h := abs_quotient_le_of_pos hp1 hpos (by rwa [abs_of_pos hpos] at hε1) r
+      linarith [abs_nonneg r]
+
+/-- `ε ↦ |1 + ε r|^p` has derivative `p r` at `0`, in difference-quotient form. -/
+theorem tendsto_quotient (p r : ℝ) :
+    Tendsto (fun ε : ℝ ↦ ε⁻¹ * (|1 + ε * r| ^ p - 1)) (𝓝[≠] 0) (𝓝 (p * r)) := by
+  have h1 : HasDerivAt (fun ε : ℝ ↦ 1 + ε * r) r 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const r).const_add 1
+  have h2 : HasDerivAt (fun ε : ℝ ↦ (1 + ε * r) ^ p) (p * r) 0 := by
+    have h := h1.rpow_const (p := p) (Or.inl (by simp))
+    simpa [mul_comm] using h
+  have h3 : HasDerivAt (fun ε : ℝ ↦ |1 + ε * r| ^ p) (p * r) 0 := by
+    refine h2.congr_of_eventuallyEq ?_
+    have hpos : ∀ᶠ ε : ℝ in 𝓝 0, 0 < 1 + ε * r :=
+      continuousAt_const.eventually_lt h1.continuousAt (by simp)
+    filter_upwards [hpos] with ε hε
+    rw [abs_of_pos hε]
+  have h4 := hasDerivAt_iff_tendsto_slope_zero.1 h3
+  simpa using h4
+
+/-! ### The competitor moving a zero -/
+
+/-- The competitor `z ↦ ((1 + ε) z - t) · φ(z) / (z - t)` of the first variation, i.e.
+`φ(z) (1 + ε z / (z - t))`; the quotient `φ(z) / (z - t)` is the entire function `dslope φ t`
+when `φ(t) = 0`. It moves the zero `t` of `φ` to `t / (1 + ε)` (for `ε = -1` it removes it). -/
+def shiftZero (φ : ℂ → ℂ) (t ε : ℝ) (z : ℂ) : ℂ :=
+  (((1 + ε : ℝ) : ℂ) * z - (t : ℂ)) * dslope φ (t : ℂ) z
+
+/-- For `ε = 0` the competitor is `φ`. -/
+theorem shiftZero_zero {φ : ℂ → ℂ} {t : ℝ} (ht : φ t = 0) : shiftZero φ t 0 = φ := by
+  funext z
+  have h := sub_smul_dslope φ (t : ℂ) z
+  rw [ht, sub_zero, smul_eq_mul] at h
+  simpa [shiftZero] using h
+
+/-- The competitor takes the value `φ 0` at the origin. -/
+theorem shiftZero_apply_zero {φ : ℂ → ℂ} {t : ℝ} (ht : φ t = 0) (ε : ℝ) :
+    shiftZero φ t ε 0 = φ 0 := by
+  have h := sub_smul_dslope φ (t : ℂ) 0
+  rw [ht, sub_zero, smul_eq_mul] at h
+  simpa [shiftZero] using h
+
+/-- The competitor is entire. -/
+theorem differentiable_shiftZero {φ : ℂ → ℂ} (hφ : Differentiable ℂ φ) (t ε : ℝ) :
+    Differentiable ℂ (shiftZero φ t ε) := by
+  have hd : Differentiable ℂ (dslope φ (t : ℂ)) := differentiableOn_univ.1
+    ((differentiableOn_dslope Filter.univ_mem).2 hφ.differentiableOn)
+  exact ((differentiable_id.const_mul _).sub_const _).mul hd
+
+/-- The competitor has exponential type at most `π`. -/
+theorem hasExpTypeLE_shiftZero {φ : ℂ → ℂ} (hφ : HasExpTypeLE φ Real.pi) (t ε : ℝ) :
+    HasExpTypeLE (shiftZero φ t ε) Real.pi := by
+  have h1 : HasExpTypeLE (fun z : ℂ ↦ ((1 + ε : ℝ) : ℂ) * z + -(t : ℂ)) 0 :=
+    (HasExpTypeLE.id.const_mul _).add (HasExpTypeLE.const _)
+  have h := h1.mul (hφ.dslope Real.pi_pos.le (t : ℂ))
+  rw [zero_add] at h
+  convert h using 1
+  funext z
+  rw [shiftZero, sub_eq_add_neg]
+
+/-- The modulus of the competitor on the real line:
+`|shiftZero φ t ε x| = |φ(x)| |1 + ε x / (x - t)|` for `x ≠ t`. -/
+theorem norm_shiftZero_ofReal {φ : ℂ → ℂ} {t : ℝ} (ht : φ t = 0) (ε : ℝ) {x : ℝ}
+    (hx : x ≠ t) :
+    ‖shiftZero φ t ε (x : ℂ)‖ = ‖φ x‖ * |1 + ε * (x / (x - t))| := by
+  have hxt : x - t ≠ 0 := sub_ne_zero.2 hx
+  have hne : (x : ℂ) ≠ (t : ℂ) := fun h ↦ hx (ofReal_injective h)
+  have e : ((1 + ε : ℝ) : ℂ) * (x : ℂ) - (t : ℂ) = (((1 + ε) * x - t : ℝ) : ℂ) := by
+    push_cast
+    ring
+  have e' : 1 + ε * (x / (x - t)) = ((1 + ε) * x - t) / (x - t) := by
+    field_simp
+    ring
+  rw [shiftZero, dslope_of_ne _ hne, slope_def_field, ht, sub_zero, e, norm_mul, norm_div,
+    ← ofReal_sub, norm_real, norm_real, Real.norm_eq_abs, Real.norm_eq_abs, e', abs_div]
+  ring
+
+/-- The `p`-th power of the modulus of the competitor on the real line. -/
+theorem norm_shiftZero_ofReal_rpow {φ : ℂ → ℂ} {t : ℝ} (ht : φ t = 0) (p ε : ℝ) {x : ℝ}
+    (hx : x ≠ t) :
+    ‖shiftZero φ t ε (x : ℂ)‖ ^ p = ‖φ x‖ ^ p * |1 + ε * (x / (x - t))| ^ p := by
+  rw [norm_shiftZero_ofReal ht ε hx, Real.mul_rpow (norm_nonneg _) (abs_nonneg _)]
+
+/-- The competitor has finite `L^p` mass: off `[t - 1, t + 1]` it is bounded by
+`(1 + |ε| (1 + |t|)) |φ|`, and it is continuous. -/
+theorem integrable_shiftZero {p : ℝ} (hp : 0 < p) {φ : ℂ → ℂ} (hφ : φ ∈ PW p) {t : ℝ}
+    (ht : φ t = 0) (ε : ℝ) : Integrable fun x : ℝ ↦ ‖shiftZero φ t ε (x : ℂ)‖ ^ p := by
+  set zs := shiftZero φ t ε
+  have hzc : Continuous zs := (differentiable_shiftZero hφ.1.1 t ε).continuous
+  set K : ℝ := 1 + |ε| * (1 + |t|)
+  have hK : 0 ≤ K := by positivity
+  set g : ℝ → ℝ := fun x ↦ K ^ p * ‖φ (x : ℂ)‖ ^ p +
+    (Icc (t - 1) (t + 1)).indicator (fun x ↦ ‖zs (x : ℂ)‖ ^ p) x
+  have hg : Integrable g :=
+    (hφ.2.const_mul (K ^ p)).add
+      ((continuous_norm_rpow hp hzc).integrableOn_Icc.integrable_indicator measurableSet_Icc)
+  refine hg.mono' (continuous_norm_rpow hp hzc).aestronglyMeasurable
+    (Eventually.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+  have hKφ : 0 ≤ K ^ p * ‖φ (x : ℂ)‖ ^ p :=
+    mul_nonneg (Real.rpow_nonneg hK _) (Real.rpow_nonneg (norm_nonneg _) _)
+  by_cases hx : x ∈ Icc (t - 1) (t + 1)
+  · simp only [g, indicator_of_mem hx]
+    linarith
+  · simp only [g, indicator_of_notMem hx, add_zero]
+    have hξ1 : 1 < |x - t| := by
+      rw [mem_Icc, not_and_or, not_le, not_le] at hx
+      rcases hx with hx | hx
+      · rw [abs_of_neg (by linarith)]; linarith
+      · rw [abs_of_pos (by linarith)]; linarith
+    have hpos : 0 < |x - t| := by linarith
+    have hxt : x ≠ t := fun h ↦ by rw [h, sub_self, abs_zero] at hξ1; linarith
+    have hr : |x / (x - t)| ≤ 1 + |t| := by
+      rw [abs_div, div_le_iff₀ hpos]
+      calc |x| = |(x - t) + t| := by ring_nf
+        _ ≤ |x - t| + |t| := abs_add_le _ _
+        _ ≤ (1 + |t|) * |x - t| := by nlinarith [abs_nonneg t]
+    have hfac : |1 + ε * (x / (x - t))| ≤ K := by
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_one, abs_mul]
+      exact add_le_add_right (mul_le_mul_of_nonneg_left hr (abs_nonneg ε)) 1
+    rw [← Real.mul_rpow hK (norm_nonneg _)]
+    refine Real.rpow_le_rpow (norm_nonneg _) ?_ hp.le
+    rw [norm_shiftZero_ofReal ht ε hxt, mul_comm]
+    exact mul_le_mul_of_nonneg_right hfac (norm_nonneg _)
+
+/-- The competitor is admissible when `φ` is. -/
+theorem shiftZero_mem_admissible {p : ℝ} (hp : 0 < p) {φ : ℂ → ℂ} (hφ : φ ∈ Admissible p)
+    {t : ℝ} (ht : φ t = 0) (ε : ℝ) : shiftZero φ t ε ∈ Admissible p :=
+  ⟨⟨hasExpTypeLE_shiftZero hφ.1.1 t ε, integrable_shiftZero hp hφ.1 ht ε⟩,
+    (shiftZero_apply_zero ht ε).trans hφ.2⟩
+
+/-! ### The first variation -/
+
+/-- The first variation of the mass along the competitors `shiftZero φ t ε`:
+`d/dε ∫ |shiftZero φ t ε|^p = p ∫ x |φ(x)|^p / (x - t) dx` at `ε = 0`, for every `p > 0`, every
+`φ ∈ PW^p` and every real zero `t` of `φ`. -/
+theorem hasDerivAt_lpMass_shiftZero {p : ℝ} (hp : 0 < p) {φ : ℂ → ℂ} (hφ : φ ∈ PW p) {t : ℝ}
+    (ht : φ t = 0) :
+    HasDerivAt (fun ε : ℝ ↦ lpMass p (shiftZero φ t ε))
+      (p * ∫ x : ℝ, x * ‖φ x‖ ^ p / (x - t)) 0 := by
+  set F : ℝ → ℝ → ℝ := fun ε x ↦ ε⁻¹ * (‖shiftZero φ t ε (x : ℂ)‖ ^ p - ‖φ (x : ℂ)‖ ^ p)
+  have hint : ∀ ε : ℝ, Integrable fun x : ℝ ↦ ‖shiftZero φ t ε (x : ℂ)‖ ^ p :=
+    integrable_shiftZero hp hφ ht
+  have hcont : ∀ ε : ℝ, Continuous fun x : ℝ ↦ ‖shiftZero φ t ε (x : ℂ)‖ ^ p := fun ε ↦
+    continuous_norm_rpow hp (differentiable_shiftZero hφ.1.1 t ε).continuous
+  have hF : ∀ ε : ℝ, ∫ x : ℝ, F ε x = ε⁻¹ * (lpMass p (shiftZero φ t ε) - lpMass p φ) := by
+    intro ε
+    rw [integral_const_mul, integral_sub (hint ε) hφ.2]
+    rfl
+  have hFx : ∀ (ε : ℝ) {x : ℝ}, x ≠ t →
+      F ε x = ‖φ (x : ℂ)‖ ^ p * (ε⁻¹ * (|1 + ε * (x / (x - t))| ^ p - 1)) := by
+    intro ε x hx
+    simp only [F]
+    rw [norm_shiftZero_ofReal_rpow ht p ε hx]
+    ring
+  set bound : ℝ → ℝ := fun x ↦ ‖shiftZero φ t 1 (x : ℂ)‖ ^ p +
+    ‖shiftZero φ t (-1) (x : ℂ)‖ ^ p + ‖x * ‖φ (x : ℂ)‖ ^ p / (x - t)‖
+  have hbound : Integrable bound :=
+    ((hint 1).add (hint (-1))).add (orthogonalityIntegrable hp hφ t ht).norm
+  have hmeas : ∀ᶠ ε : ℝ in 𝓝[≠] 0, AEStronglyMeasurable (F ε) volume :=
+    Eventually.of_forall fun ε ↦
+      (((hcont ε).sub (continuous_norm_rpow hp hφ.1.1.continuous)).const_mul
+        ε⁻¹).aestronglyMeasurable
+  have hsmall : ∀ᶠ ε : ℝ in 𝓝[≠] 0, ε ≠ 0 ∧ |ε| ≤ 1 := by
+    have h1 : ∀ᶠ ε : ℝ in 𝓝[≠] 0, ε ≠ 0 := self_mem_nhdsWithin
+    have h2 : ∀ᶠ ε : ℝ in 𝓝[≠] 0, |ε| ≤ 1 := by
+      refine nhdsWithin_le_nhds ?_
+      filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) one_pos] with ε hε
+      simpa [Real.dist_eq] using hε
+    exact h1.and h2
+  have hdom : ∀ᶠ ε : ℝ in 𝓝[≠] 0, ∀ᵐ x : ℝ, ‖F ε x‖ ≤ bound x := by
+    filter_upwards [hsmall] with ε hε
+    filter_upwards [Measure.ae_ne volume t] with x hx
+    have hw : 0 ≤ ‖φ (x : ℂ)‖ ^ p := Real.rpow_nonneg (norm_nonneg _) _
+    have hq := abs_quotient_le hp hε.1 hε.2 (x / (x - t))
+    have e3 : ‖x * ‖φ (x : ℂ)‖ ^ p / (x - t)‖ = ‖φ (x : ℂ)‖ ^ p * |x / (x - t)| := by
+      rw [Real.norm_eq_abs, mul_div_right_comm, abs_mul, abs_of_nonneg hw, mul_comm]
+    simp only [bound]
+    rw [hFx ε hx, Real.norm_eq_abs, abs_mul, abs_of_nonneg hw,
+      norm_shiftZero_ofReal_rpow ht p 1 hx, norm_shiftZero_ofReal_rpow ht p (-1) hx, e3,
+      one_mul, neg_one_mul, ← sub_eq_add_neg, ← mul_add, ← mul_add]
+    exact mul_le_mul_of_nonneg_left hq hw
+  have hlim : ∀ᵐ x : ℝ, Tendsto (fun ε : ℝ ↦ F ε x) (𝓝[≠] 0)
+      (𝓝 (p * (x * ‖φ (x : ℂ)‖ ^ p / (x - t)))) := by
+    filter_upwards [Measure.ae_ne volume t] with x hx
+    have h := (tendsto_quotient p (x / (x - t))).const_mul (‖φ (x : ℂ)‖ ^ p)
+    have e : ‖φ (x : ℂ)‖ ^ p * (p * (x / (x - t))) = p * (x * ‖φ (x : ℂ)‖ ^ p / (x - t)) := by
+      ring
+    rw [e] at h
+    exact h.congr fun ε ↦ (hFx ε hx).symm
+  have key := tendsto_integral_filter_of_dominated_convergence bound hmeas hdom hbound hlim
+  rw [integral_const_mul] at key
+  rw [hasDerivAt_iff_tendsto_slope_zero]
+  refine key.congr fun ε ↦ ?_
+  rw [hF ε, zero_add, shiftZero_zero ht, smul_eq_mul]
+
+end LiteratureOrthogonalityAux
+
+open LiteratureOrthogonalityAux
+
+/-- The orthogonality relation (1.2) `eq:ortho1`, [BCOS, Lemma 3.3(a)], holds for every `p > 0`
+and every extremal function: `∫ x |φ(x)|^p / (x - t) dx = 0` at every real zero `t` of `φ`.
+Proof (first variation, [BCOS, Lemma 3.1] with `r(z) = z / (z - t)`): the competitors
+`shiftZero φ t ε`, `ε ∈ ℝ`, are admissible and equal `φ` for `ε = 0`, so the mass
+`ε ↦ ∫ |shiftZero φ t ε|^p` has a minimum at `ε = 0`; its derivative there is
+`p ∫ x |φ(x)|^p / (x - t) dx` (`hasDerivAt_lpMass_shiftZero`). -/
+theorem orthogonalityInput_holds :
+    ∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ := by
+  intro p hp φ h t ht
+  have hmin : IsLocalMin (fun ε : ℝ ↦ lpMass p (shiftZero φ t ε)) 0 := by
+    refine Eventually.of_forall fun ε ↦ ?_
+    simp only [shiftZero_zero ht]
+    exact h.2 _ (shiftZero_mem_admissible hp h.1 ht ε)
+  have h0 := hmin.hasDerivAt_eq_zero (hasDerivAt_lpMass_shiftZero hp h.1.1 ht)
+  exact (mul_eq_zero.1 h0).resolve_left hp.ne'
+
+end PWExtremals
+end
+end Part324
+
+/- PWExtremals.Literature.BoundedImaginaryPart
+   SHA256 48e1d3148edd9bd3b66cf3865cdae5e5aa1f69f4ef49adc5ecde9ef582bb89e6 -/
+section Part325
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# Holomorphic functions on `ℍ` with bounded imaginary part
+
+Proof of the external input `BoundedImaginaryPartInput` (module `Monotonicity`, §5.2): if `G` is
+holomorphic on `ℍ` and `0 ≤ Im G ≤ M`, then `∫ |G(x + iy)|² dx/(1 + x²)` is bounded uniformly in
+`0 < y ≤ 1`.
+
+The input is presented as a corollary of M. Riesz's theorem on conjugate functions. The proof
+here does not use that theorem: the positive harmonic majorant of `|G|²` is explicit.
+
+1. `F = i (G² + 2 M²)` is holomorphic on `ℍ` and
+   `Im F = (Re G)² - (Im G)² + 2 M² ≥ (Re G)² + (Im G)² = |G|²`, since `(Im G)² ≤ M²`. So `F`
+   is a Pick function and `Im F` is a positive harmonic majorant of `|G|²`.
+2. For a Pick function `F` and `y > 0`,
+   `∫ Im F(x + iy) dx/(1 + x²) ≤ π Im F(i + iy)` (`integral_im_shift_le`). Indeed
+   `F_y = F(· + iy)` is a Pick function with the continuous boundary values `Im F(x + iy)`, so
+   the measure of its Herglotz representation (`herglotzRepresentationInput_holds`) is
+   `π⁻¹ Im F(x + iy) dx` by the Stieltjes inversion formula (`stieltjesInversionInput_holds`),
+   and the imaginary part of the representation at `z = i` is
+   `Im F_y(i) = b + π⁻¹ ∫ Im F(x + iy) dx/(1 + x²)` with `b ≥ 0`.
+3. `y ↦ Im F(i + iy)` is continuous on the compact interval `[0, 1]`, hence bounded.
+
+## Main results
+
+* `LiteratureRieszAux.integral_im_shift_le`: the Poisson inequality of step 2.
+* `boundedImaginaryPartInput_holds`: `BoundedImaginaryPartInput` holds.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology
+
+namespace LiteratureRieszAux
+
+open LiteratureStieltjesAux
+
+/-- A vertical translation by `iy`, `y ≥ 0`, maps `ℍ` into `ℍ`. -/
+theorem add_mul_I_mem_upperHalfPlane {z : ℂ} (hz : z ∈ upperHalfPlane) {y : ℝ} (hy : 0 ≤ y) :
+    z + y * I ∈ upperHalfPlane := by
+  have h : (z + y * I).im = z.im + y := by simp
+  have hz' : 0 < z.im := hz
+  change 0 < (z + y * I).im
+  rw [h]
+  linarith
+
+/-- The point `x + iy`, `y > 0`, belongs to `ℍ`. -/
+theorem ofReal_add_mul_I_mem_upperHalfPlane (x : ℝ) {y : ℝ} (hy : 0 < y) :
+    (x : ℂ) + y * I ∈ upperHalfPlane := by
+  change 0 < ((x : ℂ) + y * I).im
+  simpa using hy
+
+/-- The intervals `(-n, n)` cover the real line. -/
+theorem iUnion_Ioo_neg_natCast : ⋃ n : ℕ, Ioo (-(n : ℝ)) n = univ := by
+  refine eq_univ_of_forall fun x ↦ mem_iUnion.2 ?_
+  obtain ⟨n, hn⟩ := exists_nat_gt |x|
+  exact ⟨n, abs_lt.1 hn⟩
+
+/-- **The measure of a Pick function that is continuous up to the real line.** If `F` has the
+Herglotz representation with measure `μ` and `Im F(z) → m x` as `z → x` inside `ℍ` for every
+real `x`, with `m` continuous, then `μ = π⁻¹ m dx`. This is the Stieltjes inversion formula
+`stieltjesInversionInput_holds` on the intervals `(-n, n)`. -/
+theorem eq_withDensity_of_hasHerglotzRep {μ : Measure ℝ} {a b : ℝ} {F : ℂ → ℂ} {m : ℝ → ℝ}
+    (hμ : Integrable (fun t : ℝ ↦ 1 / (1 + t ^ 2)) μ) (hrep : HasHerglotzRep a b μ F)
+    (hm : Continuous m)
+    (hlim : ∀ x : ℝ, Tendsto (fun z ↦ (F z).im) (𝓝[upperHalfPlane] (x : ℂ)) (𝓝 (m x))) :
+    μ = volume.withDensity fun x ↦ ENNReal.ofReal (m x / Real.pi) := by
+  refine Measure.ext_of_iUnion_eq_univ iUnion_Ioo_neg_natCast fun n ↦ ?_
+  rw [restrict_withDensity measurableSet_Ioo]
+  exact stieltjesInversionInput_holds a b μ F _ _ m hμ hrep hm.continuousOn fun x _ ↦ hlim x
+
+/-- **Poisson inequality on horizontal lines.** If `F` is holomorphic on `ℍ` with `Im F ≥ 0`,
+then for every `y > 0` the function `x ↦ Im F(x + iy)/(1 + x²)` is integrable and
+`∫ Im F(x + iy) dx/(1 + x²) ≤ π Im F(i + iy)`: the positive harmonic function `Im F(· + iy)`
+dominates the Poisson integral of its boundary values. -/
+theorem integral_im_shift_le {F : ℂ → ℂ} (hF : DifferentiableOn ℂ F upperHalfPlane)
+    (him : ∀ z ∈ upperHalfPlane, 0 ≤ (F z).im) {y : ℝ} (hy : 0 < y) :
+    Integrable (fun x : ℝ ↦ (F (x + y * I)).im / (1 + x ^ 2)) ∧
+      ∫ x : ℝ, (F (x + y * I)).im / (1 + x ^ 2) ≤ Real.pi * (F (I + y * I)).im := by
+  have hshift : MapsTo (fun z : ℂ ↦ z + y * I) upperHalfPlane upperHalfPlane :=
+    fun z hz ↦ add_mul_I_mem_upperHalfPlane hz hy.le
+  have hFy : DifferentiableOn ℂ (fun z : ℂ ↦ F (z + y * I)) upperHalfPlane :=
+    hF.comp (by fun_prop) hshift
+  obtain ⟨a, b, μ, hb, hμ, hrep⟩ := herglotzRepresentationInput_holds _ hFy
+    fun z hz ↦ him _ (hshift hz)
+  -- the boundary values of `Im F(· + iy)`
+  have hmem : ∀ x : ℝ, (x : ℂ) + y * I ∈ upperHalfPlane := fun x ↦
+    ofReal_add_mul_I_mem_upperHalfPlane x hy
+  have hcont : ∀ x : ℝ, ContinuousAt (fun z : ℂ ↦ (F (z + y * I)).im) (x : ℂ) := fun x ↦
+    Complex.continuous_im.continuousAt.comp
+      (ContinuousAt.comp (f := fun z : ℂ ↦ z + y * I)
+        (hF.continuousOn.continuousAt (isOpen_upperHalfPlane.mem_nhds (hmem x)))
+        (by fun_prop))
+  have hm : Continuous fun x : ℝ ↦ (F (x + y * I)).im :=
+    Complex.continuous_im.comp
+      (hF.continuousOn.comp_continuous (by fun_prop) hmem)
+  have hm0 : ∀ x : ℝ, 0 ≤ (F (x + y * I)).im / Real.pi := fun x ↦
+    div_nonneg (him _ (hmem x)) Real.pi_pos.le
+  have hμeq := eq_withDensity_of_hasHerglotzRep hμ hrep hm fun x ↦
+    (hcont x).tendsto.mono_left nhdsWithin_le_nhds
+  -- the representation at `z = i`
+  have hI : I ∈ upperHalfPlane := by
+    change 0 < I.im
+    simp
+  have hrepI := im_eq_add_integral hμ hrep hI
+  have hker : ∀ t : ℝ, I.im / ((t - I.re) ^ 2 + I.im ^ 2) = 1 / (1 + t ^ 2) := fun t ↦ by
+    simp [add_comm]
+  simp only [hker] at hrepI
+  rw [I_im, mul_one] at hrepI
+  -- change the measure
+  have hdens : Measurable fun x : ℝ ↦ ENNReal.ofReal ((F (x + y * I)).im / Real.pi) :=
+    (hm.measurable.div_const _).ennreal_ofReal
+  have hlt : ∀ᵐ x : ℝ, ENNReal.ofReal ((F (x + y * I)).im / Real.pi) < ⊤ :=
+    .of_forall fun _ ↦ ENNReal.ofReal_lt_top
+  have hsmul : ∀ x : ℝ, (ENNReal.ofReal ((F (x + y * I)).im / Real.pi)).toReal •
+      (1 / (1 + x ^ 2)) = Real.pi⁻¹ * ((F (x + y * I)).im / (1 + x ^ 2)) := fun x ↦ by
+    rw [ENNReal.toReal_ofReal (hm0 x), smul_eq_mul]
+    ring
+  have hint : Integrable
+      (fun x : ℝ ↦ Real.pi⁻¹ * ((F (x + y * I)).im / (1 + x ^ 2))) := by
+    have h := hμ
+    rw [hμeq, integrable_withDensity_iff_integrable_smul' hdens hlt] at h
+    exact h.congr (.of_forall hsmul)
+  have hint' : Integrable (fun x : ℝ ↦ (F (x + y * I)).im / (1 + x ^ 2)) := by
+    refine (hint.const_mul Real.pi).congr (.of_forall fun x ↦ ?_)
+    simp only
+    rw [← mul_assoc, mul_inv_cancel₀ Real.pi_ne_zero, one_mul]
+  refine ⟨hint', ?_⟩
+  have hval : ∫ t, 1 / (1 + t ^ 2) ∂μ =
+      Real.pi⁻¹ * ∫ x : ℝ, (F (x + y * I)).im / (1 + x ^ 2) := by
+    rw [← integral_const_mul]
+    conv_lhs => rw [hμeq]
+    rw [integral_withDensity_eq_integral_toReal_smul hdens hlt]
+    exact integral_congr_ae (.of_forall hsmul)
+  rw [hval] at hrepI
+  have hle : Real.pi⁻¹ * ∫ x : ℝ, (F (x + y * I)).im / (1 + x ^ 2) ≤ (F (I + y * I)).im := by
+    rw [hrepI]
+    linarith
+  calc ∫ x : ℝ, (F (x + y * I)).im / (1 + x ^ 2)
+      = Real.pi * (Real.pi⁻¹ * ∫ x : ℝ, (F (x + y * I)).im / (1 + x ^ 2)) := by
+        rw [← mul_assoc, mul_inv_cancel₀ Real.pi_ne_zero, one_mul]
+    _ ≤ Real.pi * (F (I + y * I)).im := mul_le_mul_of_nonneg_left hle Real.pi_pos.le
+
+/-- **The harmonic majorant.** If `0 ≤ Im w ≤ M`, then
+`|w|² ≤ Im (i (w² + 2 M²)) = (Re w)² - (Im w)² + 2 M²`. -/
+theorem normSq_le_im_majorant {w : ℂ} {M : ℝ} (h0 : 0 ≤ w.im) (hM : w.im ≤ M) :
+    ‖w‖ ^ 2 ≤ (I * (w ^ 2 + ((2 * M ^ 2 : ℝ) : ℂ))).im := by
+  have h1 : (I * (w ^ 2 + ((2 * M ^ 2 : ℝ) : ℂ))).im = w.re ^ 2 - w.im ^ 2 + 2 * M ^ 2 := by
+    rw [I_mul_im, add_re, ofReal_re, sq, mul_re]
+    ring
+  rw [h1, Complex.sq_norm, normSq_apply]
+  nlinarith
+
+end LiteratureRieszAux
+
+open LiteratureRieszAux in
+/-- The input `BoundedImaginaryPartInput` holds unconditionally. Proof: `F = i (G² + 2 M²)` is
+holomorphic on `ℍ` with `Im F ≥ |G|² ≥ 0` (`normSq_le_im_majorant`), so
+`∫ |G(x + iy)|² dx/(1 + x²) ≤ ∫ Im F(x + iy) dx/(1 + x²) ≤ π Im F(i + iy)`
+(`integral_im_shift_le`), and `y ↦ Im F(i + iy)` is bounded on the compact interval `[0, 1]`. -/
+theorem boundedImaginaryPartInput_holds : BoundedImaginaryPartInput := by
+  intro G M hG hGim
+  have hFd : DifferentiableOn ℂ (fun z ↦ I * (G z ^ 2 + ((2 * M ^ 2 : ℝ) : ℂ)))
+      upperHalfPlane := ((hG.pow 2).add_const _).const_mul I
+  have hmaj : ∀ z ∈ upperHalfPlane,
+      ‖G z‖ ^ 2 ≤ (I * (G z ^ 2 + ((2 * M ^ 2 : ℝ) : ℂ))).im := fun z hz ↦
+    normSq_le_im_majorant (hGim z hz).1 (hGim z hz).2
+  have hI : I ∈ upperHalfPlane := by
+    change 0 < I.im
+    simp
+  -- the majorant is bounded on the segment `[i, 2i]`
+  have hcont : ContinuousOn
+      (fun y : ℝ ↦ (I * (G (I + y * I) ^ 2 + ((2 * M ^ 2 : ℝ) : ℂ))).im) (Icc 0 1) :=
+    (Complex.continuous_im.comp_continuousOn hFd.continuousOn).comp
+      (f := fun y : ℝ ↦ I + y * I) (by fun_prop)
+      fun y hy ↦ add_mul_I_mem_upperHalfPlane hI hy.1
+  obtain ⟨B, hB⟩ := isCompact_Icc.bddAbove_image hcont
+  refine ⟨Real.pi * B, fun y hy ↦ ?_⟩
+  obtain ⟨hint, hle⟩ := integral_im_shift_le hFd
+    (fun z hz ↦ (sq_nonneg ‖G z‖).trans (hmaj z hz)) hy.1
+  have hmem : ∀ x : ℝ, (x : ℂ) + y * I ∈ upperHalfPlane := fun x ↦
+    ofReal_add_mul_I_mem_upperHalfPlane x hy.1
+  have hpt : ∀ x : ℝ, ‖G (x + y * I)‖ ^ 2 / (1 + x ^ 2) ≤
+      (I * (G (x + y * I) ^ 2 + ((2 * M ^ 2 : ℝ) : ℂ))).im / (1 + x ^ 2) := fun x ↦
+    div_le_div_of_nonneg_right (hmaj _ (hmem x)) (by positivity)
+  have hGc : Continuous fun x : ℝ ↦ ‖G (x + y * I)‖ ^ 2 / (1 + x ^ 2) :=
+    Continuous.div ((hG.continuousOn.comp_continuous (by fun_prop) hmem).norm.pow 2)
+      (by fun_prop) fun x ↦ by positivity
+  have hintG : Integrable fun x : ℝ ↦ ‖G (x + y * I)‖ ^ 2 / (1 + x ^ 2) :=
+    hint.mono' hGc.aestronglyMeasurable (.of_forall fun x ↦ by
+      rw [Real.norm_of_nonneg (by positivity)]
+      exact hpt x)
+  refine ⟨hintG, (integral_mono hintG hint hpt).trans (hle.trans ?_)⟩
+  exact mul_le_mul_of_nonneg_left (hB (mem_image_of_mem _ ⟨hy.1.le, hy.2⟩)) Real.pi_pos.le
+
+end PWExtremals
+end
+end Part325
+
+/- TauCeti.Analysis.PDE.Harnack.StrongPrinciple
+   SHA256 b1bb79214bd905654dc09d88771d36415e7d42796fe317260b22940c93045c81 -/
+section Part326
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+set_option autoImplicit true
+set_option relaxedAutoImplicit true
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+
+
+
+/-!
+# The strong maximum principle for planar harmonic functions
+
+This file globalizes the zero case of the planar Harnack inequality from a disk to a preconnected
+set containing a neighborhood of the distinguished point.  The local disk result gives vanishing
+on a neighborhood, and Mathlib's `AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq` propagates
+that equality throughout the preconnected set.
+
+Applying this zero-propagation result to differences gives the strong comparison principle and
+the strong maximum and minimum principles: two ordered harmonic functions that meet at an
+interior point agree everywhere, and a harmonic function with a local extremum there is constant
+on the preconnected set.  For the latter, the comparison principle first gives constancy on a disk.
+
+The local vanishing input is the zero case of Harnack's inequality; see Evans, *Partial
+Differential Equations*, Chapter 2, Section 2.2.
+
+## Main declarations
+
+* `TauCeti.eq_zero_on_of_harmonicOnNhd_of_nonneg_of_eq_zero`: a nonnegative harmonic function
+  on a preconnected set that vanishes at an interior point vanishes everywhere on the set.
+* `TauCeti.eqOn_of_harmonicOnNhd_of_le_of_eq`: the strong comparison principle for planar
+  harmonic functions.
+* `TauCeti.eqOn_const_of_harmonicOnNhd_of_isLocalMax`: the local strong maximum principle.
+* `TauCeti.eqOn_const_of_harmonicOnNhd_of_isLocalMin`: the local strong minimum principle.
+* `TauCeti.eqOn_const_of_harmonicOnNhd_of_isLocalMaxOn`: the domain-relative local strong
+  maximum principle.
+* `TauCeti.eqOn_const_of_harmonicOnNhd_of_isLocalMinOn`: the domain-relative local strong
+  minimum principle.
+* `TauCeti.eqOn_const_of_harmonicOnNhd_of_isMaxOn`: the strong maximum principle.
+* `TauCeti.eqOn_const_of_harmonicOnNhd_of_isMinOn`: the strong minimum principle.
+
+For direct use on open domains, each local-extremum theorem also has an `_of_isOpen` consumer
+form accepting `IsOpen Ω` and `a ∈ Ω` in place of the more general hypothesis `Ω ∈ 𝓝 a`. The
+open-domain forms of the vanishing, comparison and global-extremum theorems hold in every
+finite-dimensional real inner product space, and are proved from Hopf's lemma in
+`TauCeti.Analysis.InnerProductSpace.Laplacian.StrongMaximumPrinciple`.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open Function InnerProductSpace Metric Set Topology
+
+variable {f g : ℂ → ℝ} {Ω : Set ℂ} {a : ℂ}
+
+/-- A nonnegative harmonic function on a preconnected planar set that vanishes at an interior
+point vanishes throughout the set.
+
+The neighborhood hypothesis places a disk around the vanishing point.  The conclusion can fail
+on a disconnected set, where a harmonic function may vanish on one component and be positive on
+another. -/
+theorem eq_zero_on_of_harmonicOnNhd_of_nonneg_of_eq_zero
+    (hΩa : Ω ∈ 𝓝 a) (hΩconn : IsPreconnected Ω) (hf : HarmonicOnNhd f Ω)
+    (hnonneg : ∀ z ∈ Ω, 0 ≤ f z) (hfa : f a = 0) :
+    EqOn f 0 Ω := by
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hΩa
+  have hzero : EqOn f 0 (ball a r) :=
+    (hf.mono hball).eqOn_zero_of_nonneg_of_eq_zero (fun z hz ↦ hnonneg z (hball hz))
+      (mem_ball_self hr) hfa
+  have hfanalytic : AnalyticOnNhd ℝ f Ω := fun z hz ↦ HarmonicAt.analyticAt (hf z hz)
+  apply hfanalytic.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_const hΩconn
+    (mem_of_mem_nhds hΩa)
+  filter_upwards [ball_mem_nhds a hr] with z hz
+  exact hzero hz
+
+/-- **Strong comparison principle for planar harmonic functions.**
+
+Let `f` and `g` be harmonic on a preconnected set that is a neighborhood of `a`.  If `f ≤ g`
+throughout the set and they agree at `a`, then they agree throughout the set. -/
+theorem eqOn_of_harmonicOnNhd_of_le_of_eq
+    (hΩa : Ω ∈ 𝓝 a) (hΩconn : IsPreconnected Ω) (hf : HarmonicOnNhd f Ω)
+    (hg : HarmonicOnNhd g Ω) (hfg : ∀ z ∈ Ω, f z ≤ g z) (hfg_a : f a = g a) :
+    EqOn f g Ω := by
+  have hdiff : HarmonicOnNhd (g - f) Ω := hg.sub hf
+  have hdiff_nonneg : ∀ z ∈ Ω, 0 ≤ (g - f) z := by
+    intro z hz
+    simpa only [Pi.sub_apply, sub_nonneg] using hfg z hz
+  have hdiff_a : (g - f) a = 0 := by
+    simp only [Pi.sub_apply, sub_eq_zero]
+    exact hfg_a.symm
+  have hzero := eq_zero_on_of_harmonicOnNhd_of_nonneg_of_eq_zero hΩa hΩconn hdiff
+    hdiff_nonneg hdiff_a
+  intro z hz
+  have hz_zero := hzero hz
+  exact (sub_eq_zero.mp (by simpa only [Pi.sub_apply, Pi.zero_apply] using hz_zero)).symm
+
+/-- **Local strong maximum principle for planar harmonic functions.**
+
+A real-valued harmonic function on a preconnected planar set that contains a neighborhood of a
+local maximum point is constant throughout the set. -/
+theorem eqOn_const_of_harmonicOnNhd_of_isLocalMax
+    (hΩa : Ω ∈ 𝓝 a) (hΩconn : IsPreconnected Ω) (hf : HarmonicOnNhd f Ω)
+    (hmax : IsLocalMax f a) : EqOn f (const ℂ (f a)) Ω := by
+  have hΩeventually : ∀ᶠ z in 𝓝 a, z ∈ Ω := hΩa
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp (hΩeventually.and hmax)
+  have hconst : EqOn f (const ℂ (f a)) (ball a r) :=
+    eqOn_of_harmonicOnNhd_of_le_of_eq (ball_mem_nhds a hr)
+      (convex_ball a r).isPreconnected
+      (hf.mono fun _ hz ↦ (hball hz).1) (harmonicOnNhd_const (f a))
+      (fun _ hz ↦ (hball hz).2) rfl
+  have hfanalytic : AnalyticOnNhd ℝ f Ω := fun z hz ↦ HarmonicAt.analyticAt (hf z hz)
+  apply hfanalytic.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_const hΩconn
+    (mem_of_mem_nhds hΩa)
+  filter_upwards [ball_mem_nhds a hr] with z hz
+  exact hconst hz
+
+/-- Open-domain form of `eqOn_const_of_harmonicOnNhd_of_isLocalMax`. -/
+theorem eqOn_const_of_harmonicOnNhd_of_isLocalMax_of_isOpen
+    (hΩopen : IsOpen Ω) (ha : a ∈ Ω) (hΩconn : IsPreconnected Ω)
+    (hf : HarmonicOnNhd f Ω) (hmax : IsLocalMax f a) :
+    EqOn f (const ℂ (f a)) Ω :=
+  eqOn_const_of_harmonicOnNhd_of_isLocalMax (hΩopen.mem_nhds ha) hΩconn hf hmax
+
+/-- **Local strong minimum principle for planar harmonic functions.**
+
+A real-valued harmonic function on a preconnected planar set that contains a neighborhood of a
+local minimum point is constant throughout the set. -/
+theorem eqOn_const_of_harmonicOnNhd_of_isLocalMin
+    (hΩa : Ω ∈ 𝓝 a) (hΩconn : IsPreconnected Ω) (hf : HarmonicOnNhd f Ω)
+    (hmin : IsLocalMin f a) : EqOn f (const ℂ (f a)) Ω := by
+  have hneg := eqOn_const_of_harmonicOnNhd_of_isLocalMax hΩa hΩconn hf.neg hmin.neg
+  intro z hz
+  simpa only [Pi.neg_apply, Function.const_apply, neg_inj] using hneg hz
+
+/-- Open-domain form of `eqOn_const_of_harmonicOnNhd_of_isLocalMin`. -/
+theorem eqOn_const_of_harmonicOnNhd_of_isLocalMin_of_isOpen
+    (hΩopen : IsOpen Ω) (ha : a ∈ Ω) (hΩconn : IsPreconnected Ω)
+    (hf : HarmonicOnNhd f Ω) (hmin : IsLocalMin f a) :
+    EqOn f (const ℂ (f a)) Ω :=
+  eqOn_const_of_harmonicOnNhd_of_isLocalMin (hΩopen.mem_nhds ha) hΩconn hf hmin
+
+/-- **Domain-relative local strong maximum principle for planar harmonic functions.**
+
+A real-valued harmonic function on a preconnected planar set that contains a neighborhood of a
+relative local maximum point is constant throughout the set. -/
+theorem eqOn_const_of_harmonicOnNhd_of_isLocalMaxOn
+    (hΩa : Ω ∈ 𝓝 a) (hΩconn : IsPreconnected Ω) (hf : HarmonicOnNhd f Ω)
+    (hmax : IsLocalMaxOn f Ω a) : EqOn f (const ℂ (f a)) Ω :=
+  eqOn_const_of_harmonicOnNhd_of_isLocalMax hΩa hΩconn hf (hmax.isLocalMax hΩa)
+
+/-- Open-domain form of `eqOn_const_of_harmonicOnNhd_of_isLocalMaxOn`. -/
+theorem eqOn_const_of_harmonicOnNhd_of_isLocalMaxOn_of_isOpen
+    (hΩopen : IsOpen Ω) (ha : a ∈ Ω) (hΩconn : IsPreconnected Ω)
+    (hf : HarmonicOnNhd f Ω) (hmax : IsLocalMaxOn f Ω a) :
+    EqOn f (const ℂ (f a)) Ω :=
+  eqOn_const_of_harmonicOnNhd_of_isLocalMaxOn (hΩopen.mem_nhds ha) hΩconn hf hmax
+
+/-- **Domain-relative local strong minimum principle for planar harmonic functions.**
+
+A real-valued harmonic function on a preconnected planar set that contains a neighborhood of a
+relative local minimum point is constant throughout the set. -/
+theorem eqOn_const_of_harmonicOnNhd_of_isLocalMinOn
+    (hΩa : Ω ∈ 𝓝 a) (hΩconn : IsPreconnected Ω) (hf : HarmonicOnNhd f Ω)
+    (hmin : IsLocalMinOn f Ω a) : EqOn f (const ℂ (f a)) Ω :=
+  eqOn_const_of_harmonicOnNhd_of_isLocalMin hΩa hΩconn hf (hmin.isLocalMin hΩa)
+
+/-- Open-domain form of `eqOn_const_of_harmonicOnNhd_of_isLocalMinOn`. -/
+theorem eqOn_const_of_harmonicOnNhd_of_isLocalMinOn_of_isOpen
+    (hΩopen : IsOpen Ω) (ha : a ∈ Ω) (hΩconn : IsPreconnected Ω)
+    (hf : HarmonicOnNhd f Ω) (hmin : IsLocalMinOn f Ω a) :
+    EqOn f (const ℂ (f a)) Ω :=
+  eqOn_const_of_harmonicOnNhd_of_isLocalMinOn (hΩopen.mem_nhds ha) hΩconn hf hmin
+
+/-- **Strong maximum principle for planar harmonic functions, global-extremum form.**
+
+A real-valued harmonic function on a preconnected planar set that contains a neighborhood of an
+attained maximum point is constant throughout the set. -/
+theorem eqOn_const_of_harmonicOnNhd_of_isMaxOn
+    (hΩa : Ω ∈ 𝓝 a) (hΩconn : IsPreconnected Ω) (hf : HarmonicOnNhd f Ω)
+    (hmax : IsMaxOn f Ω a) : EqOn f (const ℂ (f a)) Ω := by
+  exact eqOn_const_of_harmonicOnNhd_of_isLocalMax hΩa hΩconn hf
+    (hmax.isLocalMax hΩa)
+
+/-- **Strong minimum principle for planar harmonic functions, global-extremum form.**
+
+A real-valued harmonic function on a preconnected planar set that contains a neighborhood of an
+attained minimum point is constant throughout the set. -/
+theorem eqOn_const_of_harmonicOnNhd_of_isMinOn
+    (hΩa : Ω ∈ 𝓝 a) (hΩconn : IsPreconnected Ω) (hf : HarmonicOnNhd f Ω)
+    (hmin : IsMinOn f Ω a) : EqOn f (const ℂ (f a)) Ω := by
+  exact eqOn_const_of_harmonicOnNhd_of_isLocalMin hΩa hΩconn hf
+    (hmin.isLocalMin hΩa)
+
+end TauCeti
+
+end
+
+end
+end Part326
+
+/- TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
+   SHA256 d15e8328b445615e2366b6e1b147bb1dc37954e88cce4d6583ac994c1e928cd3 -/
+section Part327
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+set_option autoImplicit true
+set_option relaxedAutoImplicit true
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+
+
+
+/-!
+# Finite sums of harmonic functions
+
+Mathlib's `InnerProductSpace.HarmonicAt.add` and `InnerProductSpace.HarmonicOnNhd.add` show that
+harmonic functions are closed under addition. This file extends this to finite sums.
+
+## Main declarations
+
+* `InnerProductSpace.HarmonicAt.sum`, `InnerProductSpace.HarmonicOnNhd.sum`: a finite sum of
+  harmonic functions is harmonic.
+-/
+
+public section
+
+namespace InnerProductSpace
+
+variable {E F ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ι → E → F} {u : Finset ι} {x : E}
+  {s : Set E}
+
+/-- A finite sum of functions harmonic at `x` is harmonic at `x`. -/
+theorem HarmonicAt.sum (h : ∀ i ∈ u, HarmonicAt (f i) x) :
+    HarmonicAt (fun y => ∑ i ∈ u, f i y) x := by
+  rw [← Finset.sum_fn]
+  exact Finset.sum_induction _ (HarmonicAt · x) (fun _ _ => .add) (harmonicAt_const 0) h
+
+/-- A finite sum of functions harmonic on a neighborhood of `s` is harmonic there. -/
+theorem HarmonicOnNhd.sum (h : ∀ i ∈ u, HarmonicOnNhd (f i) s) :
+    HarmonicOnNhd (fun y => ∑ i ∈ u, f i y) s :=
+  fun x hx => HarmonicAt.sum fun i hi => h i hi x hx
+
+end InnerProductSpace
+end
+end Part327
+
+/- PWExtremals.Literature.ExtendedMinimumPrinciple
+   SHA256 eea2a75e373ba34c143c39d1386ddf3703d34bb3b62419503ad8f54d05f788a7 -/
+section Part328
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# The extended minimum principle for bounded harmonic functions
+
+Proof of the external input `ExtendedMinimumPrincipleInput` (used for `J ≥ 0` in the proof of
+Lemma 5.3, `KeyInequalityAux.reflJ_nonneg`): a bounded harmonic function on an open set
+`Ω ⊆ ℂ` whose complement has nonempty interior, with nonnegative lower limits at all frontier
+points outside a finite set `E`, is nonnegative. No condition is imposed at infinity, so `∞`
+is an exceptional point as well. The literature source named by the input is the extended
+maximum principle of [T. Ransford, *Potential Theory in the Complex Plane*, §3.6], which allows
+a polar exceptional set; only the elementary case of a finite set and `∞` is needed here.
+
+The proof is the classical one with logarithmic barriers and uses no potential theory.
+
+* `nonneg_of_frontier_of_cobounded` (the minimum principle with lower limits): if `u` is
+  harmonic on the open set `Ω ≠ ℂ`, has nonnegative lower limits at *every* frontier point and
+  is nonnegative on `Ω` outside a bounded set, then `u ≥ 0` on `Ω`. If `u z₀ < 0`, the sublevel
+  set `{u ≤ u z₀}` is a compact subset of `Ω`, so `u` attains its minimum over `Ω`; by the
+  strong minimum principle on discs (Tau Ceti's
+  `TauCeti.eqOn_const_of_harmonicOnNhd_of_isMinOn`) the set where the minimum is attained is
+  open, and it is closed, hence it is all of `ℂ`.
+* `barrier a r F`: for a disc `B(a, r) ⊆ Ωᶜ` and a finite set `F ⊆ Ωᶜ`, the function
+  `b(z) = log (|z - a| / r) + ∑_{e ∈ F} log ((1 + |a - e| / r) |z - a| / |z - e|)` is harmonic
+  and nonnegative on `Ω` and tends to `+∞` at `∞` and at the points of `F`.
+* `extendedMinimumPrincipleInput_holds`: the first result applied to `J + ε b` with
+  `F = E \ Ω`, and `ε → 0`.
+
+## Main results
+
+* `extendedMinimumPrincipleInput_holds`: `ExtendedMinimumPrincipleInput` holds.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology InnerProductSpace
+
+namespace LiteratureMinimumAux
+
+/-! ### The minimum principle with lower limits at the frontier -/
+
+/-- Minimum principle with lower limits: a function harmonic on an open set `Ω ≠ ℂ`, with
+nonnegative lower limits at every frontier point and nonnegative on `Ω` outside a bounded set,
+is nonnegative on `Ω`. -/
+theorem nonneg_of_frontier_of_cobounded {u : ℂ → ℝ} {Ω : Set ℂ} {a : ℂ} (ha : a ∉ Ω)
+    (hΩ : IsOpen Ω) (hu : HarmonicOnNhd u Ω)
+    (hfr : ∀ w ∈ frontier Ω, ∀ ε > 0, ∃ δ > 0, ∀ z ∈ Ω, ‖z - w‖ < δ → -ε ≤ u z)
+    (hinf : ∃ R : ℝ, ∀ z ∈ Ω, R ≤ ‖z‖ → 0 ≤ u z) :
+    ∀ z ∈ Ω, 0 ≤ u z := by
+  intro z₀ hz₀
+  by_contra hneg
+  rw [not_le] at hneg
+  obtain ⟨R, hR⟩ := hinf
+  -- the sublevel set `K = {u ≤ u z₀}` is a compact subset of `Ω`
+  set K : Set ℂ := {z | z ∈ Ω ∧ u z ≤ u z₀}
+  have hKΩ : K ⊆ Ω := fun z hz ↦ hz.1
+  have hKb : Bornology.IsBounded K := by
+    refine (Metric.isBounded_closedBall (x := (0 : ℂ)) (r := R)).subset fun z hz ↦ ?_
+    rw [mem_closedBall_zero_iff]
+    by_contra h
+    rw [not_le] at h
+    linarith [hR z hz.1 h.le, hz.2]
+  have hKc : IsClosed K := by
+    refine isClosed_of_closure_subset fun w hw ↦ ?_
+    by_cases hwΩ : w ∈ Ω
+    · have h1 : u w ∈ closure (u '' K) :=
+        (hu w hwΩ).1.continuousAt.continuousWithinAt.mem_closure_image hw
+      have h2 : u '' K ⊆ Iic (u z₀) := by
+        rintro _ ⟨z, hz, rfl⟩
+        exact hz.2
+      exact ⟨hwΩ, closure_minimal h2 isClosed_Iic h1⟩
+    · exfalso
+      have hwf : w ∈ frontier Ω := by
+        rw [hΩ.frontier_eq]
+        exact ⟨closure_mono hKΩ hw, hwΩ⟩
+      obtain ⟨δ, hδ, h⟩ := hfr w hwf (-u z₀ / 2) (by linarith)
+      obtain ⟨z, hzK, hzw⟩ := Metric.mem_closure_iff.1 hw δ hδ
+      have h3 := h z hzK.1 (by rwa [← dist_eq_norm, dist_comm])
+      linarith [hzK.2]
+  have hKcomp : IsCompact K := Metric.isCompact_of_isClosed_isBounded hKc hKb
+  -- `u` attains its minimum over `Ω` at a point `z₁ ∈ K`
+  obtain ⟨z₁, hz₁K, hz₁min⟩ :=
+    hKcomp.exists_isMinOn ⟨z₀, hz₀, le_rfl⟩ (hu.continuousOn.mono hKΩ)
+  have hmin : ∀ z ∈ Ω, u z₁ ≤ u z := by
+    intro z hz
+    by_cases hzK : z ∈ K
+    · exact hz₁min hzK
+    · have h1 : u z₀ < u z := not_le.1 fun h ↦ hzK ⟨hz, h⟩
+      linarith [hz₁K.2]
+  -- the set where the minimum is attained is closed and open
+  set S : Set ℂ := {z | z ∈ Ω ∧ u z = u z₁}
+  have hSK : S ⊆ K := fun z hz ↦ ⟨hz.1, hz.2.le.trans hz₁K.2⟩
+  have hSc : IsClosed S := by
+    refine isClosed_of_closure_subset fun w hw ↦ ?_
+    have hwΩ : w ∈ Ω := hKΩ (closure_minimal hSK hKc hw)
+    have h1 : u w ∈ closure (u '' S) :=
+      (hu w hwΩ).1.continuousAt.continuousWithinAt.mem_closure_image hw
+    have h2 : u '' S ⊆ {u z₁} := by
+      rintro _ ⟨z, hz, rfl⟩
+      exact hz.2
+    exact ⟨hwΩ, closure_minimal h2 isClosed_singleton h1⟩
+  have hSo : IsOpen S := by
+    rw [Metric.isOpen_iff]
+    intro z hz
+    obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 hΩ z hz.1
+    have hminball : IsMinOn u (Metric.ball z ρ) z :=
+      isMinOn_iff.2 fun y hy ↦ hz.2.trans_le (hmin y (hball hy))
+    have hconst := TauCeti.eqOn_const_of_harmonicOnNhd_of_isMinOn (Metric.ball_mem_nhds z hρ)
+      (convex_ball z ρ).isPreconnected (hu.mono hball) hminball
+    exact ⟨ρ, hρ, fun y hy ↦ ⟨hball hy, (hconst hy).trans hz.2⟩⟩
+  have hSuniv : S = univ := IsClopen.eq_univ ⟨hSc, hSo⟩ ⟨z₁, hz₁K.1, rfl⟩
+  have haS : a ∈ S := hSuniv ▸ mem_univ a
+  exact ha haS.1
+
+/-! ### The logarithmic barrier -/
+
+/-- The logarithmic barrier for the point at infinity and for a finite set `F` of exceptional
+points, relative to a disc `B(a, r)` in the complement of the domain:
+`b(z) = log (|z - a| / r) + ∑_{e ∈ F} log ((1 + |a - e| / r) |z - a| / |z - e|)`. -/
+def barrier (a : ℂ) (r : ℝ) (F : Finset ℂ) (z : ℂ) : ℝ :=
+  Real.log (‖z - a‖ / r) + ∑ e ∈ F, Real.log ((1 + ‖a - e‖ / r) * ‖z - a‖ / ‖z - e‖)
+
+variable {a e z : ℂ} {r : ℝ} {F : Finset ℂ}
+
+/-- Outside the disc `B(a, r)` the ratio in each term of the barrier is at least `1`:
+`|z - e| ≤ |z - a| + |a - e| ≤ (1 + |a - e| / r) |z - a|`. -/
+theorem one_le_barrierRatio (hr : 0 < r) (hz : r ≤ ‖z - a‖) (hze : z ≠ e) :
+    1 ≤ (1 + ‖a - e‖ / r) * ‖z - a‖ / ‖z - e‖ := by
+  have hpos : 0 < ‖z - e‖ := norm_pos_iff.2 (sub_ne_zero.2 hze)
+  rw [one_le_div hpos]
+  have h1 : ‖z - e‖ ≤ ‖z - a‖ + ‖a - e‖ := norm_sub_le_norm_sub_add_norm_sub z a e
+  have h2 : ‖a - e‖ ≤ ‖a - e‖ / r * ‖z - a‖ := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hr]
+    exact mul_le_mul_of_nonneg_left hz (norm_nonneg _)
+  linarith
+
+/-- The barrier dominates its term for the point at infinity. -/
+theorem log_le_barrier (hr : 0 < r) (hz : r ≤ ‖z - a‖) (hzF : ∀ e ∈ F, z ≠ e) :
+    Real.log (‖z - a‖ / r) ≤ barrier a r F z :=
+  le_add_of_nonneg_right
+    (Finset.sum_nonneg fun e he ↦ Real.log_nonneg (one_le_barrierRatio hr hz (hzF e he)))
+
+/-- The barrier dominates each of its terms for the points of `F`. -/
+theorem term_le_barrier (hr : 0 < r) (hz : r ≤ ‖z - a‖) (hzF : ∀ e ∈ F, z ≠ e) (he : e ∈ F) :
+    Real.log ((1 + ‖a - e‖ / r) * ‖z - a‖ / ‖z - e‖) ≤ barrier a r F z := by
+  have h0 : 0 ≤ Real.log (‖z - a‖ / r) := Real.log_nonneg ((one_le_div hr).2 hz)
+  have h1 := Finset.single_le_sum
+    (f := fun e ↦ Real.log ((1 + ‖a - e‖ / r) * ‖z - a‖ / ‖z - e‖))
+    (fun e' he' ↦ Real.log_nonneg (one_le_barrierRatio hr hz (hzF e' he'))) he
+  rw [barrier]
+  linarith
+
+/-- The barrier is nonnegative outside the disc `B(a, r)` and the points of `F`. -/
+theorem barrier_nonneg (hr : 0 < r) (hz : r ≤ ‖z - a‖) (hzF : ∀ e ∈ F, z ≠ e) :
+    0 ≤ barrier a r F z :=
+  (Real.log_nonneg ((one_le_div hr).2 hz)).trans (log_le_barrier hr hz hzF)
+
+/-- The barrier is harmonic away from `a` and the points of `F`. -/
+theorem harmonicAt_barrier (hr : 0 < r) (hza : z ≠ a) (hzF : ∀ e ∈ F, z ≠ e) :
+    HarmonicAt (barrier a r F) z := by
+  have hr0 : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
+  have h0 : HarmonicAt (fun y : ℂ ↦ Real.log ‖(y - a) / (r : ℂ)‖) z :=
+    ((analyticAt_id.sub analyticAt_const).div analyticAt_const hr0).harmonicAt_log_norm
+      (div_ne_zero (sub_ne_zero.2 hza) hr0)
+  have h1 : ∀ e ∈ F, HarmonicAt
+      (fun y : ℂ ↦ Real.log ‖((1 + ‖a - e‖ / r : ℝ) : ℂ) * (y - a) / (y - e)‖) z := by
+    intro e he
+    have hM : ((1 + ‖a - e‖ / r : ℝ) : ℂ) ≠ 0 := by
+      exact_mod_cast (by positivity : (0 : ℝ) < 1 + ‖a - e‖ / r).ne'
+    exact ((analyticAt_const.mul (analyticAt_id.sub analyticAt_const)).div
+      (analyticAt_id.sub analyticAt_const) (sub_ne_zero.2 (hzF e he))).harmonicAt_log_norm
+      (div_ne_zero (mul_ne_zero hM (sub_ne_zero.2 hza)) (sub_ne_zero.2 (hzF e he)))
+  have heq : barrier a r F = (fun y : ℂ ↦ Real.log ‖(y - a) / (r : ℂ)‖) +
+      fun y ↦ ∑ e ∈ F, Real.log ‖((1 + ‖a - e‖ / r : ℝ) : ℂ) * (y - a) / (y - e)‖ := by
+    funext y
+    simp only [barrier, Pi.add_apply, norm_div, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    rw [abs_of_pos hr]
+    congr 1
+    refine Finset.sum_congr rfl fun e _ ↦ ?_
+    rw [abs_of_pos (by positivity)]
+  rw [heq]
+  exact h0.add (HarmonicAt.sum h1)
+
+/-- The barrier tends to `+∞` at infinity. -/
+theorem barrier_ge_far (hr : 0 < r) (B : ℝ) :
+    ∃ R : ℝ, ∀ z : ℂ, r ≤ ‖z - a‖ → (∀ e ∈ F, z ≠ e) → R ≤ ‖z‖ → B ≤ barrier a r F z := by
+  refine ⟨‖a‖ + r * Real.exp B, fun z hz hzF hzR ↦ ?_⟩
+  refine le_trans ?_ (log_le_barrier hr hz hzF)
+  have h1 : ‖z‖ - ‖a‖ ≤ ‖z - a‖ := norm_sub_norm_le z a
+  have hpos : 0 < ‖z - a‖ / r := div_pos (hr.trans_le hz) hr
+  rw [Real.le_log_iff_exp_le hpos, le_div_iff₀ hr]
+  linarith
+
+/-- The barrier tends to `+∞` at every point of `F`. -/
+theorem barrier_ge_near (hr : 0 < r) (he : e ∈ F) (B : ℝ) :
+    ∃ δ > 0, ∀ z : ℂ, r ≤ ‖z - a‖ → (∀ e' ∈ F, z ≠ e') → ‖z - e‖ < δ →
+      B ≤ barrier a r F z := by
+  refine ⟨r * Real.exp (-B), by positivity, fun z hz hzF hze ↦ ?_⟩
+  refine le_trans ?_ (term_le_barrier hr hz hzF he)
+  have hpos : 0 < ‖z - e‖ := norm_pos_iff.2 (sub_ne_zero.2 (hzF e he))
+  have hM : ‖z - a‖ ≤ (1 + ‖a - e‖ / r) * ‖z - a‖ :=
+    le_mul_of_one_le_left (norm_nonneg _) (by linarith [div_nonneg (norm_nonneg (a - e)) hr.le])
+  have hratio : 0 < (1 + ‖a - e‖ / r) * ‖z - a‖ / ‖z - e‖ :=
+    div_pos (lt_of_lt_of_le (hr.trans_le hz) hM) hpos
+  rw [Real.le_log_iff_exp_le hratio, le_div_iff₀ hpos]
+  have h1 : Real.exp B * ‖z - e‖ ≤ Real.exp B * (r * Real.exp (-B)) :=
+    mul_le_mul_of_nonneg_left hze.le (Real.exp_pos B).le
+  have h2 : Real.exp B * (r * Real.exp (-B)) = r := by
+    rw [mul_left_comm, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+  linarith
+
+end LiteratureMinimumAux
+
+open LiteratureMinimumAux in
+/-- The extended minimum principle `ExtendedMinimumPrincipleInput` holds unconditionally.
+Proof: with a disc `B(a, r) ⊆ Ωᶜ` and `F = E \ Ω`, the function `J + ε b`, where `b` is the
+logarithmic barrier `LiteratureMinimumAux.barrier a r F`, is harmonic on `Ω`, has nonnegative
+lower limits at every frontier point (`b ≥ 0`, and `b → +∞` at the points of `F` while `J` is
+bounded below) and is nonnegative far out (`b → +∞` at infinity). By
+`LiteratureMinimumAux.nonneg_of_frontier_of_cobounded`, `J + ε b ≥ 0` on `Ω` for every
+`ε > 0`, and `ε → 0` gives `J ≥ 0`. -/
+theorem extendedMinimumPrincipleInput_holds : ExtendedMinimumPrincipleInput := by
+  classical
+  rintro J Ω E hΩ ⟨a, ha⟩ hJ ⟨C, hC⟩ hfr z₀ hz₀
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 isOpen_interior a ha
+  have haΩ : a ∉ Ω := interior_subset ha
+  have hdist : ∀ z ∈ Ω, r ≤ ‖z - a‖ := by
+    intro z hz
+    by_contra h
+    rw [not_le, ← dist_eq_norm] at h
+    exact interior_subset (hball h) hz
+  set F : Finset ℂ := E.filter (· ∉ Ω)
+  have hFΩ : ∀ z ∈ Ω, ∀ e ∈ F, z ≠ e := by
+    rintro z hz e he rfl
+    exact (Finset.mem_filter.1 he).2 hz
+  have hza : ∀ z ∈ Ω, z ≠ a := fun z hz h ↦ haΩ (h ▸ hz)
+  have hbh : HarmonicOnNhd (barrier a r F) Ω :=
+    fun z hz ↦ harmonicAt_barrier hr (hza z hz) (hFΩ z hz)
+  have hb0 : ∀ z ∈ Ω, 0 ≤ barrier a r F z :=
+    fun z hz ↦ barrier_nonneg hr (hdist z hz) (hFΩ z hz)
+  have hlow : ∀ z ∈ Ω, -C ≤ J z := fun z hz ↦ (abs_le.1 (hC z hz)).1
+  -- `J + ε b ≥ 0` for every `ε > 0`
+  have key : ∀ ε > 0, 0 ≤ J z₀ + ε * barrier a r F z₀ := by
+    intro ε hε
+    have hbig : ∀ z ∈ Ω, C / ε ≤ barrier a r F z → 0 ≤ (J + ε • barrier a r F) z := by
+      intro z hz h
+      rw [div_le_iff₀' hε] at h
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      linarith [hlow z hz]
+    have h := nonneg_of_frontier_of_cobounded (u := J + ε • barrier a r F) haΩ hΩ
+      (hJ.add hbh.const_smul) ?_ ?_ z₀ hz₀
+    · simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] using h
+    · intro w hw η hη
+      by_cases hwE : w ∈ E
+      · have hwΩ : w ∉ Ω := by
+          rw [hΩ.frontier_eq] at hw
+          exact hw.2
+        have hwF : w ∈ F := Finset.mem_filter.2 ⟨hwE, hwΩ⟩
+        obtain ⟨δ, hδ, h⟩ := barrier_ge_near (a := a) hr hwF (C / ε)
+        refine ⟨δ, hδ, fun z hz hzw ↦ ?_⟩
+        linarith [hbig z hz (h z (hdist z hz) (hFΩ z hz) hzw)]
+      · obtain ⟨δ, hδ, h⟩ := hfr w hw hwE η hη
+        refine ⟨δ, hδ, fun z hz hzw ↦ ?_⟩
+        simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        linarith [h z hz hzw, mul_nonneg hε.le (hb0 z hz)]
+    · obtain ⟨R, hR⟩ := barrier_ge_far (a := a) (F := F) hr (C / ε)
+      exact ⟨R, fun z hz hzR ↦ hbig z hz (hR z (hdist z hz) (hFΩ z hz) hzR)⟩
+  -- let `ε → 0`
+  by_contra hneg
+  rw [not_le] at hneg
+  have hb := hb0 z₀ hz₀
+  have hden : 0 < 2 * (barrier a r F z₀ + 1) := by linarith
+  have h1 := key (-J z₀ / (2 * (barrier a r F z₀ + 1))) (div_pos (by linarith) hden)
+  have h2 : -J z₀ / (2 * (barrier a r F z₀ + 1)) * barrier a r F z₀ ≤ -J z₀ / 2 := by
+    rw [div_mul_eq_mul_div, div_le_div_iff₀ hden (by norm_num)]
+    nlinarith
+  linarith
+
+end PWExtremals
+end
+end Part328
+
+/- PWExtremals.Literature.HardyPoissonAux
+   SHA256 4aaf8cfa1031d22e2abe0247c04fd274511b9666eaf40a5cd4dac9684db233dd -/
+section Part329
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# Bounded holomorphic functions on a closed half-plane are Poisson integrals
+
+Auxiliary file for `PWExtremals.Literature.HardyPoisson` (the input `HardyPoissonInput` of
+§5.2).
+
+* `norm_sq_le_of_slice_bound`: the **point bound** of the Hardy space `H²` of `ℍ`: if `F` is
+  holomorphic on `ℍ` and `∫ |F(x + iy)|² dx ≤ C` for every `y > 0`, then
+  `|F(w)|² ≤ 2C/(π r)` for `0 < r < Im w`. The sub-mean-value inequality for `|F|²` on the disc
+  `D(w, r)` (from `PlancherelPolyaAux`) and Tonelli on the strip `|Im ζ - Im w| ≤ r`.
+* `integral_inv_sq_add_sq`: `∫ dt/((t - a)² + c²) = π/c`.
+* `eq_poisson_of_bounded`: a function holomorphic on `{Im w > -ε}` and bounded on the closed
+  half-plane `{Im w ≥ 0}` is the Poisson integral of its values on `ℝ`. Cauchy's theorem on the
+  rectangles `[-R, R] × [0, T]` for `H(w) = (G(w) - G(z))/((w - z)(w - z̄))`, which is
+  holomorphic (`dslope`) and `O(|w - z|⁻²)` on `{Im w ≥ 0}`: the vertical sides vanish as
+  `R → ∞`, the top side as `T → ∞`, so `∫_ℝ (G(t) - G(z))/|t - z|² dt = 0`.
+
+## Provenance
+
+The point bound follows `TauCeti.MemUpperHalfPlaneHardy.rpow_norm_le` of Tau Ceti
+(https://github.com/TauCetiProject/TauCeti, `HEAD` commit `ba0390d8fd9facf55f1932147519a0b3d99fe411`
+of 10 December 2026, file `TauCeti/Analysis/Complex/UpperHalfPlane/Hardy/Basic.lean`), and
+`setLIntegral_reProdIm_le` is copied from `TauCeti.setLIntegral_reProdIm_le`
+(`TauCeti/MeasureTheory/Integral/Lebesgue/ReProdIm.lean`, same commit); Copyright (c) 2026 The
+Tau Ceti contributors, released under the Apache 2.0 license. Tau Ceti obtains the Poisson
+representation of bounded holomorphic functions from a representation with an abstract bounded
+density (`TauCeti.exists_eq_upperHalfPlanePoissonIntegralFun_of_norm_le`) and Fatou's theorem;
+the rectangle argument here is new and uses only holomorphy across `ℝ`.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals.LiteratureHardyAux
+
+open MeasureTheory Complex Set Filter Topology Metric
+open scoped ENNReal ComplexConjugate
+
+/-! ### The point bound -/
+
+/-- Tonelli on a product set `s ×ℂ t`: if every horizontal slice integral over `s` at a height
+in `t` is at most `C`, then the integral over `s ×ℂ t` is at most `|t| C`. Copied from Tau Ceti
+(`TauCeti.setLIntegral_reProdIm_le`, commit `ba0390d8`, Apache 2.0). -/
+theorem setLIntegral_reProdIm_le {f : ℂ → ℝ≥0∞} {s t : Set ℝ} {C : ℝ≥0∞}
+    (hC : ∀ y ∈ t, ∫⁻ x in s, f (x + y * I) ≤ C) :
+    ∫⁻ z in s ×ℂ t, f z ≤ volume t * C := by
+  have h : ∫⁻ z in s ×ℂ t, f z = ∫⁻ p in s ×ˢ t, f (measurableEquivRealProd.symm p) :=
+    (volume_preserving_equiv_real_prod.symm.setLIntegral_comp_preimage_emb
+      measurableEquivRealProd.symm.measurableEmbedding f (s ×ℂ t)).symm
+  rw [h, Measure.volume_eq_prod, ← Measure.prod_restrict, ← lintegral_prod_swap]
+  refine (lintegral_prod_le _).trans ?_
+  simp only [Prod.swap_prod_mk, measurableEquivRealProd_symm_apply, mk_eq_add_mul_I]
+  calc ∫⁻ y in t, ∫⁻ x in s, f (x + y * I) ≤ ∫⁻ _ in t, C :=
+        setLIntegral_mono_ae aemeasurable_const (.of_forall hC)
+    _ = volume t * C := by rw [setLIntegral_const, mul_comm]
+
+/-- The lower integral of `‖g‖ₑ²` is the real integral of `‖g‖²` when the latter is
+integrable. -/
+theorem lintegral_eNorm_sq_eq {g : ℝ → ℂ} (hg : Integrable (fun x : ℝ ↦ ‖g x‖ ^ 2)) :
+    ∫⁻ x, ‖g x‖ₑ ^ 2 = ENNReal.ofReal (∫ x, ‖g x‖ ^ 2) := by
+  rw [ofReal_integral_eq_lintegral_ofReal hg (ae_of_all _ fun _ ↦ by positivity)]
+  refine lintegral_congr fun x ↦ ?_
+  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+/-- **The point bound in `H²(ℍ)`** (after Tau Ceti's `MemUpperHalfPlaneHardy.rpow_norm_le`).
+If `F` is holomorphic on `ℍ` and `∫ |F(x + iy)|² dx ≤ C` for every `y > 0`, then
+`|F(w)|² ≤ 2C/(π r)` whenever `0 < r < Im w`. -/
+theorem norm_sq_le_of_slice_bound {F : ℂ → ℂ} {C : ℝ}
+    (hF : DifferentiableOn ℂ F upperHalfPlane)
+    (hC : ∀ y : ℝ, 0 < y → Integrable (fun x : ℝ ↦ ‖F (x + y * I)‖ ^ 2) ∧
+      ∫ x : ℝ, ‖F (x + y * I)‖ ^ 2 ≤ C)
+    {w : ℂ} {r : ℝ} (hr : 0 < r) (hrw : r < w.im) :
+    ‖F w‖ ^ 2 ≤ 2 * C / (Real.pi * r) := by
+  have hball : closedBall w r ⊆ upperHalfPlane := fun ζ hζ ↦ by
+    have : |ζ.im - w.im| ≤ r :=
+      (abs_im_le_norm (ζ - w)).trans (by simpa [dist_eq_norm] using hζ)
+    change 0 < ζ.im
+    linarith [abs_le.1 this]
+  have hstrip : closedBall w r ⊆ univ ×ℂ Icc (w.im - r) (w.im + r) := fun ζ hζ ↦ by
+    have : |ζ.im - w.im| ≤ r :=
+      (abs_im_le_norm (ζ - w)).trans (by simpa [dist_eq_norm] using hζ)
+    exact ⟨trivial, by linarith [abs_le.1 this], by linarith [abs_le.1 this]⟩
+  have han : AnalyticOnNhd ℂ F (closedBall w r) := fun ζ hζ ↦
+    hF.analyticAt (isOpen_upperHalfPlane.mem_nhds (hball hζ))
+  have hC0 : 0 ≤ C := (integral_nonneg fun _ ↦ by positivity).trans (hC 1 one_pos).2
+  -- The sub-mean-value inequality on the disc.
+  have hsub := LiteraturePlancherelPolyaAux.norm_rpow_mul_le_setIntegral_closedBall han hr.le
+    two_pos
+  simp only [Real.rpow_two] at hsub
+  -- Tonelli on the strip.
+  have hl : ∫⁻ ζ in closedBall w r, ‖F ζ‖ₑ ^ 2 ≤ ENNReal.ofReal (2 * r * C) := calc
+    _ ≤ ∫⁻ ζ in univ ×ℂ Icc (w.im - r) (w.im + r), ‖F ζ‖ₑ ^ 2 := lintegral_mono_set hstrip
+    _ ≤ volume (Icc (w.im - r) (w.im + r)) * ENNReal.ofReal C := by
+      refine setLIntegral_reProdIm_le fun y hy ↦ ?_
+      have hy0 : 0 < y := by linarith [hy.1]
+      rw [Measure.restrict_univ, lintegral_eNorm_sq_eq (hC y hy0).1]
+      exact ENNReal.ofReal_le_ofReal (hC y hy0).2
+    _ = ENNReal.ofReal (2 * r * C) := by
+      rw [Real.volume_Icc, ← ENNReal.ofReal_mul (by linarith)]
+      ring_nf
+  have hm : AEStronglyMeasurable (fun ζ ↦ ‖F ζ‖ ^ 2) (volume.restrict (closedBall w r)) :=
+    (han.continuousOn.norm.pow 2).aestronglyMeasurable measurableSet_closedBall
+  have hint : ∫ ζ in closedBall w r, ‖F ζ‖ ^ 2 ≤ 2 * r * C := by
+    rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ by positivity) hm]
+    have he : ∫⁻ ζ in closedBall w r, ENNReal.ofReal (‖F ζ‖ ^ 2) =
+        ∫⁻ ζ in closedBall w r, ‖F ζ‖ₑ ^ 2 :=
+      lintegral_congr fun ζ ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+    rw [he]
+    exact ENNReal.toReal_le_of_le_ofReal (by positivity) hl
+  have hpr : 0 < Real.pi * r := mul_pos Real.pi_pos hr
+  rw [le_div_iff₀ hpr]
+  nlinarith [hsub, hint]
+
+/-! ### The Poisson kernel -/
+
+/-- `‖z - t‖² = (t - Re z)² + (Im z)²` for real `t`. -/
+theorem norm_sub_ofReal_sq (z : ℂ) (t : ℝ) : ‖z - t‖ ^ 2 = (t - z.re) ^ 2 + z.im ^ 2 := by
+  rw [Complex.sq_norm, normSq_apply]
+  simp only [sub_re, ofReal_re, sub_im, ofReal_im, sub_zero]
+  ring
+
+/-- The function `t ↦ ((t - a)² + c²)⁻¹`, `c > 0`, is integrable on `ℝ`. -/
+theorem integrable_inv_sq_add_sq (a : ℝ) {c : ℝ} (hc : 0 < c) :
+    Integrable (fun t : ℝ ↦ ((t - a) ^ 2 + c ^ 2)⁻¹) := by
+  have h := ((integrable_inv_one_add_sq.comp_div hc.ne').comp_sub_right a).const_mul (c ^ 2)⁻¹
+  refine h.congr (ae_of_all _ fun t ↦ ?_)
+  simp only
+  field_simp
+  ring
+
+/-- The Poisson kernel has mass one: `∫ dt/((t - a)² + c²) = π/c` for `c > 0`. -/
+theorem integral_inv_sq_add_sq (a : ℝ) {c : ℝ} (hc : 0 < c) :
+    ∫ t : ℝ, ((t - a) ^ 2 + c ^ 2)⁻¹ = Real.pi / c := by
+  have h1 : (fun t : ℝ ↦ ((t - a) ^ 2 + c ^ 2)⁻¹) =
+      fun t ↦ (c ^ 2)⁻¹ * (1 + ((t - a) / c) ^ 2)⁻¹ := by
+    funext t
+    field_simp
+    ring
+  rw [h1, integral_const_mul,
+    integral_sub_right_eq_self (fun t : ℝ ↦ (1 + (t / c) ^ 2)⁻¹) a,
+    Measure.integral_comp_div (fun t : ℝ ↦ (1 + t ^ 2)⁻¹) c, integral_univ_inv_one_add_sq,
+    abs_of_pos hc, smul_eq_mul]
+  field_simp
+
+/-! ### Cauchy's theorem on rectangles and the Poisson formula -/
+
+/-- For `w` in the closed upper half-plane and `z ∈ ℍ`, `w` is at least as close to `z` as to
+`z̄`. -/
+theorem norm_sub_le_norm_sub_conj {w z : ℂ} (hw : 0 ≤ w.im) (hz : 0 < z.im) :
+    ‖w - z‖ ≤ ‖w - conj z‖ := by
+  refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply]
+  simp only [sub_re, sub_im, conj_re, conj_im]
+  nlinarith
+
+/-- The `dslope` quotient `H(w) = (G(w) - G(z))/((w - z)(w - z̄))` is `O(|w - z|⁻²)` on the
+closed upper half-plane, if `‖G‖ ≤ M` there. -/
+theorem norm_dslope_div_le {G : ℂ → ℂ} {M : ℝ} (hM : ∀ w : ℂ, 0 ≤ w.im → ‖G w‖ ≤ M)
+    {z : ℂ} (hz : 0 < z.im) {w : ℂ} (hw : 0 ≤ w.im) (hwz : w ≠ z) :
+    ‖dslope G z w / (w - conj z)‖ ≤ (M + ‖G z‖) / ‖w - z‖ ^ 2 := by
+  have h0 : 0 < ‖w - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hwz)
+  have hle := norm_sub_le_norm_sub_conj hw hz
+  rw [dslope_of_ne _ hwz, slope_def_field, norm_div, norm_div]
+  have hnum : ‖G w - G z‖ ≤ M + ‖G z‖ := (norm_sub_le _ _).trans (by linarith [hM w hw])
+  rw [div_div, pow_two]
+  gcongr
+  linarith [norm_nonneg (G z), hM z hz.le]
+
+/-- Cauchy's theorem on the rectangles `[-R, R] × [0, T]` and the decay of the vertical sides:
+for `H` holomorphic on `{Im w > -δ}` and `O(|w - z|⁻²)` on the closed upper half-plane, the
+integrals of `H` over the real line and over the line `Im w = T` agree. -/
+theorem integral_eq_integral_add_mul_I {H : ℂ → ℂ} {δ A : ℝ} (hδ : 0 < δ) (hA : 0 ≤ A)
+    (hH : DifferentiableOn ℂ H {w : ℂ | -δ < w.im}) {z : ℂ}
+    (hHb : ∀ w : ℂ, 0 ≤ w.im → w ≠ z → ‖H w‖ ≤ A / ‖w - z‖ ^ 2)
+    (h0 : Integrable (fun t : ℝ ↦ H t)) {T : ℝ} (hT : 0 ≤ T)
+    (hTi : Integrable (fun t : ℝ ↦ H (t + T * I))) :
+    ∫ t : ℝ, H t = ∫ t : ℝ, H (t + T * I) := by
+  set x := z.re
+  -- Cauchy's theorem on each rectangle.
+  have hrect : ∀ R : ℝ, ((∫ t in -R..R, H t) - ∫ t in -R..R, H (t + T * I)) =
+      -(I • ∫ u in (0 : ℝ)..T, H (R + u * I)) + I • ∫ u in (0 : ℝ)..T, H (-R + u * I) := by
+    intro R
+    have hsub : uIcc (((-R : ℝ) : ℂ)).re (((R : ℂ) + T * I)).re ×ℂ
+        uIcc (((-R : ℝ) : ℂ)).im (((R : ℂ) + T * I)).im ⊆ {w : ℂ | -δ < w.im} := by
+      intro w hw
+      have h := hw.2
+      simp only [ofReal_im, add_im, ofReal_re, mul_im, I_re, mul_zero, I_im, mul_one,
+        zero_add, add_zero, uIcc_of_le hT, mem_preimage, mem_Icc] at h
+      change -δ < w.im
+      linarith [h.1]
+    have h := integral_boundary_rect_eq_zero_of_differentiableOn H _ _ (hH.mono hsub)
+    simp only [ofReal_re, ofReal_im, add_re, add_im, mul_re, mul_im, I_re, I_im, mul_zero,
+      mul_one, sub_zero, zero_add, add_zero, ofReal_zero, zero_mul, ofReal_neg, neg_re, neg_im,
+      neg_zero] at h
+    linear_combination h
+  -- The vertical sides are `O(T / R²)`.
+  have hside : ∀ R : ℝ, |x| + 1 ≤ R → ∀ σ : ℝ, σ = R ∨ σ = -R →
+      ‖∫ u in (0 : ℝ)..T, H (σ + u * I)‖ ≤ A / (R - |x|) ^ 2 * T := by
+    intro R hR σ hσ
+    have hRx : 0 < R - |x| := by linarith
+    have hσx : R - |x| ≤ |σ - x| := by
+      rcases hσ with h | h <;> rw [h]
+      · rw [abs_of_pos (show (0 : ℝ) < R - x by linarith [le_abs_self x])]
+        linarith [le_abs_self x]
+      · rw [abs_of_neg (show -R - x < 0 by linarith [neg_abs_le x])]
+        linarith [neg_abs_le x]
+    have hb := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := T)
+      (C := A / (R - |x|) ^ 2) (f := fun u : ℝ ↦ H (σ + u * I)) fun u hu ↦ by
+        rw [uIoc_of_le hT] at hu
+        have hre : (σ + u * I - z).re = σ - x := by simp [x]
+        have hne : (σ : ℂ) + u * I ≠ z := fun h ↦ by
+          have := congrArg Complex.re h
+          simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
+            sub_self, add_zero] at this
+          rw [this, sub_self, abs_zero] at hσx
+          linarith
+        refine (hHb _ (by simpa using hu.1.le) hne).trans ?_
+        gcongr
+        calc R - |x| ≤ |σ - x| := hσx
+          _ = |(σ + u * I - z).re| := by rw [hre]
+          _ ≤ ‖σ + u * I - z‖ := abs_re_le_norm _
+    rwa [sub_zero, abs_of_nonneg hT] at hb
+  -- Let `R → ∞`.
+  have hlim1 : Tendsto (fun R : ℝ ↦ (∫ t in -R..R, H t) - ∫ t in -R..R, H (t + T * I))
+      atTop (𝓝 ((∫ t : ℝ, H t) - ∫ t : ℝ, H (t + T * I))) :=
+    (intervalIntegral_tendsto_integral h0 tendsto_neg_atTop_atBot tendsto_id).sub
+      (intervalIntegral_tendsto_integral hTi tendsto_neg_atTop_atBot tendsto_id)
+  have hlim2 : Tendsto (fun R : ℝ ↦ (∫ t in -R..R, H t) - ∫ t in -R..R, H (t + T * I))
+      atTop (𝓝 0) := by
+    have hbd : Tendsto (fun R : ℝ ↦ 2 * (A / (R - |x|) ^ 2 * T)) atTop (𝓝 0) := by
+      have h1 : Tendsto (fun R : ℝ ↦ (R - |x|) ^ 2) atTop atTop :=
+        (tendsto_pow_atTop two_ne_zero).comp (tendsto_atTop_add_const_right _ _ tendsto_id)
+      have h2 := ((tendsto_const_nhds (x := A)).div_atTop h1).mul_const T
+      simpa using h2.const_mul 2
+    refine squeeze_zero_norm' ?_ hbd
+    filter_upwards [eventually_ge_atTop (|x| + 1)] with R hR
+    rw [hrect R]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_neg, norm_smul, norm_smul, norm_I, one_mul, one_mul, two_mul]
+    have h2 := hside R hR (-R) (Or.inr rfl)
+    push_cast at h2
+    exact add_le_add (hside R hR R (Or.inl rfl)) h2
+  exact sub_eq_zero.1 (tendsto_nhds_unique hlim1 hlim2)
+
+/-- **Poisson formula for bounded holomorphic functions.** If `G` is holomorphic on
+`{Im w > -ε}` and `‖G‖ ≤ M` on the closed upper half-plane, then for `z ∈ ℍ` the function
+`t ↦ G(t)/|z - t|²` is integrable and `G(z) = (Im z/π) ∫ G(t)/|z - t|² dt`. -/
+theorem eq_poisson_of_bounded {G : ℂ → ℂ} {ε M : ℝ} (hε : 0 < ε)
+    (hG : DifferentiableOn ℂ G {w : ℂ | -ε < w.im}) (hM : ∀ w : ℂ, 0 ≤ w.im → ‖G w‖ ≤ M)
+    {z : ℂ} (hz : 0 < z.im) :
+    Integrable (fun t : ℝ ↦ G t / ((‖z - t‖ ^ 2 : ℝ) : ℂ)) ∧
+      G z = ((z.im / Real.pi : ℝ) : ℂ) * ∫ t : ℝ, G t / ((‖z - t‖ ^ 2 : ℝ) : ℂ) := by
+  set y := z.im
+  set x := z.re
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM z hz.le)
+  set A := M + ‖G z‖
+  have hA : 0 ≤ A := add_nonneg hM0 (norm_nonneg _)
+  set δ := min ε y
+  have hδ : 0 < δ := lt_min hε hz
+  set H : ℂ → ℂ := fun w ↦ dslope G z w / (w - conj z) with hH_def
+  -- `H` is holomorphic on `{Im w > -δ}`.
+  have hopen : IsOpen {w : ℂ | -ε < w.im} := isOpen_lt continuous_const continuous_im
+  have hzmem : z ∈ {w : ℂ | -ε < w.im} := by
+    change -ε < y
+    linarith
+  have hdsl : DifferentiableOn ℂ (dslope G z) {w : ℂ | -ε < w.im} :=
+    (differentiableOn_dslope (hopen.mem_nhds hzmem)).2 hG
+  have hden : ∀ w ∈ {w : ℂ | -δ < w.im}, w - conj z ≠ 0 := by
+    intro w hw h
+    have h1 := congrArg Complex.im h
+    simp only [sub_im, conj_im, zero_im] at h1
+    have h2 : -δ < w.im := hw
+    have h3 : δ ≤ y := min_le_right _ _
+    linarith
+  have hsubset : {w : ℂ | -δ < w.im} ⊆ {w : ℂ | -ε < w.im} := fun w hw ↦ by
+    have h2 : -δ < w.im := hw
+    have h3 : δ ≤ ε := min_le_left _ _
+    change -ε < w.im
+    linarith
+  have hHd : DifferentiableOn ℂ H {w : ℂ | -δ < w.im} :=
+    (hdsl.mono hsubset).div (differentiableOn_id.sub_const _) hden
+  have hHc : ContinuousOn H {w : ℂ | -δ < w.im} := hHd.continuousOn
+  have hHb : ∀ w : ℂ, 0 ≤ w.im → w ≠ z → ‖H w‖ ≤ A / ‖w - z‖ ^ 2 :=
+    fun w hw hwz ↦ norm_dslope_div_le hM hz hw hwz
+  -- `H` on the real line.
+  have hreal : ∀ t : ℝ, (t : ℂ) ≠ z := fun t h ↦ by
+    have h1 := congrArg Complex.im h
+    simp only [ofReal_im] at h1
+    linarith
+  have hHt : ∀ t : ℝ, H t = (G t - G z) / ((‖z - t‖ ^ 2 : ℝ) : ℂ) := by
+    intro t
+    have h1 : ((t : ℂ) - z) * ((t : ℂ) - conj z) = ((‖z - t‖ ^ 2 : ℝ) : ℂ) := by
+      have h2 : (t : ℂ) - conj z = conj ((t : ℂ) - z) := by simp [map_sub, conj_ofReal]
+      rw [h2, mul_conj, ← Complex.sq_norm, norm_sub_rev]
+    simp only [hH_def, dslope_of_ne _ (hreal t), slope_def_field]
+    rw [div_div, h1]
+  have hbound0 : ∀ t : ℝ, ‖H t‖ ≤ A * ((t - x) ^ 2 + y ^ 2)⁻¹ := by
+    intro t
+    have h1 := hHb t (by simp) (hreal t)
+    rwa [norm_sub_rev, norm_sub_ofReal_sq, div_eq_mul_inv] at h1
+  have hline : ∀ T : ℝ, 0 ≤ T → Continuous (fun t : ℝ ↦ H (t + T * I)) := fun T hT ↦
+    hHc.comp_continuous (by fun_prop) fun t ↦ by
+      change -δ < ((t : ℂ) + T * I).im
+      simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
+        zero_add]
+      linarith
+  have hint0 : Integrable (fun t : ℝ ↦ H t) := by
+    refine ((integrable_inv_sq_add_sq x hz).const_mul A).mono' ?_ (ae_of_all _ hbound0)
+    have hc := hline 0 le_rfl
+    simp only [ofReal_zero, zero_mul, add_zero] at hc
+    exact hc.aestronglyMeasurable
+  -- `H` on the line `Im w = T`, `T > y`.
+  have hboundT : ∀ T : ℝ, y < T → ∀ t : ℝ,
+      ‖H (t + T * I)‖ ≤ A * ((t - x) ^ 2 + (T - y) ^ 2)⁻¹ := by
+    intro T hT t
+    have hne : (t : ℂ) + T * I ≠ z := fun h ↦ by
+      have h1 := congrArg Complex.im h
+      simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
+        zero_add] at h1
+      linarith
+    have h1 := hHb _ (by simp; linarith) hne
+    have hn : ‖(t : ℂ) + T * I - z‖ ^ 2 = (t - x) ^ 2 + (T - y) ^ 2 := by
+      rw [Complex.sq_norm, normSq_apply]
+      simp only [sub_re, add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
+        sub_zero, add_zero, sub_im, add_im, mul_im, zero_add]
+      ring
+    rwa [hn, div_eq_mul_inv] at h1
+  have hintT : ∀ T : ℝ, y < T → Integrable (fun t : ℝ ↦ H (t + T * I)) := fun T hT ↦
+    ((integrable_inv_sq_add_sq x (sub_pos.2 hT)).const_mul A).mono'
+      (hline T (by linarith)).aestronglyMeasurable (ae_of_all _ (hboundT T hT))
+  have hnormT : ∀ T : ℝ, y < T → ‖∫ t : ℝ, H t‖ ≤ A * (Real.pi / (T - y)) := by
+    intro T hT
+    rw [integral_eq_integral_add_mul_I hδ hA hHd hHb hint0 (by linarith) (hintT T hT)]
+    refine (norm_integral_le_of_norm_le
+      ((integrable_inv_sq_add_sq x (sub_pos.2 hT)).const_mul A)
+      (ae_of_all _ (hboundT T hT))).trans_eq ?_
+    rw [integral_const_mul, integral_inv_sq_add_sq x (sub_pos.2 hT)]
+  have hzero : ∫ t : ℝ, H t = 0 := by
+    have hlim : Tendsto (fun T : ℝ ↦ A * (Real.pi / (T - y))) atTop (𝓝 0) := by
+      have h1 := ((tendsto_const_nhds (x := Real.pi)).div_atTop
+        (tendsto_atTop_add_const_right _ (-y) tendsto_id)).const_mul A
+      simpa [sub_eq_add_neg] using h1
+    exact norm_le_zero_iff.1
+      (ge_of_tendsto hlim ((eventually_gt_atTop y).mono fun T hT ↦ hnormT T hT))
+  -- The Poisson integral.
+  have hGc : Continuous (fun t : ℝ ↦ G t) :=
+    hG.continuousOn.comp_continuous continuous_ofReal fun t ↦ by
+      change -ε < (t : ℂ).im
+      simp only [ofReal_im]
+      linarith
+  have hkc : Continuous (fun t : ℝ ↦ ((‖z - t‖ ^ 2 : ℝ) : ℂ)) := by fun_prop
+  have hk : Integrable (fun t : ℝ ↦ (((‖z - t‖ ^ 2)⁻¹ : ℝ) : ℂ)) := by
+    refine (integrable_inv_sq_add_sq x hz).ofReal.congr (ae_of_all _ fun t ↦ ?_)
+    simp only [norm_sub_ofReal_sq]
+    rfl
+  have hGk : Integrable (fun t : ℝ ↦ G t / ((‖z - t‖ ^ 2 : ℝ) : ℂ)) := by
+    refine ((integrable_inv_sq_add_sq x hz).const_mul M).mono'
+      (hGc.measurable.div hkc.measurable).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)
+    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (by positivity), norm_sub_ofReal_sq,
+      div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_right (hM t (by simp)) (by positivity)
+  refine ⟨hGk, ?_⟩
+  have hsplit : ∫ t : ℝ, H t =
+      (∫ t : ℝ, G t / ((‖z - t‖ ^ 2 : ℝ) : ℂ)) - G z * ((Real.pi / y : ℝ) : ℂ) := by
+    have e1 : (fun t : ℝ ↦ H t) = fun t : ℝ ↦
+        G t / ((‖z - t‖ ^ 2 : ℝ) : ℂ) - G z * (((‖z - t‖ ^ 2)⁻¹ : ℝ) : ℂ) := by
+      funext t
+      rw [hHt, sub_div, ofReal_inv, div_eq_mul_inv (G z)]
+    rw [e1, integral_sub hGk (hk.const_mul _), integral_const_mul, integral_complex_ofReal]
+    simp_rw [norm_sub_ofReal_sq]
+    rw [integral_inv_sq_add_sq x hz]
+  rw [hsplit, sub_eq_zero] at hzero
+  rw [hzero]
+  have hpi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have hy0 : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hz.ne'
+  push_cast
+  field_simp
+
+end PWExtremals.LiteratureHardyAux
+end
+end Part329
+
+/- PWExtremals.Literature.HardyPoisson
+   SHA256 075612d9fff0dfc5eb99d58db05f7b974e945e3fb99b4757e8cd3cb57e1a0b6e -/
+section Part330
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# The Poisson representation of functions in `H²(ℍ)`
+
+Proof of the external input `HardyPoissonInput` (Garnett, *Bounded Analytic Functions*,
+Ch. II; used for the Poisson formula (5.4) of §5.2 in `Monotonicity`): a function `F` in the
+Hardy space `H²` of the upper half-plane is the Poisson integral of any almost-everywhere
+vertical boundary function `f`,
+`F(z) = (Im z/π) ∫ f(t)/|z - t|² dt`.
+
+The proof has two steps.
+
+* **Slices.** For `s > 0`, `w ↦ F(w + is)` is holomorphic on `{Im w > -s}` and bounded on
+  `{Im w ≥ 0}` by the point bound `norm_sq_le_of_slice_bound`, so it is the Poisson integral
+  of the slice `F(· + is)` (`LiteratureHardyAux.eq_poisson_of_bounded`):
+  `F(z + is) = (Im z/π) ∫ F(t + is)/|z - t|² dt` (`LiteratureHardyAux.slice_poisson`).
+* **Limit.** Along `s_n = 1/(n + 1)`, the slices converge to `f` almost everywhere and are
+  bounded in `L²`; by Fatou `f ∈ L²`. For the bounded integrable weight `κ = |z - ·|⁻²`, the
+  truncation `a ≤ min(a, M) + a²/M` and dominated convergence give
+  `∫ F(t + is_n) κ(t) dt → ∫ f κ` (`LiteratureHardyAux.tendsto_integral_mul_of_ae_tendsto`),
+  while `F(z + is_n) → F(z)`.
+
+## Provenance
+
+The statement is the case `p = 2` of
+`TauCeti.MemUpperHalfPlaneHardy.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice` of Tau
+Ceti (https://github.com/TauCetiProject/TauCeti, `HEAD` commit
+`ba0390d8fd9facf55f1932147519a0b3d99fe411` of 10 December 2026, file
+`TauCeti/Analysis/Complex/UpperHalfPlane/Hardy/Boundary/Basic.lean`; Copyright (c) 2026 The Tau
+Ceti contributors, Apache 2.0). That proof extracts a weak limit of the slices in the reflexive
+space `L^p` and identifies it with `f` through Fatou's nontangential theorem; the Hardy space,
+Poisson integral and nontangential limit modules it uses are not present at the Tau Ceti
+`v4.36.0` tag used here. Only the measurability argument of
+`TauCeti.MemUpperHalfPlaneHardy.aestronglyMeasurable_of_ae_tendsto_slice` and the Fatou bound of
+`TauCeti.MemUpperHalfPlaneHardy.eLpNorm_le_of_ae_tendsto_slice` are followed here; the limit is
+taken by a truncation argument instead.
+
+## Main results
+
+* `hardyPoissonInput_holds`: `HardyPoissonInput` holds.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+open MeasureTheory Complex Set Filter Topology
+open scoped ENNReal
+
+namespace LiteratureHardyAux
+
+/-- The truncation inequality `a ≤ min a M + a²/M` in `ℝ≥0∞`, for `0 < M < ∞`. -/
+theorem le_min_add_sq_div {a M : ℝ≥0∞} (hM : M ≠ 0) (hMt : M ≠ ⊤) :
+    a ≤ min a M + a ^ 2 / M := by
+  rcases le_total a M with h | h
+  · rw [min_eq_left h]
+    exact le_self_add
+  · rw [min_eq_right h]
+    calc a = a * 1 := (mul_one a).symm
+      _ ≤ a * (a / M) := by
+        gcongr
+        exact (ENNReal.le_div_iff_mul_le (Or.inl hM) (Or.inl hMt)).2 (by simpa using h)
+      _ ≤ M + a ^ 2 / M := by
+        rw [pow_two, mul_div_assoc]
+        exact le_add_self
+
+/-- `(a + b)² ≤ 2 (a² + b²)` in `ℝ≥0∞`. -/
+theorem add_sq_le_two_mul (a b : ℝ≥0∞) : (a + b) ^ 2 ≤ 2 * (a ^ 2 + b ^ 2) := by
+  have h := ENNReal.rpow_add_le_mul_rpow_add_rpow a b (p := 2) one_le_two
+  rw [show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one] at h
+  simpa only [ENNReal.rpow_two] using h
+
+/-- A function `u` with `∫ |u|² < ∞` times a bounded integrable weight `κ ≥ 0` is integrable:
+`|u| κ ≤ K |u|² + κ`. -/
+theorem integrable_mul_of_lintegral_sq {u : ℝ → ℂ} {κ : ℝ → ℝ} {B K : ℝ}
+    (hu : AEStronglyMeasurable u) (huB : ∫⁻ t, ‖u t‖ₑ ^ 2 ≤ ENNReal.ofReal B)
+    (hκ : Integrable κ) (hκ0 : ∀ t, 0 ≤ κ t) (hκK : ∀ t, κ t ≤ K) :
+    Integrable (fun t ↦ u t * (κ t : ℂ)) := by
+  refine ⟨hu.mul (continuous_ofReal.comp_aestronglyMeasurable hκ.aestronglyMeasurable), ?_⟩
+  have hpt : ∀ t, ‖u t * (κ t : ℂ)‖ₑ ≤ ENNReal.ofReal K * ‖u t‖ₑ ^ 2 + ENNReal.ofReal (κ t) := by
+    intro t
+    have hk : ‖(κ t : ℂ)‖ₑ = ENNReal.ofReal (κ t) := by
+      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (hκ0 t)]
+    have hx : ‖u t‖ₑ ≤ ‖u t‖ₑ ^ 2 + 1 := by
+      rcases le_total ‖u t‖ₑ 1 with h | h
+      · exact h.trans le_add_self
+      · calc ‖u t‖ₑ = ‖u t‖ₑ * 1 := (mul_one _).symm
+          _ ≤ ‖u t‖ₑ * ‖u t‖ₑ := by gcongr
+          _ ≤ ‖u t‖ₑ ^ 2 + 1 := by rw [pow_two]; exact le_self_add
+    rw [eNorm_mul, hk]
+    calc ‖u t‖ₑ * ENNReal.ofReal (κ t) ≤ (‖u t‖ₑ ^ 2 + 1) * ENNReal.ofReal (κ t) := by gcongr
+      _ = ‖u t‖ₑ ^ 2 * ENNReal.ofReal (κ t) + ENNReal.ofReal (κ t) := by rw [add_mul, one_mul]
+      _ ≤ ‖u t‖ₑ ^ 2 * ENNReal.ofReal K + ENNReal.ofReal (κ t) := by
+        gcongr
+        exact hκK t
+      _ = ENNReal.ofReal K * ‖u t‖ₑ ^ 2 + ENNReal.ofReal (κ t) := by rw [mul_comm]
+  change ∫⁻ t, ‖u t * (κ t : ℂ)‖ₑ < ⊤
+  refine (lintegral_mono hpt).trans_lt ?_
+  rw [lintegral_add_left' (hu.eNorm.pow_const 2 |>.const_mul _),
+    lintegral_const_mul'' _ (hu.eNorm.pow_const 2),
+    ← ofReal_integral_eq_lintegral_ofReal hκ (ae_of_all _ hκ0)]
+  exact ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+    (huB.trans_lt ENNReal.ofReal_lt_top), ENNReal.ofReal_lt_top⟩
+
+/-- **Fatou's lemma for squares.** An almost-everywhere limit of functions with
+`∫ |g n|² ≤ B` satisfies `∫ |f|² ≤ B`. -/
+theorem lintegral_eNorm_sq_le_of_ae_tendsto {g : ℕ → ℝ → ℂ} {f : ℝ → ℂ} {B : ℝ≥0∞}
+    (hg : ∀ n, AEStronglyMeasurable (g n))
+    (hlim : ∀ᵐ t, Tendsto (fun n ↦ g n t) atTop (𝓝 (f t)))
+    (hgB : ∀ n, ∫⁻ t, ‖g n t‖ₑ ^ 2 ≤ B) : ∫⁻ t, ‖f t‖ₑ ^ 2 ≤ B := by
+  calc ∫⁻ t, ‖f t‖ₑ ^ 2 = ∫⁻ t, liminf (fun n ↦ ‖g n t‖ₑ ^ 2) atTop := by
+        refine lintegral_congr_ae (hlim.mono fun t ht ↦ ?_)
+        exact (((ENNReal.continuous_pow 2).tendsto _).comp
+          ((continuous_eNorm.tendsto _).comp ht)).liminf_eq.symm
+    _ ≤ liminf (fun n ↦ ∫⁻ t, ‖g n t‖ₑ ^ 2) atTop :=
+        lintegral_liminf_le' fun n ↦ (hg n).eNorm.pow_const 2
+    _ ≤ B := liminf_le_of_frequently_le' (Frequently.of_forall hgB)
+
+/-- **Weighted convergence of an `L²`-bounded, almost everywhere convergent sequence.** If
+`g n → f` almost everywhere, `∫ |g n|² ≤ B` and `∫ |f|² ≤ B`, and `κ ≥ 0` is integrable and
+bounded by `K`, then `∫ g n κ → ∫ f κ`. Proof: `|g n - f| κ ≤ min(|g n - f|, M) κ +
+K |g n - f|²/M`; the first term tends to `0` by dominated convergence, the second is at most
+`4KB/M`. -/
+theorem tendsto_integral_mul_of_ae_tendsto {g : ℕ → ℝ → ℂ} {f : ℝ → ℂ} {κ : ℝ → ℝ} {B K : ℝ}
+    (hg : ∀ n, AEStronglyMeasurable (g n)) (hf : AEStronglyMeasurable f)
+    (hlim : ∀ᵐ t, Tendsto (fun n ↦ g n t) atTop (𝓝 (f t)))
+    (hgB : ∀ n, ∫⁻ t, ‖g n t‖ₑ ^ 2 ≤ ENNReal.ofReal B)
+    (hfB : ∫⁻ t, ‖f t‖ₑ ^ 2 ≤ ENNReal.ofReal B)
+    (hκ : Integrable κ) (hκ0 : ∀ t, 0 ≤ κ t) (hκK : ∀ t, κ t ≤ K) :
+    Tendsto (fun n ↦ ∫ t, g n t * (κ t : ℂ)) atTop (𝓝 (∫ t, f t * (κ t : ℂ))) := by
+  have ha : ∀ n, AEMeasurable (fun t ↦ ‖g n t - f t‖ₑ) := fun n ↦ ((hg n).sub hf).eNorm
+  have hκm : AEMeasurable (fun t ↦ ENNReal.ofReal (κ t)) :=
+    hκ.aestronglyMeasurable.aemeasurable.ennreal_ofReal
+  have hκfin : ∫⁻ t, ENNReal.ofReal (κ t) ≠ ⊤ := by
+    rw [← ofReal_integral_eq_lintegral_ofReal hκ (ae_of_all _ hκ0)]
+    exact ENNReal.ofReal_ne_top
+  have hmin : ∀ (M : ℝ≥0∞) (n : ℕ),
+      AEMeasurable (fun t ↦ min ‖g n t - f t‖ₑ M * ENNReal.ofReal (κ t)) := fun M n ↦
+    ((ha n).min aemeasurable_const).mul hκm
+  -- The differences are bounded in `L²`.
+  set W : ℝ≥0∞ := 2 * (ENNReal.ofReal B + ENNReal.ofReal B) with hW_def
+  have hW : W ≠ ⊤ :=
+    ENNReal.mul_ne_top (by norm_num) (ENNReal.add_ne_top.2
+      ⟨ENNReal.ofReal_ne_top, ENNReal.ofReal_ne_top⟩)
+  have ha2 : ∀ n, ∫⁻ t, ‖g n t - f t‖ₑ ^ 2 ≤ W := by
+    intro n
+    have hm2 : AEMeasurable (fun t ↦ ‖g n t‖ₑ ^ 2 + ‖f t‖ₑ ^ 2) :=
+      ((hg n).eNorm.pow_const 2).add (hf.eNorm.pow_const 2)
+    calc ∫⁻ t, ‖g n t - f t‖ₑ ^ 2 ≤ ∫⁻ t, 2 * (‖g n t‖ₑ ^ 2 + ‖f t‖ₑ ^ 2) := by
+          refine lintegral_mono fun t ↦ ?_
+          calc ‖g n t - f t‖ₑ ^ 2 ≤ (‖g n t‖ₑ + ‖f t‖ₑ) ^ 2 := by
+                gcongr
+                exact eNorm_sub_le
+            _ ≤ _ := add_sq_le_two_mul _ _
+      _ = 2 * ((∫⁻ t, ‖g n t‖ₑ ^ 2) + ∫⁻ t, ‖f t‖ₑ ^ 2) := by
+          rw [lintegral_const_mul'' _ hm2, lintegral_add_left' ((hg n).eNorm.pow_const 2)]
+      _ ≤ W := by
+          rw [hW_def]
+          exact mul_le_mul_of_nonneg_left (add_le_add (hgB n) hfB) zero_le
+  -- Dominated convergence for the truncations.
+  have hY : ∀ M : ℝ≥0∞, M ≠ ⊤ → Tendsto
+      (fun n ↦ ∫⁻ t, min ‖g n t - f t‖ₑ M * ENNReal.ofReal (κ t)) atTop (𝓝 0) := by
+    intro M hM
+    have h := tendsto_lintegral_of_dominated_convergence' (f := fun _ ↦ 0)
+      (F := fun n t ↦ min ‖g n t - f t‖ₑ M * ENNReal.ofReal (κ t))
+      (fun t ↦ M * ENNReal.ofReal (κ t)) (hmin M)
+      (fun n ↦ ae_of_all _ fun t ↦ mul_le_mul_of_nonneg_right (min_le_right _ _) zero_le)
+      (by
+        rw [lintegral_const_mul'' _ hκm]
+        exact ENNReal.mul_ne_top hM hκfin)
+      (hlim.mono fun t ht ↦ by
+        have h1 : Tendsto (fun n ↦ g n t - f t) atTop (𝓝 0) := by
+          simpa using ht.sub_const (f t)
+        have h2 : Tendsto (fun n ↦ ‖g n t - f t‖ₑ) atTop (𝓝 0) := by
+          simpa [Function.comp_def] using (continuous_eNorm.tendsto _).comp h1
+        have h3 := ENNReal.Tendsto.mul_const (h2.min (tendsto_const_nhds (x := M)))
+          (b := ENNReal.ofReal (κ t)) (Or.inr ENNReal.ofReal_ne_top)
+        simpa using h3)
+    simpa using h
+  -- The main estimate.
+  have hXle : ∀ M : ℝ≥0∞, M ≠ 0 → M ≠ ⊤ → ∀ n,
+      ∫⁻ t, ‖g n t - f t‖ₑ * ENNReal.ofReal (κ t) ≤
+        (∫⁻ t, min ‖g n t - f t‖ₑ M * ENNReal.ofReal (κ t)) + ENNReal.ofReal K / M * W := by
+    intro M hM0 hMt n
+    calc ∫⁻ t, ‖g n t - f t‖ₑ * ENNReal.ofReal (κ t)
+        ≤ ∫⁻ t, (min ‖g n t - f t‖ₑ M * ENNReal.ofReal (κ t) +
+          ENNReal.ofReal K / M * ‖g n t - f t‖ₑ ^ 2) := by
+          refine lintegral_mono fun t ↦ ?_
+          have h1 := le_min_add_sq_div (a := ‖g n t - f t‖ₑ) hM0 hMt
+          calc ‖g n t - f t‖ₑ * ENNReal.ofReal (κ t) ≤
+                (min ‖g n t - f t‖ₑ M + ‖g n t - f t‖ₑ ^ 2 / M) * ENNReal.ofReal (κ t) := by
+                gcongr
+            _ = min ‖g n t - f t‖ₑ M * ENNReal.ofReal (κ t) +
+                ‖g n t - f t‖ₑ ^ 2 / M * ENNReal.ofReal (κ t) := add_mul _ _ _
+            _ ≤ min ‖g n t - f t‖ₑ M * ENNReal.ofReal (κ t) +
+                ‖g n t - f t‖ₑ ^ 2 / M * ENNReal.ofReal K := by
+                gcongr
+                exact hκK t
+            _ = _ := by
+                rw [div_eq_mul_inv, div_eq_mul_inv]
+                ring
+      _ = (∫⁻ t, min ‖g n t - f t‖ₑ M * ENNReal.ofReal (κ t)) +
+          ENNReal.ofReal K / M * ∫⁻ t, ‖g n t - f t‖ₑ ^ 2 := by
+          rw [lintegral_add_left' (hmin M n), lintegral_const_mul'' _ ((ha n).pow_const 2)]
+      _ ≤ _ := by
+          gcongr
+          exact ha2 n
+  -- Hence the weighted `L¹` distance tends to `0`.
+  have hX : Tendsto (fun n ↦ ∫⁻ t, ‖g n t - f t‖ₑ * ENNReal.ofReal (κ t)) atTop (𝓝 0) := by
+    refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+    have hε2 : 0 < ε / 2 := ENNReal.half_pos hε.ne'
+    have hT : Tendsto (fun N : ℕ ↦ ENNReal.ofReal K / N * W) atTop (𝓝 0) := by
+      have h := ENNReal.Tendsto.mul_const (ENNReal.Tendsto.const_mul
+        ENNReal.tendsto_inv_nat_nhds_zero (Or.inr ENNReal.ofReal_ne_top) (a := ENNReal.ofReal K))
+        (Or.inr hW) (b := W)
+      simpa [div_eq_mul_inv] using h
+    obtain ⟨N, hN, hN1⟩ := ((hT.eventually (gt_mem_nhds hε2)).and (eventually_ge_atTop 1)).exists
+    have hN0 : (N : ℝ≥0∞) ≠ 0 := by exact_mod_cast (show N ≠ 0 by omega)
+    filter_upwards [ENNReal.tendsto_nhds_zero.1 (hY N (ENNReal.natCast_ne_top N)) (ε / 2) hε2]
+      with n hn
+    calc ∫⁻ t, ‖g n t - f t‖ₑ * ENNReal.ofReal (κ t) ≤ _ :=
+          hXle N hN0 (ENNReal.natCast_ne_top N) n
+      _ ≤ ε / 2 + ε / 2 := add_le_add hn hN.le
+      _ = ε := ENNReal.add_halves ε
+  -- Conclusion.
+  have hXr : Tendsto (fun n ↦ (∫⁻ t, ‖g n t - f t‖ₑ * ENNReal.ofReal (κ t)).toReal) atTop
+      (𝓝 0) := by
+    simpa [Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hX
+  have hgi := fun n ↦ integrable_mul_of_lintegral_sq (hg n) (hgB n) hκ hκ0 hκK
+  have hfi := integrable_mul_of_lintegral_sq hf hfB hκ hκ0 hκK
+  refine tendsto_iff_norm_sub_tendsto_zero.2
+    (squeeze_zero (fun n ↦ norm_nonneg _) (fun n ↦ ?_) hXr)
+  rw [← integral_sub (hgi n) hfi]
+  refine (norm_integral_le_lintegral_norm _).trans_eq ?_
+  congr 1
+  refine lintegral_congr fun t ↦ ?_
+  rw [ofReal_norm, ← sub_mul, eNorm_mul, ← ofReal_norm (κ t : ℂ), Complex.norm_real,
+    Real.norm_of_nonneg (hκ0 t)]
+
+/-- **Poisson representation of the slices.** If `F` is holomorphic on `ℍ` with
+`∫ |F(x + iy)|² dx ≤ C` for all `y > 0`, then for `s > 0` and `z ∈ ℍ`,
+`F(z + is) = (Im z/π) ∫ F(t + is)/|z - t|² dt`. -/
+theorem slice_poisson {F : ℂ → ℂ} {C : ℝ} (hF : DifferentiableOn ℂ F upperHalfPlane)
+    (hC : ∀ y : ℝ, 0 < y → Integrable (fun x : ℝ ↦ ‖F (x + y * I)‖ ^ 2) ∧
+      ∫ x : ℝ, ‖F (x + y * I)‖ ^ 2 ≤ C)
+    {s : ℝ} (hs : 0 < s) {z : ℂ} (hz : 0 < z.im) :
+    F (z + s * I) =
+      ((z.im / Real.pi : ℝ) : ℂ) * ∫ t : ℝ, F (t + s * I) / ((‖z - t‖ ^ 2 : ℝ) : ℂ) := by
+  have hd : DifferentiableOn ℂ (fun w ↦ F (w + s * I)) {w : ℂ | -s < w.im} := by
+    refine hF.comp (differentiableOn_id.add_const _) fun w hw ↦ ?_
+    have h1 : -s < w.im := hw
+    change 0 < (w + s * I).im
+    simp only [add_im, mul_im, ofReal_re, I_im, mul_one, ofReal_im, I_re, mul_zero, add_zero]
+    linarith
+  have hb : ∀ w : ℂ, 0 ≤ w.im →
+      ‖F (w + s * I)‖ ≤ Real.sqrt (2 * C / (Real.pi * (s / 2))) := by
+    intro w hw
+    refine Real.le_sqrt_of_sq_le (norm_sq_le_of_slice_bound hF hC (half_pos hs) ?_)
+    simp only [add_im, mul_im, ofReal_re, I_im, mul_one, ofReal_im, I_re, mul_zero, add_zero]
+    linarith
+  exact (eq_poisson_of_bounded hs hd hb hz).2
+
+end LiteratureHardyAux
+
+open LiteratureHardyAux in
+/-- **`HardyPoissonInput` holds**: a function in `H²(ℍ)` is the Poisson integral of any
+almost-everywhere vertical boundary function. -/
+theorem hardyPoissonInput_holds : HardyPoissonInput := by
+  intro F f hF hlim z hz
+  obtain ⟨hFd, C, hC⟩ := hF
+  have hz' : 0 < z.im := hz
+  -- The heights `s n = 1/(n + 1)` and the slices.
+  have hs : ∀ n : ℕ, 0 < ((n : ℝ) + 1)⁻¹ := fun n ↦ by positivity
+  have hs0 : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝[>] 0) :=
+    tendsto_inv_atTop_nhdsGT_zero.comp
+      (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
+  have hgc : ∀ n : ℕ, Continuous (fun t : ℝ ↦ F (t + ((n : ℝ) + 1)⁻¹ * I)) := fun n ↦
+    hFd.continuousOn.comp_continuous (by fun_prop) fun t ↦ by
+      change 0 < ((t : ℂ) + (((n : ℝ) + 1)⁻¹ : ℝ) * I).im
+      simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
+        zero_add]
+      exact hs n
+  have hglim : ∀ᵐ t : ℝ,
+      Tendsto (fun n : ℕ ↦ F (t + ((n : ℝ) + 1)⁻¹ * I)) atTop (𝓝 (f t)) :=
+    hlim.mono fun t ht ↦ ht.comp hs0
+  have hgB : ∀ n : ℕ, ∫⁻ t : ℝ, ‖F (t + ((n : ℝ) + 1)⁻¹ * I)‖ₑ ^ 2 ≤ ENNReal.ofReal C :=
+    fun n ↦ by
+      rw [lintegral_eNorm_sq_eq (hC _ (hs n)).1]
+      exact ENNReal.ofReal_le_ofReal (hC _ (hs n)).2
+  have hfm : AEStronglyMeasurable f :=
+    aestronglyMeasurable_of_tendsto_ae atTop (fun n ↦ (hgc n).aestronglyMeasurable) hglim
+  have hfB : ∫⁻ t, ‖f t‖ₑ ^ 2 ≤ ENNReal.ofReal C :=
+    lintegral_eNorm_sq_le_of_ae_tendsto (fun n ↦ (hgc n).aestronglyMeasurable) hglim hgB
+  -- The Poisson kernel `κ = |z - ·|⁻²`.
+  have hκeq : ∀ t : ℝ, (‖z - t‖ ^ 2)⁻¹ = ((t - z.re) ^ 2 + z.im ^ 2)⁻¹ := fun t ↦ by
+    rw [norm_sub_ofReal_sq]
+  have hκ : Integrable (fun t : ℝ ↦ (‖z - t‖ ^ 2)⁻¹) :=
+    (integrable_inv_sq_add_sq z.re hz').congr (ae_of_all _ fun t ↦ (hκeq t).symm)
+  have hκK : ∀ t : ℝ, (‖z - t‖ ^ 2)⁻¹ ≤ (z.im ^ 2)⁻¹ := fun t ↦ by
+    rw [hκeq]
+    exact inv_anti₀ (by positivity) (le_add_of_nonneg_left (sq_nonneg _))
+  have hdiv : ∀ (u : ℝ → ℂ) (t : ℝ),
+      u t / ((‖z - t‖ ^ 2 : ℝ) : ℂ) = u t * (((‖z - t‖ ^ 2)⁻¹ : ℝ) : ℂ) := fun u t ↦ by
+    rw [ofReal_inv, div_eq_mul_inv]
+  have hconv := tendsto_integral_mul_of_ae_tendsto (fun n ↦ (hgc n).aestronglyMeasurable) hfm
+    hglim hgB hfB hκ (fun t ↦ by positivity) hκK
+  -- Both sides of the slice formula converge.
+  have hshift : Tendsto (fun n : ℕ ↦ z + ((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) * I) atTop (𝓝 z) := by
+    have h := (((continuous_ofReal.tendsto 0).comp (hs0.mono_right nhdsWithin_le_nhds)).mul_const
+      I).const_add z
+    simpa [Function.comp_def] using h
+  have hFlim : Tendsto (fun n : ℕ ↦ F (z + ((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) * I)) atTop (𝓝 (F z)) :=
+    (hFd.continuousOn.continuousAt (isOpen_upperHalfPlane.mem_nhds hz)).tendsto.comp hshift
+  have hRlim : Tendsto (fun n : ℕ ↦ F (z + ((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) * I)) atTop
+      (𝓝 (((z.im / Real.pi : ℝ) : ℂ) * ∫ t : ℝ, f t * (((‖z - t‖ ^ 2)⁻¹ : ℝ) : ℂ))) := by
+    refine (hconv.const_mul _).congr fun n ↦ ?_
+    rw [slice_poisson hFd hC (hs n) hz']
+    congr 1
+    exact integral_congr_ae (ae_of_all _ fun t ↦
+      (hdiv (fun t : ℝ ↦ F (t + (((n : ℝ) + 1)⁻¹ : ℝ) * I)) t).symm)
+  rw [tendsto_nhds_unique hFlim hRlim]
+  congr 1
+  exact integral_congr_ae (ae_of_all _ fun t ↦ (hdiv f t).symm)
+
+end PWExtremals
+end
+end Part330
+
+/- PWExtremals.Proofs.Unconditional
+   SHA256 1e8c939d5b1373d3b0b22b9c790ba63b4f1278742fee6842b212ab15ad6b330a -/
+section Part331
+run_cmd Lean.modifyEnv fun env ↦
+  Lean.Meta.Match.matcherExt.setState (Lean.Meta.auxLemmasExt.setState env {}) {}
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+
+
+
+/-!
+# The main theorems without hypotheses
+
+The four results specific to the problem that `theorem11_final`, `theorem13_final`,
+`theorem14_final` and `positiveIntegral_final` still assumed are now proved:
+existence of extremals (`extremalExistenceInput_holds`), uniqueness for `p ≥ 1`
+(`uniquenessOneLeInput_holds`), the multiplicity bound (`multiplicityBoundInput_holds`) and the
+orthogonality relation (1.2) (`orthogonalityInput_holds`). The three further inputs of the
+Theorem 1.2 chain are proved too: the Poisson formula for `H²` of the half-plane
+(`hardyPoissonInput_holds`), the bounded-imaginary-part corollary
+(`boundedImaginaryPartInput_holds`) and the extended minimum principle
+(`extendedMinimumPrincipleInput_holds`). The theorems below have no hypotheses.
+-/
+
+@[expose] public noncomputable section
+
+namespace PWExtremals
+
+/-- **Theorem 1.1**: for every `p > 0` the extremal function is unique. -/
+theorem theorem11 : Theorem11 :=
+  theorem11_final extremalExistenceInput_holds uniquenessOneLeInput_holds
+    (fun p hp _ ↦ multiplicityBoundInput_holds p hp) (fun p hp _ ↦ orthogonalityInput_holds p hp)
+
+/-- **Theorem 1.3**: the cosine representation of `φ_p` and the analytic continuation of
+`(π² - ξ²)^{1-2/p} φ̂_p`. -/
+theorem theorem13 : Theorem13 :=
+  theorem13_final extremalExistenceInput_holds uniquenessOneLeInput_holds
+    multiplicityBoundInput_holds orthogonalityInput_holds
+
+/-- **Theorem 1.4**: the odd zero expansion and its domain of convergence. -/
+theorem theorem14 : Theorem14 :=
+  theorem14_final extremalExistenceInput_holds uniquenessOneLeInput_holds
+    multiplicityBoundInput_holds orthogonalityInput_holds
+
+/-- **Formula (1.7)** for `p > 2`. -/
+theorem formula17 :
+    ∀ p : ℝ, 2 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → PositiveIntegralStatement p φ :=
+  positiveIntegral_final uniquenessOneLeInput_holds multiplicityBoundInput_holds
+    orthogonalityInput_holds
+
+/-- **Theorem 1.2**: the conformal-map description of `Ψ_p` and `Υ_p`. -/
+theorem theorem12 : Theorem12 :=
+  theorem12_final extremalExistenceInput_holds uniquenessOneLeInput_holds
+    multiplicityBoundInput_holds orthogonalityInput_holds hardyPoissonInput_holds
+    boundedImaginaryPartInput_holds extendedMinimumPrincipleInput_holds
+
+end PWExtremals
+end
+end Part331

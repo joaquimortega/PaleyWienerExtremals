@@ -34,10 +34,10 @@ beyond `propext`, `Classical.choice` and `Quot.sound` is used).
 - **(iii) `...Input`**: an external result (from the literature or classical theory missing from
   Mathlib), never assumed globally: theorems that need it take it as an explicit hypothesis.
   Locators marked "to be checked" or "unverified" have not been confirmed against the book.
-  Fifteen of the 22 inputs are proved, as theorems `...Input_holds` without hypotheses in
-  `PWExtremals/Literature/`: nine from Tau Ceti declarations and six by new proofs, partly
+  All 22 inputs are proved, as theorems `...Input_holds` without hypotheses in
+  `PWExtremals/Literature/`: nine from Tau Ceti declarations and thirteen by new proofs, partly
   ported from sibling projects (column "Proved in Lean" of the table "Literature inputs"). The
-  final theorems (`Proofs/FinalTheorems.lean`) take only the remaining seven as hypotheses.
+  main theorems (`Proofs/Unconditional.lean`) have no hypotheses.
 
 {totals}
 """
@@ -47,18 +47,21 @@ beyond `propext`, `Classical.choice` and `Quot.sound` is used).
 MAIN = """## Main theorems
 
 The four main results are the frozen propositions `Theorem11`–`Theorem14` of
-`PWExtremals/MainTheorems.lean`. The **final theorems** below, in
-`PWExtremals/Proofs/FinalTheorems.lean`, prove them, and formula (1.7) for `p > 2`, with only the
-remaining literature inputs (`...Input`) as hypotheses. Theorems 1.1, 1.3 and 1.4 depend only on
-the four inputs specific to this problem: existence of extremals and uniqueness for `p ≥ 1`
-[Levin–Lubinsky], and the corrected [BCOS] Lemmas 3.2 and 3.3(a). Formula (1.7) depends on three
-of them (not on existence), Theorem 1.2 on the four and three classical inputs (the Poisson
-formula for `H²` of the half-plane, a corollary of M. Riesz's theorem, the extended minimum
-principle).
+`PWExtremals/MainTheorems.lean`. They are proved, together with formula (1.7) for `p > 2`, **with
+no hypotheses**, by the theorems below of `PWExtremals/Proofs/Unconditional.lean`; each depends
+only on the axioms `propext`, `Classical.choice` and `Quot.sound`.
 
-Fifteen of the 22 literature inputs are proved in `PWExtremals/Literature/`, by theorems
-`...Input_holds` without hypotheses (column "Proved in Lean" of the table "Literature inputs"
-below):
+| Result | Lean theorem | File | Hypotheses |
+| --- | --- | --- | --- |
+| Theorem 1.1 (uniqueness) | `theorem11` | `Proofs/Unconditional.lean` | <<n:theorem11>> |
+| Theorem 1.2 (monotonicity) | `theorem12` | `Proofs/Unconditional.lean` | <<n:theorem12>> |
+| Theorem 1.3 (analyticity of `φ̂_p`) | `theorem13` | `Proofs/Unconditional.lean` | <<n:theorem13>> |
+| Theorem 1.4 (zero expansion) | `theorem14` | `Proofs/Unconditional.lean` | <<n:theorem14>> |
+| Formula (1.7), `p > 2` | `formula17` | `Proofs/Unconditional.lean` | <<n:formula17>> |
+
+They apply the theorems of `Proofs/FinalTheorems.lean` below to the theorems `...Input_holds` of
+`PWExtremals/Literature/`, which prove all 22 literature inputs without hypotheses (column
+"Proved in Lean" of the table "Literature inputs"):
 
 - nine from the Tau Ceti library (tag v4.36.0, commit
   `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`, a Lake dependency, see `lakefile.toml`): Schwarz
@@ -66,29 +69,33 @@ below):
   (`HopfLemmaInput`), the automorphisms of the half-plane (`ConformalEquivalenceInput`), the
   Hadamard partial-fraction expansion, the even Hadamard product (used by no main theorem), the
   Herglotz–Nevanlinna representation and Stieltjes inversion;
-- six by new proofs, partly ported from sibling formalizations: the area inequality (Tau Ceti's
-  area formula, with polar coordinates and Parseval on circles ported from the RudinDiag
-  project), unimodular Parseval (lemmas ported from the weighted `L¹` Dirichlet project and
-  RudinDiag), Bernstein's inequality with the sharp constant `π` (M. Riesz's interpolation
-  formula), the Cartwright–Levinson density for the class of the input, the reproducing formula
-  (Gaussian bounds ported from the Fourier frames project `MR1923965`) and the Plancherel–Pólya
-  theorem (assumed by no main theorem; the proof of the reproducing formula uses it).
+- thirteen by new proofs, partly ported from sibling formalizations: the area inequality,
+  unimodular Parseval, Bernstein's inequality with the sharp constant `π`, the Cartwright–Levinson
+  density for the class of the input, the reproducing formula, the Plancherel–Pólya theorem, the
+  four inputs specific to the extremal problem (existence of extremals for every `p > 0`,
+  uniqueness for `p ≥ 1` including `p = 1`, the multiplicity bound `mp ≤ 1` and the orthogonality
+  relation (1.2), each by a short self-contained argument: NB-000a, NB-001a, NB-013a), the Poisson
+  formula for `H²` of the half-plane, the bounded-imaginary-part corollary (by a Pick majorant,
+  without M. Riesz's theorem) and the extended minimum principle.
 
 The axiom audit of `verification/quality.sh` admits only `propext`, `Classical.choice` and
 `Quot.sound`.
 
-| Result | Final theorem | File | Remaining literature inputs |
+**Final theorems (from the remaining inputs).** These were the final theorems before the last
+seven inputs were proved; they discharge the fifteen inputs proved first and take the other seven
+as hypotheses, all now discharged in `Proofs/Unconditional.lean`.
+
+| Result | Final theorem | File | Inputs taken as hypotheses (all proved) |
 | --- | --- | --- | --- |
 | Theorem 1.1 (uniqueness) | `theorem11_final` | `Proofs/FinalTheorems.lean` | <<n:theorem11_final>>: <<names:theorem11_final>> (the two [BCOS] inputs only for `0 < p < 1`) |
 | Theorem 1.3 (analyticity of `φ̂_p`) | `theorem13_final` | `Proofs/FinalTheorems.lean` | <<n:theorem13_final>>: <<names:theorem13_final>> |
-| Theorem 1.4 (zero expansion) | `theorem14_final` | `Proofs/FinalTheorems.lean` | <<n:theorem14_final>>: <<names:theorem14_final>> (those of Theorem 1.3) |
-| Theorem 1.2 (monotonicity) | `theorem12_final` | `Proofs/FinalTheorems.lean` | <<n:theorem12_final>>: <<names:theorem12_final>> (those of Theorem 1.3 and three classical inputs) |
-| Formula (1.7), `p > 2` | `positiveIntegral_final` | `Proofs/FinalTheorems.lean` | <<n:positiveIntegral_final>>: <<names:positiveIntegral_final>> (those of Theorem 1.3 without `ExtremalExistenceInput`) |
+| Theorem 1.4 (zero expansion) | `theorem14_final` | `Proofs/FinalTheorems.lean` | <<n:theorem14_final>>: <<names:theorem14_final>> |
+| Theorem 1.2 (monotonicity) | `theorem12_final` | `Proofs/FinalTheorems.lean` | <<n:theorem12_final>>: <<names:theorem12_final>> |
+| Formula (1.7), `p > 2` | `positiveIntegral_final` | `Proofs/FinalTheorems.lean` | <<n:positiveIntegral_final>>: <<names:positiveIntegral_final>> |
 
 **Earlier assemblies (reductions).** The final theorems apply the following theorems to the
 `...Input_holds` theorems of `PWExtremals/Literature/`. These take every literature input they
-use as a hypothesis, including those now proved; their hypothesis lists below mark the proved
-ones.
+use as a hypothesis; their hypothesis lists below mark them as proved.
 
 | Result | Lean theorem | File | Status |
 | --- | --- | --- | --- |
@@ -99,11 +106,10 @@ ones.
 | Theorem 1.4, non-integer `2/p` | `theorem14_nonInteger_of_literature` | `Proofs/Theorem14NonInteger.lean` | conditional only on literature inputs |
 | Theorem 1.2 (monotonicity) | `theorem12_of_literature_only` | `Proofs/Theorem12.lean` | conditional only on literature inputs (the three statements of §5.2–5.3 that `theorem12_of_literature'` assumes are proved: `regularizedIdentity`, `correctionInHardy`, `keyInequality`) |
 
-**No open formalization target remains.** All `...Statement`s used by the main theorems and by
-formula (1.7) are proved, and so are 15 of the 22 literature inputs; the final theorems assume
-the other seven. `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem that is not
-stated in this form in the literature (derivation in its docstring). Literature locators marked
-"to be checked" in the input docstrings have not been confirmed against the sources.
+**No open formalization target and no hypothesis remains.** All `...Statement`s used by the main
+theorems and by formula (1.7) are proved, and so are the 22 literature inputs. Literature locators
+marked "to be checked" in the input docstrings have not been confirmed against the sources; they
+now only record where the classical results are stated.
 
 **Hypotheses of the final theorems**, read from their signatures.
 
@@ -123,8 +129,8 @@ stated in this form in the literature (derivation in its docstring). Literature 
 <<hyps:positiveIntegral_final>>
 
 **Hypotheses of the earlier assemblies**, read from their signatures (confirmed with `#check`).
-A literature input marked "proved" is discharged in the final theorems; a statement hypothesis
-marked "proved" is proved in the library.
+A literature input marked "proved" is discharged in the final theorems or in
+`Proofs/Unconditional.lean`; a statement hypothesis marked "proved" is proved in the library.
 
 *Theorem 1.1*, `theorem11_of_literature`:
 <<hyps:theorem11_of_literature>>
@@ -150,9 +156,9 @@ marked "proved" is proved in the library.
 *Theorem 1.2, reduction*, `theorem12_of_literature'`:
 <<hyps:theorem12_of_literature'>>"""
 
-NOTES = """## Notes on the open statements and the statement hypotheses
+NOTES = """## Notes on the formerly open statements and the statement hypotheses
 
-- **Gaps of the source** among the open statements: `ContourKernelStatement` (`Positivity`, §8)
+- **Gaps of the source** among the formerly open statements (all proved now): `ContourKernelStatement` (`Positivity`, §8)
   and the uniform asymptotics `PhaseQuadrantAsymptoticStatement` (`PhaseMap`) that its planned
   proof needs; `CorrectionInHardyStatement` (`Monotonicity`, §5.2); `IntegerCaseHerglotzStatement`
   and `EndpointIntegrabilityStatement` (`ZeroExpansion`, §9). `RegularizedIdentityStatement` and
@@ -248,6 +254,29 @@ OWN = {
    'window integrals and two Phragmén–Lindelöf steps (Plancherel–Pólya 1937), with the '
    "sub-mean-value inequality from Tau Ceti's Jensen formula and maximum principle; assumed by no "
    'main theorem, used by `reproducingInput_holds`'),
+ 'ExtremalExistenceInput': ([],
+   'minimizing sequence, a uniform bound on `ℝ` from the Plancherel–Pólya lemmas, '
+   'Phragmén–Lindelöf, Montel (`montelInput_holds`) and Fatou; witness `sinc(πz/k)^k`, `kp > 1`'),
+ 'UniquenessOneLeInput': ([],
+   'for every `p ≥ 1`, including `p = 1`: convex combinations of extremals are extremal and their '
+   'zeros are common zeros, so `ψ/φ` omits `(-∞, 0]` and Liouville makes it constant (NB-000a); '
+   'no strict convexity, no Levin–Lubinsky'),
+ 'MultiplicityBoundInput': ([],
+   'direct competitor `(1 - s²z²/(z - t)²)φ`: loss `O(s^{mp+1})` near the zero against a gain of '
+   'order `s²` near the origin (NB-013a); no first-variation lemma'),
+ 'OrthogonalityInput': ([],
+   'first variation `φ(z)(1 + εz/(z - τ))`, `ε` real, with dominated convergence and '
+   '`|(|1+εr|^p - 1)/ε| ≤ |1+r|^p + |1-r|^p + |r|`, for every `p > 0` (NB-001a)'),
+ 'HardyPoissonInput': (['HardyPoissonAux'],
+   'Poisson formula for bounded holomorphic functions (Cauchy on rectangles), applied on '
+   'horizontal slices, a Fatou bound and the limit by truncation and dominated convergence; '
+   'guided by the Tau Ceti HEAD proof, one lemma copied from it (commit `ba0390d8`)'),
+ 'BoundedImaginaryPartInput': ([],
+   'Pick majorant `i(G² + 2M²)` and the Poisson inequality for Pick functions from the Herglotz '
+   'representation and Stieltjes inversion; no M. Riesz theorem'),
+ 'ExtendedMinimumPrincipleInput': ([],
+   "minimum principle at the frontier and at infinity (Tau Ceti's strong minimum principle on "
+   'discs) plus logarithmic barriers at the exceptional points'),
 }
 
 # Paper column overrides (where the docstring cites another paper's numbering).

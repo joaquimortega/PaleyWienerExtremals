@@ -6,7 +6,8 @@ Usage (from anywhere): python3 scripts/mkstatus.py
   `PWExtremals/Proofs/*.lean` (proofs). For every `...Statement` the ledger records the theorems
   concluding it, their hypotheses, and a status (proved / conditional / open / predicate)
   computed recursively from the hypotheses; see the section "Conventions" of the output.
-* The section "Main theorems" lists the hypotheses of the final theorems
+* The section "Main theorems" lists the theorems without hypotheses of
+  `Proofs/Unconditional.lean`, and the hypotheses of the final theorems
   (`Proofs/FinalTheorems.lean`) and of the earlier assemblies, read from their signatures.
 * The files of `PWExtremals/Literature/` imported by `PWExtremals.lean` are read separately:
   their theorems `...Input_holds` prove literature inputs, nine from Tau Ceti declarations and the
@@ -51,6 +52,8 @@ MAIN_THEOREMS = ['theorem11_of_literature', "theorem13_of_literature'",
 # The main theorems with the proved literature inputs discharged.
 FINAL_THEOREMS = ['theorem11_final', 'theorem13_final', 'theorem14_final', 'theorem12_final',
                   'positiveIntegral_final']
+# The main theorems with every literature input discharged: no hypotheses.
+UNCONDITIONAL = ['theorem11', 'theorem12', 'theorem13', 'theorem14', 'formula17']
 
 
 def modname(path):
@@ -276,8 +279,12 @@ for f in LITERATURE:
         if d['kind'] != 'theorem' or d['private'] or not d['name'].endswith('Input_holds'):
             continue
         hyp, concl, binders = split_sig(d['sig'])
-        head = re.match(r"\s*([A-Za-z_][\w'.]*)\s*$", concl).group(1).split('.')[-1]
-        assert head in INPUTS and not binders, d['name']
+        # the conclusion is the input itself, or `∀ p, 0 < p → …Input p …` (quantified over the
+        # exponent and the extremal function): the input is the last identifier ending in `Input`
+        heads = [x.split('.')[-1] for x in re.findall(r"[A-Za-z_][\w'.]*", concl)
+                 if x.split('.')[-1] in INPUTS]
+        assert heads and not binders, d['name']
+        head = heads[-1]
         assert head not in PROVED_INPUTS, head
         PROVED_INPUTS[head] = d
 assert set(TAUCETI) <= set(PROVED_INPUTS), set(TAUCETI) - set(PROVED_INPUTS)
@@ -434,9 +441,9 @@ def main_hyps(name):
 for name in FINAL_THEOREMS:
     assert main_thm(name)['module'] == 'Proofs.FinalTheorems', name
     assert set(main_thm(name)['hyps']) <= INPUTS, name
-    if set(main_thm(name)['hyps']) & set(PROVED_INPUTS):
-        print(f"warning: {name} still assumes the proved inputs "
-              f"{sorted(set(main_thm(name)['hyps']) & set(PROVED_INPUTS))}", file=sys.stderr)
+for name in UNCONDITIONAL:
+    assert main_thm(name)['module'] == 'Proofs.Unconditional', name
+    assert not main_thm(name)['binders'], name
 def input_names(name):
     """The literature inputs among the hypotheses of `name`, in the order of the binders."""
     out = []
@@ -446,7 +453,7 @@ def input_names(name):
 
 
 main = MAIN
-for name in FINAL_THEOREMS + MAIN_THEOREMS:
+for name in UNCONDITIONAL + FINAL_THEOREMS + MAIN_THEOREMS:
     main = main.replace(f'<<hyps:{name}>>', main_hyps(name))
     main = main.replace(f'<<n:{name}>>', str(len(main_thm(name)['binders'])))
     main = main.replace(f'<<names:{name}>>', input_names(name))
@@ -512,7 +519,8 @@ lines.append('*Proved in Lean*: the theorem of `PWExtremals/Literature/` proving
              'either the main Tau Ceti declarations it uses or the further files and the method '
              'of the new proof (code ported from sibling formalizations is named in the '
              'docstrings of the files). *Final theorems*: the final theorems '
-             '(`Proofs/FinalTheorems.lean`) taking the input as a hypothesis. '
+             '(`Proofs/FinalTheorems.lean`) taking the input as a hypothesis, discharged in '
+             '`Proofs/Unconditional.lean`. '
              '*Earlier assemblies*: the reductions taking it as a hypothesis.\n')
 lines.append('| Input | Module | Source | Proved in Lean | Final theorems | Earlier assemblies |')
 lines.append('| --- | --- | --- | --- | --- | --- |')

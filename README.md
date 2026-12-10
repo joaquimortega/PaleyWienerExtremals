@@ -18,9 +18,10 @@ formalization.
 
 Lean `v4.36.0`, Mathlib `v4.36.0`, and the [Tau Ceti](https://github.com/TauCetiProject/TauCeti)
 library at its tag `v4.36.0` (commit `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`, same Lean and
-Mathlib, Apache-2.0), from which nine of the literature inputs are proved; six more are proved by
-new proofs, partly ported from sibling formalizations. No `sorry`, no `axiom`, no `native_decide`;
-every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
+Mathlib, Apache-2.0), from which nine of the 22 literature inputs are proved; the other thirteen
+are proved by new proofs, partly ported from sibling formalizations. **The four main theorems and
+formula (1.7) are proved with no hypotheses.** No `sorry`, no `axiom`, no `native_decide`; every
+theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Main results and their status
 
@@ -36,74 +37,51 @@ The four main theorems are stated as the propositions `Theorem11`–`Theorem14` 
 - **Theorem 1.4** (`Theorem14`): the odd asymptotic expansion (1.8) of the zeros and its domain
   of convergence.
 
-They are proved conditionally: the literature inputs (`...Input`) that the project does not prove
-are explicit hypotheses of the Lean theorems. The final theorems are in
-[`Proofs/FinalTheorems.lean`](PWExtremals/Proofs/FinalTheorems.lean). Theorems 1.1, 1.3 and 1.4
-depend only on the four inputs specific to this problem (existence of extremals and uniqueness
-for `p ≥ 1` [Levin–Lubinsky], and the corrected [BCOS] Lemmas 3.2 and 3.3(a)); formula (1.7)
-depends on three of them, and Theorem 1.2 on the four and three classical inputs:
+They are proved **with no hypotheses** by the theorems of
+[`Proofs/Unconditional.lean`](PWExtremals/Proofs/Unconditional.lean); each depends only on the
+axioms `propext`, `Classical.choice` and `Quot.sound` (`#print axioms`, and the axiom audit of
+`verification/quality.sh`):
 
-| Result | Lean theorem | Remaining literature inputs (hypotheses) |
-| --- | --- | --- |
-| Theorem 1.1 | `theorem11_final` | 4: `ExtremalExistenceInput`, `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput` (the last two only for `0 < p < 1`) |
-| Theorem 1.3 | `theorem13_final` | 4: those of Theorem 1.1, with the two [BCOS] inputs for every `p > 0` |
-| Theorem 1.4 | `theorem14_final` | 4: those of Theorem 1.3 |
-| Theorem 1.2 | `theorem12_final` | 7: those of Theorem 1.3, `HardyPoissonInput`, `BoundedImaginaryPartInput`, `ExtendedMinimumPrincipleInput` |
-| Formula (1.7), `p > 2` | `positiveIntegral_final` | 3: `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput` |
+| Result | Lean theorem |
+| --- | --- |
+| Theorem 1.1 | `PWExtremals.theorem11 : Theorem11` |
+| Theorem 1.2 | `PWExtremals.theorem12 : Theorem12` |
+| Theorem 1.3 | `PWExtremals.theorem13 : Theorem13` |
+| Theorem 1.4 | `PWExtremals.theorem14 : Theorem14` |
+| Formula (1.7), `p > 2` | `PWExtremals.formula17 : ∀ p, 2 < p → ∀ φ, IsExtremal p φ → PositiveIntegralStatement p φ` |
 
-The final theorems apply the earlier assemblies to the theorems `...Input_holds` of
-[`PWExtremals/Literature/`](PWExtremals/Literature) (see below). The earlier assemblies stay in
-the library as reductions; they take every literature input they use as a hypothesis, the proved
-ones included:
+They apply the final theorems of [`Proofs/FinalTheorems.lean`](PWExtremals/Proofs/FinalTheorems.lean)
+to the theorems `...Input_holds` of [`PWExtremals/Literature/`](PWExtremals/Literature), which
+prove all 22 literature inputs without hypotheses (see below). The final theorems and the earlier
+assemblies stay in the library as reductions; they take literature inputs as hypotheses:
 
-| Result | Earlier assembly (reduction) | File |
-| --- | --- | --- |
-| Theorem 1.1 | `theorem11_of_literature` | [`Proofs/Theorem11.lean`](PWExtremals/Proofs/Theorem11.lean) |
-| Theorem 1.3 | `theorem13_of_literature'` | [`Proofs/PhaseRealBoundary.lean`](PWExtremals/Proofs/PhaseRealBoundary.lean) |
-| Theorem 1.4 | `theorem14_of_literature_only` | [`Proofs/Theorem14.lean`](PWExtremals/Proofs/Theorem14.lean) |
-| Theorem 1.4, non-integer `2/p` | `theorem14_nonInteger_of_literature` | [`Proofs/Theorem14NonInteger.lean`](PWExtremals/Proofs/Theorem14NonInteger.lean) |
-| Theorem 1.2 | `theorem12_of_literature_only` | [`Proofs/Theorem12.lean`](PWExtremals/Proofs/Theorem12.lean) (the §5.2–5.3 steps are proved: `regularizedIdentity`, `correctionInHardy`, `keyInequality`) |
-| Formula (1.7), `p > 2` | `positiveIntegral_of_literature` | [`Proofs/Formula17.lean`](PWExtremals/Proofs/Formula17.lean) (with `absolutelyMonotone_of_literature`) |
+| Result | Final theorem (7 inputs as hypotheses) | Earlier assembly (every input as hypothesis) | File |
+| --- | --- | --- | --- |
+| Theorem 1.1 | `theorem11_final` | `theorem11_of_literature` | [`Proofs/Theorem11.lean`](PWExtremals/Proofs/Theorem11.lean) |
+| Theorem 1.3 | `theorem13_final` | `theorem13_of_literature'` | [`Proofs/PhaseRealBoundary.lean`](PWExtremals/Proofs/PhaseRealBoundary.lean) |
+| Theorem 1.4 | `theorem14_final` | `theorem14_of_literature_only` | [`Proofs/Theorem14.lean`](PWExtremals/Proofs/Theorem14.lean) |
+| Theorem 1.4, non-integer `2/p` | — | `theorem14_nonInteger_of_literature` | [`Proofs/Theorem14NonInteger.lean`](PWExtremals/Proofs/Theorem14NonInteger.lean) |
+| Theorem 1.2 | `theorem12_final` | `theorem12_of_literature_only` | [`Proofs/Theorem12.lean`](PWExtremals/Proofs/Theorem12.lean) (the §5.2–5.3 steps: `regularizedIdentity`, `correctionInHardy`, `keyInequality`) |
+| Formula (1.7), `p > 2` | `positiveIntegral_final` | `positiveIntegral_of_literature` | [`Proofs/Formula17.lean`](PWExtremals/Proofs/Formula17.lean) (with `absolutelyMonotone_of_literature`) |
 
-**No open formalization target remains.** Every `...Statement` used by the main theorems and by
-formula (1.7) is proved; the hypotheses of the final theorems are literature inputs only. Literature
-locators marked "to be checked" in the input docstrings have not been confirmed against the
-sources.
-
-Of the 159 statements of the project, 156 are proved (from literature inputs), none is
-conditional or open, and 3 are hypothesis predicates. Of the 22 literature inputs, 15 are proved
-in Lean (9 from Tau Ceti declarations, 6 by new proofs) and 7 remain hypotheses of the final
-theorems. The ledger [`blueprint/STATUS.md`](blueprint/STATUS.md) gives, for every statement, the
-theorem and file that prove it and their hypotheses, the exact hypothesis lists of the final
-theorems and of the earlier assemblies, and, for every literature input, whether and how it is
-proved.
-
-### Remaining literature inputs
-
-The final theorems for Theorems 1.1, 1.3 and 1.4 assume only the four inputs below, which concern
-the extremal problem itself; Theorem 1.1 assumes `MultiplicityBoundInput` and
-`OrthogonalityInput` only for `0 < p < 1`, and formula (1.7) does not use
-`ExtremalExistenceInput`. Locators marked "to be checked" in the docstrings have not been
-confirmed against the sources.
-
-| Input | Content | Source |
-| --- | --- | --- |
-| `ExtremalExistenceInput` | an extremal function exists for every `p > 0` | Levin–Lubinsky, J. Anal. Math. 125 (2015); [BCOS, §2] |
-| `UniquenessOneLeInput` | uniqueness of the extremal function for `p ≥ 1` | Levin–Lubinsky, J. Anal. Math. 125 (2015) |
-| `MultiplicityBoundInput` | a zero of order `m ≥ 2` of an extremal function satisfies `mp ≤ 1` | [BCOS, Lemma 3.2], corrected form |
-| `OrthogonalityInput` | the orthogonality relation (1.2) at the real zeros | [BCOS, Lemma 3.3(a)], from [BCOS, Lemma 3.1] |
-
-Theorem 1.2 adds `HardyPoissonInput` (Garnett, Ch. II), `BoundedImaginaryPartInput` (a corollary
-of M. Riesz's theorem, Garnett, Ch. III, not stated in this form in the literature; derivation in
-its docstring) and `ExtendedMinimumPrincipleInput` (Ransford, *Potential Theory in the Complex
-Plane*, Thm. 3.6.9). [BCOS] is O. F. Brevig, A. Chirre, J. Ortega-Cerdà and K. Seip, *Point
-evaluation in Paley–Wiener spaces*, J. Anal. Math. 153 (2024), 595–670.
+**No open formalization target and no hypothesis remains.** Of the 159 statements of the project,
+156 are proved, none is conditional or open, and 3 are hypothesis predicates; all 22 literature
+inputs are proved in Lean (9 from Tau Ceti declarations, 13 by new proofs). The ledger
+[`blueprint/STATUS.md`](blueprint/STATUS.md) gives, for every statement, the theorem and file that
+prove it and their hypotheses, the hypothesis lists of the final theorems and of the earlier
+assemblies, and, for every literature input, how it is proved. Literature locators marked "to be
+checked" in the input docstrings have not been confirmed against the sources; they now only record
+where the classical results are stated.
 
 ### Proved literature inputs
 
-Fifteen former literature inputs are proved in [`PWExtremals/Literature/`](PWExtremals/Literature),
-each by a theorem `...Input_holds` without hypotheses: nine from the Tau Ceti library (tag
-`v4.36.0`, commit `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`), six by new proofs. Some of the new
+All 22 literature inputs are proved in [`PWExtremals/Literature/`](PWExtremals/Literature), each
+by a theorem `...Input_holds` without hypotheses: nine from the Tau Ceti library (tag `v4.36.0`,
+commit `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`), thirteen by new proofs. The four inputs
+specific to the extremal problem, which the draft cites from Levin–Lubinsky and [BCOS] (O. F.
+Brevig, A. Chirre, J. Ortega-Cerdà and K. Seip, *Point evaluation in Paley–Wiener spaces*,
+J. Anal. Math. 153 (2024), 595–670), are proved by short self-contained arguments recorded in the
+notebook (NB-000a, NB-001a, NB-013a). Some of the new
 proofs port code from three sibling formalizations directed by J. Ortega-Cerdà (same author,
 Apache-2.0 or no stated license, see "Third-party code"):
 
@@ -134,6 +112,13 @@ ported declarations.
 | `CartwrightLevinsonInput` | zero density `n_±(R)/R → 1` (Levin, Lecture 17), for the real functions of `PW^p` with real simple zeros and exact type `π` of the input | `cartwrightLevinsonInput_holds` ([`CartwrightLevinson.lean`](PWExtremals/Literature/CartwrightLevinson.lean) and `CartwrightLevinsonBounded`, `…Pick`, `…Poisson`, `…Count`) | New proof for the class of the input (notebook NB-012a): boundedness on `ℝ`, the Herglotz representation of a Pick function and Poisson sums from Hadamard's partial fractions (both proved from Tau Ceti), and an elementary Tauberian count; the general Cartwright–Levinson theorem is not formalized |
 | `ReproducingInput` | reproducing formulas `f = η ∗ f`, `f' = η' ∗ f` in `PW^p` (Paley–Wiener–Schwartz theorem) | `reproducingInput_holds` ([`Reproducing.lean`](PWExtremals/Literature/Reproducing.lean), [`ReproducingGauss.lean`](PWExtremals/Literature/ReproducingGauss.lean)) | New proof: Gaussian regularization, Fourier inversion and dominated convergence, with the Gaussian contour-shift bound ported from MR1923965 (`FourierFrames/Cited/PaleyWiener/Spectrum.lean`); boundedness on `ℝ` from `plancherelPolyaInput_holds` |
 | `PlancherelPolyaInput` | functions of `PW^p`, `p > 0`, are bounded on `ℝ` (Plancherel–Pólya 1937) | `plancherelPolyaInput_holds` ([`PlancherelPolya.lean`](PWExtremals/Literature/PlancherelPolya.lean), [`PlancherelPolyaAux.lean`](PWExtremals/Literature/PlancherelPolyaAux.lean)) | New proof by the window integrals of Plancherel and Pólya and two Phragmén–Lindelöf steps, with the sub-mean-value inequality from Tau Ceti's Jensen formula and maximum principle; no main theorem assumes this input, `reproducingInput_holds` uses it |
+| `ExtremalExistenceInput` | existence of an extremal function for every `p > 0` (Levin–Lubinsky, J. Anal. Math. 125 (2015); [BCOS, §2]) | `extremalExistenceInput_holds` ([`ExtremalExistence.lean`](PWExtremals/Literature/ExtremalExistence.lean)) | New proof: minimizing sequence, a uniform bound on `ℝ` from the Plancherel–Pólya lemmas, Phragmén–Lindelöf, Montel (`montelInput_holds`) and Fatou's lemma; the admissible witness `sinc(πz/k)^k` with `kp > 1` |
+| `UniquenessOneLeInput` | uniqueness of the extremal function for `p ≥ 1` (Levin–Lubinsky) | `uniquenessOneLeInput_holds` ([`UniquenessOneLe.lean`](PWExtremals/Literature/UniquenessOneLe.lean)) | New proof for every `p ≥ 1`, including `p = 1` (NB-000a): convex combinations of extremals are extremal and their zeros are common zeros, so `ψ/φ` omits `(-∞, 0]` and Liouville's theorem makes it constant |
+| `MultiplicityBoundInput` | a zero of order `m ≥ 2` of an extremal function satisfies `mp ≤ 1` ([BCOS, Lemma 3.2], corrected) | `multiplicityBoundInput_holds` ([`MultiplicityBound.lean`](PWExtremals/Literature/MultiplicityBound.lean)) | New proof for every `p > 0` (NB-013a): the competitor `(1 - s²z²/(z - t)²)φ` loses `O(s^{mp+1})` near the zero and gains of order `s²` near the origin |
+| `OrthogonalityInput` | the orthogonality relation (1.2) at the zeros ([BCOS, Lemma 3.3(a)]) | `orthogonalityInput_holds` ([`Orthogonality.lean`](PWExtremals/Literature/Orthogonality.lean)) | New proof for every `p > 0` (NB-001a): first variation `φ(z)(1 + εz/(z - τ))` with `ε` real and dominated convergence |
+| `HardyPoissonInput` | Poisson representation of `H²` functions of the half-plane (Garnett, Ch. II) | `hardyPoissonInput_holds` ([`HardyPoisson.lean`](PWExtremals/Literature/HardyPoisson.lean), [`HardyPoissonAux.lean`](PWExtremals/Literature/HardyPoissonAux.lean)) | New proof guided by Tau Ceti's proof at its development head: Poisson formula for bounded holomorphic functions (Cauchy's theorem on rectangles) on horizontal slices, a Fatou bound, and the limit by truncation and dominated convergence; one lemma copied from Tau Ceti (see "Third-party code") |
+| `BoundedImaginaryPartInput` | `∫ \|G(x+iy)\|² dx/(1+x²)` bounded for `0 < y ≤ 1` when `Im G` is bounded (a corollary of M. Riesz's theorem) | `boundedImaginaryPartInput_holds` ([`BoundedImaginaryPart.lean`](PWExtremals/Literature/BoundedImaginaryPart.lean)) | New proof without M. Riesz's theorem: the Pick majorant `i(G² + 2M²)` and the Poisson inequality for Pick functions from the Herglotz representation and Stieltjes inversion |
+| `ExtendedMinimumPrincipleInput` | minimum principle with a finite exceptional set (Ransford, Thm. 3.6.9) | `extendedMinimumPrincipleInput_holds` ([`ExtendedMinimumPrinciple.lean`](PWExtremals/Literature/ExtendedMinimumPrinciple.lean)) | New proof: the minimum principle at the frontier and at infinity (Tau Ceti's strong minimum principle on discs) and logarithmic barriers at the exceptional points |
 
 ## Layout
 
@@ -142,10 +127,10 @@ ported declarations.
   frozen. `Basic`, `Objects`, `Inputs` and `Interfaces` hold the shared definitions,
   `MainTheorems` the four main theorems.
 - `PWExtremals/Proofs/`: the proofs of the statements and the assembly of the main theorems
-  (`Theorem11.lean`, `MainAssembly.lean`, `PhaseRealBoundary.lean`, …), and the final theorems
-  (`FinalTheorems.lean`). `PWExtremals.lean` imports everything.
-- `PWExtremals/Literature/`: the proofs of fifteen literature inputs, nine from Tau Ceti and six
-  by new proofs.
+  (`Theorem11.lean`, `MainAssembly.lean`, `PhaseRealBoundary.lean`, …), the final theorems
+  (`FinalTheorems.lean`) and the main theorems without hypotheses (`Unconditional.lean`). `PWExtremals.lean` imports everything.
+- `PWExtremals/Literature/`: the proofs of the 22 literature inputs, nine from Tau Ceti and
+  thirteen by new proofs.
 - `blueprint/`: [README](blueprint/README.md) (module table and import graph), module guides
   (`modules/`), [STATUS.md](blueprint/STATUS.md) (ledger, generated by
   `python3 scripts/mkstatus.py`), [NOTEBOOK.md](blueprint/NOTEBOOK.md) (mistakes, gaps,
@@ -186,22 +171,23 @@ dot-notation lint. It exits with status 0 when there are no findings.
 **Comparator.** `python3 verification/run_comparator.py` runs `lake comparator` with the
 configuration [`comparator.json`](comparator.json). The challenge module `PWExtremalsChallenge` is
 the modular development (`import PWExtremals`). The solution module `PWExtremalsStandalone` is a
-single file generated by `verification/assemble.py`: it inlines the 110 modules of the
-development and the 211 Tau Ceti modules they import, so that it imports only Mathlib (and a Lean
+single file generated by `verification/assemble.py`: it inlines the 119 modules of the
+development and the 213 Tau Ceti modules they import, so that it imports only Mathlib (and a Lean
 core module for a cache reset). Inlining Tau Ceti needs two adjustments, described in
 [`verification/README.md`](verification/README.md). After each Tau Ceti block the generator marks
 `irreducible` the definitions that the module does not expose (88 definitions in 48 modules),
 which restores their opacity across module boundaries during elaboration; the kernel declarations
 do not change. And the table `PATCHES` applies 10 replacements to the inlined copies of 7 Tau Ceti
 modules, where name resolution or simp sets differ in the single file; only proofs and the
-spelling of names change, never statements. For the 71 theorems listed in `comparator.json` (the
-five final theorems, the fifteen theorems `...Input_holds`, the earlier assemblies, the reductions
+spelling of names change, never statements. For the 83 theorems listed in `comparator.json` (the
+five main theorems without hypotheses `theorem11`–`theorem14` and `formula17`, the 22 theorems
+`...Input_holds`, the five final theorems, the earlier assemblies, the reductions
 `theorem11_of_inputs` and `theorem12_of_statements`, and results across the modules), Comparator
 checks that the standalone file proves the same statements, that only `propext`,
 `Classical.choice` and `Quot.sound` are used, and that the Lean kernel accepts the proofs.
-**Result (10 December 2026):** all 71 theorems accepted ("Your solution is okay!"), for a
-standalone file of 95,424 lines with SHA-256
-`9f82d4cc42212834104731b07d9e831de3baaa61a980a88d10a83c423307c98c`.
+**Result (10 December 2026):** all 83 theorems accepted ("Your solution is okay!"), for a
+standalone file of 98,311 lines with SHA-256
+`bfc2f0b9bc3add9c61a52d8ad5b7183cb69b3c436dbf588594f843f1d7820e38`.
 
 ## Third-party code
 
@@ -211,6 +197,10 @@ the repository. The generated standalone file `verification/PWExtremalsStandalon
 source of the Tau Ceti modules that the development imports (Apache-2.0, copyright their authors).
 The checks in `verification/tauceti/` are adapted from Tau Ceti's tools (TauCetiTools,
 Apache-2.0).
+
+`PWExtremals/Literature/HardyPoissonAux.lean` copies the lemma `setLIntegral_reProdIm_le` and
+adapts a point bound from Tau Ceti at its development head (commit `ba0390d8`, Apache-2.0,
+copyright its authors), as its docstring records.
 
 Parts of `PWExtremals/Literature/` are ported from sibling formalizations directed by
 J. Ortega-Cerdà, as the file docstrings record: from RudinDiag (`AreaInequalityAux.lean`, and the

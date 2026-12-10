@@ -10,18 +10,21 @@ literature inputs remain, and which literature inputs are proved in `PWExtremals
 ## Main theorems
 
 The four main results are the frozen propositions `Theorem11`–`Theorem14` of
-`PWExtremals/MainTheorems.lean`. The **final theorems** below, in
-`PWExtremals/Proofs/FinalTheorems.lean`, prove them, and formula (1.7) for `p > 2`, with only the
-remaining literature inputs (`...Input`) as hypotheses. Theorems 1.1, 1.3 and 1.4 depend only on
-the four inputs specific to this problem: existence of extremals and uniqueness for `p ≥ 1`
-[Levin–Lubinsky], and the corrected [BCOS] Lemmas 3.2 and 3.3(a). Formula (1.7) depends on three
-of them (not on existence), Theorem 1.2 on the four and three classical inputs (the Poisson
-formula for `H²` of the half-plane, a corollary of M. Riesz's theorem, the extended minimum
-principle).
+`PWExtremals/MainTheorems.lean`. They are proved, together with formula (1.7) for `p > 2`, **with
+no hypotheses**, by the theorems below of `PWExtremals/Proofs/Unconditional.lean`; each depends
+only on the axioms `propext`, `Classical.choice` and `Quot.sound`.
 
-Fifteen of the 22 literature inputs are proved in `PWExtremals/Literature/`, by theorems
-`...Input_holds` without hypotheses (column "Proved in Lean" of the table "Literature inputs"
-below):
+| Result | Lean theorem | File | Hypotheses |
+| --- | --- | --- | --- |
+| Theorem 1.1 (uniqueness) | `theorem11` | `Proofs/Unconditional.lean` | 0 |
+| Theorem 1.2 (monotonicity) | `theorem12` | `Proofs/Unconditional.lean` | 0 |
+| Theorem 1.3 (analyticity of `φ̂_p`) | `theorem13` | `Proofs/Unconditional.lean` | 0 |
+| Theorem 1.4 (zero expansion) | `theorem14` | `Proofs/Unconditional.lean` | 0 |
+| Formula (1.7), `p > 2` | `formula17` | `Proofs/Unconditional.lean` | 0 |
+
+They apply the theorems of `Proofs/FinalTheorems.lean` below to the theorems `...Input_holds` of
+`PWExtremals/Literature/`, which prove all 22 literature inputs without hypotheses (column
+"Proved in Lean" of the table "Literature inputs"):
 
 - nine from the Tau Ceti library (tag v4.36.0, commit
   `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`, a Lake dependency, see `lakefile.toml`): Schwarz
@@ -29,29 +32,33 @@ below):
   (`HopfLemmaInput`), the automorphisms of the half-plane (`ConformalEquivalenceInput`), the
   Hadamard partial-fraction expansion, the even Hadamard product (used by no main theorem), the
   Herglotz–Nevanlinna representation and Stieltjes inversion;
-- six by new proofs, partly ported from sibling formalizations: the area inequality (Tau Ceti's
-  area formula, with polar coordinates and Parseval on circles ported from the RudinDiag
-  project), unimodular Parseval (lemmas ported from the weighted `L¹` Dirichlet project and
-  RudinDiag), Bernstein's inequality with the sharp constant `π` (M. Riesz's interpolation
-  formula), the Cartwright–Levinson density for the class of the input, the reproducing formula
-  (Gaussian bounds ported from the Fourier frames project `MR1923965`) and the Plancherel–Pólya
-  theorem (assumed by no main theorem; the proof of the reproducing formula uses it).
+- thirteen by new proofs, partly ported from sibling formalizations: the area inequality,
+  unimodular Parseval, Bernstein's inequality with the sharp constant `π`, the Cartwright–Levinson
+  density for the class of the input, the reproducing formula, the Plancherel–Pólya theorem, the
+  four inputs specific to the extremal problem (existence of extremals for every `p > 0`,
+  uniqueness for `p ≥ 1` including `p = 1`, the multiplicity bound `mp ≤ 1` and the orthogonality
+  relation (1.2), each by a short self-contained argument: NB-000a, NB-001a, NB-013a), the Poisson
+  formula for `H²` of the half-plane, the bounded-imaginary-part corollary (by a Pick majorant,
+  without M. Riesz's theorem) and the extended minimum principle.
 
 The axiom audit of `verification/quality.sh` admits only `propext`, `Classical.choice` and
 `Quot.sound`.
 
-| Result | Final theorem | File | Remaining literature inputs |
+**Final theorems (from the remaining inputs).** These were the final theorems before the last
+seven inputs were proved; they discharge the fifteen inputs proved first and take the other seven
+as hypotheses, all now discharged in `Proofs/Unconditional.lean`.
+
+| Result | Final theorem | File | Inputs taken as hypotheses (all proved) |
 | --- | --- | --- | --- |
 | Theorem 1.1 (uniqueness) | `theorem11_final` | `Proofs/FinalTheorems.lean` | 4: `ExtremalExistenceInput`, `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput` (the two [BCOS] inputs only for `0 < p < 1`) |
 | Theorem 1.3 (analyticity of `φ̂_p`) | `theorem13_final` | `Proofs/FinalTheorems.lean` | 4: `ExtremalExistenceInput`, `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput` |
-| Theorem 1.4 (zero expansion) | `theorem14_final` | `Proofs/FinalTheorems.lean` | 4: `ExtremalExistenceInput`, `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput` (those of Theorem 1.3) |
-| Theorem 1.2 (monotonicity) | `theorem12_final` | `Proofs/FinalTheorems.lean` | 7: `ExtremalExistenceInput`, `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput`, `HardyPoissonInput`, `BoundedImaginaryPartInput`, `ExtendedMinimumPrincipleInput` (those of Theorem 1.3 and three classical inputs) |
-| Formula (1.7), `p > 2` | `positiveIntegral_final` | `Proofs/FinalTheorems.lean` | 3: `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput` (those of Theorem 1.3 without `ExtremalExistenceInput`) |
+| Theorem 1.4 (zero expansion) | `theorem14_final` | `Proofs/FinalTheorems.lean` | 4: `ExtremalExistenceInput`, `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput` |
+| Theorem 1.2 (monotonicity) | `theorem12_final` | `Proofs/FinalTheorems.lean` | 7: `ExtremalExistenceInput`, `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput`, `HardyPoissonInput`, `BoundedImaginaryPartInput`, `ExtendedMinimumPrincipleInput` |
+| Formula (1.7), `p > 2` | `positiveIntegral_final` | `Proofs/FinalTheorems.lean` | 3: `UniquenessOneLeInput`, `MultiplicityBoundInput`, `OrthogonalityInput` |
 
 **Earlier assemblies (reductions).** The final theorems apply the following theorems to the
 `...Input_holds` theorems of `PWExtremals/Literature/`. These take every literature input they
-use as a hypothesis, including those now proved; their hypothesis lists below mark the proved
-ones.
+use as a hypothesis; their hypothesis lists below mark them as proved.
 
 | Result | Lean theorem | File | Status |
 | --- | --- | --- | --- |
@@ -62,56 +69,55 @@ ones.
 | Theorem 1.4, non-integer `2/p` | `theorem14_nonInteger_of_literature` | `Proofs/Theorem14NonInteger.lean` | conditional only on literature inputs |
 | Theorem 1.2 (monotonicity) | `theorem12_of_literature_only` | `Proofs/Theorem12.lean` | conditional only on literature inputs (the three statements of §5.2–5.3 that `theorem12_of_literature'` assumes are proved: `regularizedIdentity`, `correctionInHardy`, `keyInequality`) |
 
-**No open formalization target remains.** All `...Statement`s used by the main theorems and by
-formula (1.7) are proved, and so are 15 of the 22 literature inputs; the final theorems assume
-the other seven. `BoundedImaginaryPartInput` is a corollary of M. Riesz's theorem that is not
-stated in this form in the literature (derivation in its docstring). Literature locators marked
-"to be checked" in the input docstrings have not been confirmed against the sources.
+**No open formalization target and no hypothesis remains.** All `...Statement`s used by the main
+theorems and by formula (1.7) are proved, and so are the 22 literature inputs. Literature locators
+marked "to be checked" in the input docstrings have not been confirmed against the sources; they
+now only record where the classical results are stated.
 
 **Hypotheses of the final theorems**, read from their signatures.
 
 *Theorem 1.1*, `theorem11_final`:
-- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
-- `∀ p : ℝ, 0 < p → p < 1 → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → p < 1 → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input, proved: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
+- `∀ p : ℝ, 0 < p → p < 1 → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → p < 1 → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 
 *Theorem 1.3*, `theorem13_final`:
-- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
-- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input, proved: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 
 *Theorem 1.4*, `theorem14_final`:
-- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
-- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input, proved: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 
 *Theorem 1.2*, `theorem12_final`:
-- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
-- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
-- `HardyPoissonInput` (literature input)
-- `BoundedImaginaryPartInput` (literature input)
-- `ExtendedMinimumPrincipleInput` (literature input)
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input, proved: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
+- `HardyPoissonInput` (literature input, proved: `hardyPoissonInput_holds` in `Literature/HardyPoisson.lean`)
+- `BoundedImaginaryPartInput` (literature input, proved: `boundedImaginaryPartInput_holds` in `Literature/BoundedImaginaryPart.lean`)
+- `ExtendedMinimumPrincipleInput` (literature input, proved: `extendedMinimumPrincipleInput_holds` in `Literature/ExtendedMinimumPrinciple.lean`)
 
 *Formula (1.7)*, `positiveIntegral_final`:
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
-- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 
 **Hypotheses of the earlier assemblies**, read from their signatures (confirmed with `#check`).
-A literature input marked "proved" is discharged in the final theorems; a statement hypothesis
-marked "proved" is proved in the library.
+A literature input marked "proved" is discharged in the final theorems or in
+`Proofs/Unconditional.lean`; a statement hypothesis marked "proved" is proved in the library.
 
 *Theorem 1.1*, `theorem11_of_literature`:
-- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input, proved: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
 - `ConformalEquivalenceInput` (literature input, proved: `conformalEquivalenceInput_holds` in `Literature/ConformalEquivalence.lean`)
-- `∀ p : ℝ, 0 < p → p < 1 → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → p < 1 → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 0 < p → p < 1 → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → p < 1 → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 - `CartwrightLevinsonInput` (literature input, proved: `cartwrightLevinsonInput_holds` in `Literature/CartwrightLevinson.lean`)
 - `ReproducingInput` (literature input, proved: `reproducingInput_holds` in `Literature/Reproducing.lean`)
 - `BernsteinInput` (literature input, proved: `bernsteinInput_holds` in `Literature/Bernstein.lean`)
@@ -121,11 +127,11 @@ marked "proved" is proved in the library.
 - `AreaInequalityInput` (literature input, proved: `areaInequalityInput_holds` in `Literature/AreaInequality.lean`)
 
 *Theorem 1.3*, `theorem13_of_literature'`:
-- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input, proved: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
 - `ConformalEquivalenceInput` (literature input, proved: `conformalEquivalenceInput_holds` in `Literature/ConformalEquivalence.lean`)
-- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 - `CartwrightLevinsonInput` (literature input, proved: `cartwrightLevinsonInput_holds` in `Literature/CartwrightLevinson.lean`)
 - `ReproducingInput` (literature input, proved: `reproducingInput_holds` in `Literature/Reproducing.lean`)
 - `BernsteinInput` (literature input, proved: `bernsteinInput_holds` in `Literature/Bernstein.lean`)
@@ -137,11 +143,11 @@ marked "proved" is proved in the library.
 - `SchwarzReflectionInput` (literature input, proved: `schwarzReflectionInput_holds` in `Literature/SchwarzReflection.lean`)
 
 *Theorem 1.4*, `theorem14_of_literature_only`:
-- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input, proved: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
 - `ConformalEquivalenceInput` (literature input, proved: `conformalEquivalenceInput_holds` in `Literature/ConformalEquivalence.lean`)
-- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 - `CartwrightLevinsonInput` (literature input, proved: `cartwrightLevinsonInput_holds` in `Literature/CartwrightLevinson.lean`)
 - `ReproducingInput` (literature input, proved: `reproducingInput_holds` in `Literature/Reproducing.lean`)
 - `BernsteinInput` (literature input, proved: `bernsteinInput_holds` in `Literature/Bernstein.lean`)
@@ -154,9 +160,9 @@ marked "proved" is proved in the library.
 - `StieltjesInversionInput` (literature input, proved: `stieltjesInversionInput_holds` in `Literature/StieltjesInversion.lean`)
 
 *Formula (1.7)*, `positiveIntegral_of_literature`:
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
-- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 - `CartwrightLevinsonInput` (literature input, proved: `cartwrightLevinsonInput_holds` in `Literature/CartwrightLevinson.lean`)
 - `ReproducingInput` (literature input, proved: `reproducingInput_holds` in `Literature/Reproducing.lean`)
 - `BernsteinInput` (literature input, proved: `bernsteinInput_holds` in `Literature/Bernstein.lean`)
@@ -168,11 +174,11 @@ marked "proved" is proved in the library.
 - `SchwarzReflectionInput` (literature input, proved: `schwarzReflectionInput_holds` in `Literature/SchwarzReflection.lean`)
 
 *Theorem 1.4, reduction*, `theorem14_of_literature'`:
-- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input, proved: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
 - `ConformalEquivalenceInput` (literature input, proved: `conformalEquivalenceInput_holds` in `Literature/ConformalEquivalence.lean`)
-- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 - `CartwrightLevinsonInput` (literature input, proved: `cartwrightLevinsonInput_holds` in `Literature/CartwrightLevinson.lean`)
 - `ReproducingInput` (literature input, proved: `reproducingInput_holds` in `Literature/Reproducing.lean`)
 - `BernsteinInput` (literature input, proved: `bernsteinInput_holds` in `Literature/Bernstein.lean`)
@@ -187,11 +193,11 @@ marked "proved" is proved in the library.
 - `∀ p : ℝ, 0 < p → (∃ N : ℕ, 2 / p = N) → EndpointIntegrabilityStatement p` (statement hypothesis, proved)
 
 *Theorem 1.4, non-integer case*, `theorem14_nonInteger_of_literature`:
-- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input, proved: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
 - `ConformalEquivalenceInput` (literature input, proved: `conformalEquivalenceInput_holds` in `Literature/ConformalEquivalence.lean`)
-- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 - `CartwrightLevinsonInput` (literature input, proved: `cartwrightLevinsonInput_holds` in `Literature/CartwrightLevinson.lean`)
 - `ReproducingInput` (literature input, proved: `reproducingInput_holds` in `Literature/Reproducing.lean`)
 - `BernsteinInput` (literature input, proved: `bernsteinInput_holds` in `Literature/Bernstein.lean`)
@@ -203,11 +209,11 @@ marked "proved" is proved in the library.
 - `SchwarzReflectionInput` (literature input, proved: `schwarzReflectionInput_holds` in `Literature/SchwarzReflection.lean`)
 
 *Theorem 1.2*, `theorem12_of_literature_only`:
-- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input, proved: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
 - `ConformalEquivalenceInput` (literature input, proved: `conformalEquivalenceInput_holds` in `Literature/ConformalEquivalence.lean`)
-- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 - `CartwrightLevinsonInput` (literature input, proved: `cartwrightLevinsonInput_holds` in `Literature/CartwrightLevinson.lean`)
 - `ReproducingInput` (literature input, proved: `reproducingInput_holds` in `Literature/Reproducing.lean`)
 - `BernsteinInput` (literature input, proved: `bernsteinInput_holds` in `Literature/Bernstein.lean`)
@@ -218,17 +224,17 @@ marked "proved" is proved in the library.
 - `HerglotzRepresentationInput` (literature input, proved: `herglotzRepresentationInput_holds` in `Literature/Herglotz.lean`)
 - `SchwarzReflectionInput` (literature input, proved: `schwarzReflectionInput_holds` in `Literature/SchwarzReflection.lean`)
 - `MontelInput` (literature input, proved: `montelInput_holds` in `Literature/Montel.lean`)
-- `HardyPoissonInput` (literature input)
-- `BoundedImaginaryPartInput` (literature input)
+- `HardyPoissonInput` (literature input, proved: `hardyPoissonInput_holds` in `Literature/HardyPoisson.lean`)
+- `BoundedImaginaryPartInput` (literature input, proved: `boundedImaginaryPartInput_holds` in `Literature/BoundedImaginaryPart.lean`)
 - `HopfLemmaInput` (literature input, proved: `hopfLemmaInput_holds` in `Literature/HopfLemma.lean`)
-- `ExtendedMinimumPrincipleInput` (literature input)
+- `ExtendedMinimumPrincipleInput` (literature input, proved: `extendedMinimumPrincipleInput_holds` in `Literature/ExtendedMinimumPrinciple.lean`)
 
 *Theorem 1.2, reduction*, `theorem12_of_literature'`:
-- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input)
-- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input)
+- `∀ p : ℝ, 0 < p → ExtremalExistenceInput p` (literature input, proved: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`)
+- `∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p` (literature input, proved: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`)
 - `ConformalEquivalenceInput` (literature input, proved: `conformalEquivalenceInput_holds` in `Literature/ConformalEquivalence.lean`)
-- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input)
-- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input)
+- `∀ p : ℝ, 0 < p → MultiplicityBoundInput p` (literature input, proved: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`)
+- `∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ` (literature input, proved: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`)
 - `CartwrightLevinsonInput` (literature input, proved: `cartwrightLevinsonInput_holds` in `Literature/CartwrightLevinson.lean`)
 - `ReproducingInput` (literature input, proved: `reproducingInput_holds` in `Literature/Reproducing.lean`)
 - `BernsteinInput` (literature input, proved: `bernsteinInput_holds` in `Literature/Bernstein.lean`)
@@ -239,10 +245,10 @@ marked "proved" is proved in the library.
 - `HerglotzRepresentationInput` (literature input, proved: `herglotzRepresentationInput_holds` in `Literature/Herglotz.lean`)
 - `SchwarzReflectionInput` (literature input, proved: `schwarzReflectionInput_holds` in `Literature/SchwarzReflection.lean`)
 - `MontelInput` (literature input, proved: `montelInput_holds` in `Literature/Montel.lean`)
-- `HardyPoissonInput` (literature input)
-- `BoundedImaginaryPartInput` (literature input)
+- `HardyPoissonInput` (literature input, proved: `hardyPoissonInput_holds` in `Literature/HardyPoisson.lean`)
+- `BoundedImaginaryPartInput` (literature input, proved: `boundedImaginaryPartInput_holds` in `Literature/BoundedImaginaryPart.lean`)
 - `HopfLemmaInput` (literature input, proved: `hopfLemmaInput_holds` in `Literature/HopfLemma.lean`)
-- `ExtendedMinimumPrincipleInput` (literature input)
+- `ExtendedMinimumPrincipleInput` (literature input, proved: `extendedMinimumPrincipleInput_holds` in `Literature/ExtendedMinimumPrinciple.lean`)
 - `∀ p : ℝ, 0 < p → RegularizedIdentityStatement p` (statement hypothesis, proved)
 - `∀ p : ℝ, 0 < p → CorrectionInHardyStatement p` (statement hypothesis, proved)
 - `∀ p : ℝ, 0 < p → KeyInequalityStatement p` (statement hypothesis, proved)
@@ -270,16 +276,16 @@ beyond `propext`, `Classical.choice` and `Quot.sound` is used).
 - **(iii) `...Input`**: an external result (from the literature or classical theory missing from
   Mathlib), never assumed globally: theorems that need it take it as an explicit hypothesis.
   Locators marked "to be checked" or "unverified" have not been confirmed against the book.
-  Fifteen of the 22 inputs are proved, as theorems `...Input_holds` without hypotheses in
-  `PWExtremals/Literature/`: nine from Tau Ceti declarations and six by new proofs, partly
+  All 22 inputs are proved, as theorems `...Input_holds` without hypotheses in
+  `PWExtremals/Literature/`: nine from Tau Ceti declarations and thirteen by new proofs, partly
   ported from sibling projects (column "Proved in Lean" of the table "Literature inputs"). The
-  final theorems (`Proofs/FinalTheorems.lean`) take only the remaining seven as hypotheses.
+  main theorems (`Proofs/Unconditional.lean`) have no hypotheses.
 
-Totals: 159 statements: 156 proved, 0 conditional, 0 open, 3 predicates; 22 literature inputs (15 proved in 22 files of `PWExtremals/Literature/`, 9 from Tau Ceti declarations and 6 by new proofs; 7 assumed); 262 theorems in the statement files and 1319 in 60 proof files.
+Totals: 159 statements: 156 proved, 0 conditional, 0 open, 3 predicates; 22 literature inputs (22 proved in 30 files of `PWExtremals/Literature/`, 9 from Tau Ceti declarations and 13 by new proofs; 0 assumed); 262 theorems in the statement files and 1324 in 61 proof files.
 
-## Notes on the open statements and the statement hypotheses
+## Notes on the formerly open statements and the statement hypotheses
 
-- **Gaps of the source** among the open statements: `ContourKernelStatement` (`Positivity`, §8)
+- **Gaps of the source** among the formerly open statements (all proved now): `ContourKernelStatement` (`Positivity`, §8)
   and the uniform asymptotics `PhaseQuadrantAsymptoticStatement` (`PhaseMap`) that its planned
   proof needs; `CorrectionInHardyStatement` (`Monotonicity`, §5.2); `IntegerCaseHerglotzStatement`
   and `EndpointIntegrabilityStatement` (`ZeroExpansion`, §9). `RegularizedIdentityStatement` and
@@ -323,32 +329,32 @@ Concluded by theorems that depend, recursively, on open statements.
 
 ## Literature inputs
 
-*Proved in Lean*: the theorem of `PWExtremals/Literature/` proving the input, with either the main Tau Ceti declarations it uses or the further files and the method of the new proof (code ported from sibling formalizations is named in the docstrings of the files). *Final theorems*: the final theorems (`Proofs/FinalTheorems.lean`) taking the input as a hypothesis. *Earlier assemblies*: the reductions taking it as a hypothesis.
+*Proved in Lean*: the theorem of `PWExtremals/Literature/` proving the input, with either the main Tau Ceti declarations it uses or the further files and the method of the new proof (code ported from sibling formalizations is named in the docstrings of the files). *Final theorems*: the final theorems (`Proofs/FinalTheorems.lean`) taking the input as a hypothesis, discharged in `Proofs/Unconditional.lean`. *Earlier assemblies*: the reductions taking it as a hypothesis.
 
 | Input | Module | Source | Proved in Lean | Final theorems | Earlier assemblies |
 | --- | --- | --- | --- | --- | --- |
 | `AreaInequalityInput` | `BoundarySurjectivity` | Duren, *Univalent functions*, Ch. 2; Pommerenke, *Univalent functions*, §1.3 (sections to be checked) | **proved**: `areaInequalityInput_holds` in `Literature/AreaInequality.lean` (with `AreaInequalityAux.lean`), new proof: Tau Ceti's area formula `TauCeti.volume_image_eq_lintegral_enorm_deriv_sq` and `∫_𝔻 \|g\|² = π ∑ \|b_n\|²/(n + 1)`, with the measures, polar coordinates and Parseval on circles ported from the RudinDiag project (Rudin diagonal restriction) | none | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 | `BernsteinInput` | `TailEstimate` | Bernstein inequality: Levin, *Lectures on entire functions*, Lecture 28; Boas, *Entire functions*, Thm. 11.1.2 (locator unverified) | **proved**: `bernsteinInput_holds` in `Literature/Bernstein.lean`, new proof: sharp constant `π`, from M. Riesz's interpolation formula in a truncated form (Phragmén–Lindelöf, Cauchy estimate, `∑ 1/(2j+1)² = π²/8`) | none | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
-| `BoundedImaginaryPartInput` | `Monotonicity` | corollary of M. Riesz / Zygmund, Garnett, *Bounded Analytic Functions*, Ch. III (not in this form in the literature; derivation in the docstring) | no (hypothesis) | `theorem12_final` | `theorem12_of_literature'`, `theorem12_of_literature_only` |
+| `BoundedImaginaryPartInput` | `Monotonicity` | corollary of M. Riesz / Zygmund, Garnett, *Bounded Analytic Functions*, Ch. III (not in this form in the literature; derivation in the docstring) | **proved**: `boundedImaginaryPartInput_holds` in `Literature/BoundedImaginaryPart.lean`, new proof: Pick majorant `i(G² + 2M²)` and the Poisson inequality for Pick functions from the Herglotz representation and Stieltjes inversion; no M. Riesz theorem | `theorem12_final` | `theorem12_of_literature'`, `theorem12_of_literature_only` |
 | `CartwrightLevinsonInput` | `SimpleZeros` | Cartwright–Levinson: Levin, *Lectures on entire functions*, AMS 1996, Lecture 17 (the paper's [Levin, p. 129]) | **proved**: `cartwrightLevinsonInput_holds` in `Literature/CartwrightLevinson.lean` (with `CartwrightLevinsonBounded.lean`, `CartwrightLevinsonPick.lean`, `CartwrightLevinsonPoisson.lean`, `CartwrightLevinsonCount.lean`), new proof: for the class of the input (real zeros): boundedness on `ℝ`, a Pick function (`herglotzRepresentationInput_holds`), Poisson sums over the zeros (`hadamardPartialFractionInput_holds`) and an elementary Tauberian count (NB-012a); the general Cartwright–Levinson theorem is not formalized | none | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 | `ConformalEquivalenceInput` | `Uniqueness` | Ahlfors, *Complex Analysis*, Ch. 4, §3 (Schwarz lemma) and Ch. 6; Rudin, *Real and Complex Analysis*, Thm. 12.6 (automorphisms of the disc), transported by a Cayley map | **proved**: `conformalEquivalenceInput_holds` in `Literature/ConformalEquivalence.lean`, from Tau Ceti's `TauCeti.exists_eqOn_unitDiscStandardAutomorphismFormula_comp`, `TauCeti.isOpen_image_of_differentiableOn_of_injOn` | none | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only` |
-| `ExtendedMinimumPrincipleInput` | `Monotonicity` | Ransford, *Potential Theory in the Complex Plane*, Thm 3.6.9 (theorem number to be checked) | no (hypothesis) | `theorem12_final` | `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `ExtremalExistenceInput` | `Uniqueness` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)]; [BCOS, §2] (locator to be checked) | no (hypothesis) | `theorem11_final`, `theorem13_final`, `theorem14_final`, `theorem12_final` | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only` |
+| `ExtendedMinimumPrincipleInput` | `Monotonicity` | Ransford, *Potential Theory in the Complex Plane*, Thm 3.6.9 (theorem number to be checked) | **proved**: `extendedMinimumPrincipleInput_holds` in `Literature/ExtendedMinimumPrinciple.lean`, new proof: minimum principle at the frontier and at infinity (Tau Ceti's strong minimum principle on discs) plus logarithmic barriers at the exceptional points | `theorem12_final` | `theorem12_of_literature'`, `theorem12_of_literature_only` |
+| `ExtremalExistenceInput` | `Uniqueness` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)]; [BCOS, §2] (locator to be checked) | **proved**: `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`, new proof: minimizing sequence, a uniform bound on `ℝ` from the Plancherel–Pólya lemmas, Phragmén–Lindelöf, Montel (`montelInput_holds`) and Fatou; witness `sinc(πz/k)^k`, `kp > 1` | `theorem11_final`, `theorem13_final`, `theorem14_final`, `theorem12_final` | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only` |
 | `HadamardEvenInput` | `Uniqueness` | Levin, *Lectures on entire functions*, Lecture 4; Boas, *Entire functions*, Thm. 2.10.1 | **proved**: `hadamardEvenInput_holds` in `Literature/HadamardEven.lean`, from Tau Ceti's `TauCeti.hadamard_of_orderLE_one` | none | none |
 | `HadamardPartialFractionInput` | `DifferentialEquation` | Hadamard factorization: [Levin, Ch. I, §10] or Boas, *Entire functions*, Ch. 2 (references to be checked) | **proved**: `hadamardPartialFractionInput_holds` in `Literature/HadamardPartialFraction.lean`, from Tau Ceti's `TauCeti.OrderLE.logDeriv_eq_add_tsum`, `TauCeti.OrderLE.summable_norm_divisor_mul_one_div_sub_add_one_div` | none | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
-| `HardyPoissonInput` | `Monotonicity` | Garnett, *Bounded Analytic Functions*, Ch. II (chapter-level reference) | no (hypothesis) | `theorem12_final` | `theorem12_of_literature'`, `theorem12_of_literature_only` |
+| `HardyPoissonInput` | `Monotonicity` | Garnett, *Bounded Analytic Functions*, Ch. II (chapter-level reference) | **proved**: `hardyPoissonInput_holds` in `Literature/HardyPoisson.lean` (with `HardyPoissonAux.lean`), new proof: Poisson formula for bounded holomorphic functions (Cauchy on rectangles), applied on horizontal slices, a Fatou bound and the limit by truncation and dominated convergence; guided by the Tau Ceti HEAD proof, one lemma copied from it (commit `ba0390d8`) | `theorem12_final` | `theorem12_of_literature'`, `theorem12_of_literature_only` |
 | `HerglotzRepresentationInput` | `Inputs` | Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, AMS 2014, §3.4, Thm. 3.20 | **proved**: `herglotzRepresentationInput_holds` in `Literature/Herglotz.lean`, from Tau Ceti's `TauCeti.exists_isFiniteMeasure_eq_nevanlinnaKernel_add` | none | `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 | `HopfLemmaInput` | `Monotonicity` | lower Harnack inequality: Ransford, *Potential Theory in the Complex Plane*, §1.3 (reference to be checked); Hopf lemma: Gilbarg–Trudinger, Lemma 3.4 | **proved**: `hopfLemmaInput_holds` in `Literature/HopfLemma.lean`, from Tau Ceti's `InnerProductSpace.HarmonicOnNhd.harnack_inequality_center` | none | `theorem12_of_literature'`, `theorem12_of_literature_only` |
 | `MontelInput` | `MassDerivative` | Montel: Conway, *Functions of One Complex Variable I*, 2nd ed., Thm VII.2.9; Rudin, *Real and Complex Analysis*, 3rd ed., Thm 14.6 (reference to be checked) | **proved**: `montelInput_holds` in `Literature/Montel.lean`, from Tau Ceti's `TauCeti.montel` | none | `theorem12_of_literature'`, `theorem12_of_literature_only` |
-| `MultiplicityBoundInput` | `SimpleZeros` | [BCOS, Lemma 3.2] (corrected; proof via [BCOS, Lemma 3.1]) | no (hypothesis) | `theorem11_final`, `theorem13_final`, `theorem14_final`, `theorem12_final`, `positiveIntegral_final` | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
-| `OrthogonalityInput` | `CauchyTransform` | [BCOS, Lemma 3.3(a)], from the first-variation lemma [BCOS, Lemma 3.1] (the paper cites "[BCOS, Lemma 3.1]"); orthogonality relation (1.2) | no (hypothesis) | `theorem11_final`, `theorem13_final`, `theorem14_final`, `theorem12_final`, `positiveIntegral_final` | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
+| `MultiplicityBoundInput` | `SimpleZeros` | [BCOS, Lemma 3.2] (corrected; proof via [BCOS, Lemma 3.1]) | **proved**: `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`, new proof: direct competitor `(1 - s²z²/(z - t)²)φ`: loss `O(s^{mp+1})` near the zero against a gain of order `s²` near the origin (NB-013a); no first-variation lemma | `theorem11_final`, `theorem13_final`, `theorem14_final`, `theorem12_final`, `positiveIntegral_final` | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
+| `OrthogonalityInput` | `CauchyTransform` | [BCOS, Lemma 3.3(a)], from the first-variation lemma [BCOS, Lemma 3.1] (the paper cites "[BCOS, Lemma 3.1]"); orthogonality relation (1.2) | **proved**: `orthogonalityInput_holds` in `Literature/Orthogonality.lean`, new proof: first variation `φ(z)(1 + εz/(z - τ))`, `ε` real, with dominated convergence and `\|(\|1+εr\|^p - 1)/ε\| ≤ \|1+r\|^p + \|1-r\|^p + \|r\|`, for every `p > 0` (NB-001a) | `theorem11_final`, `theorem13_final`, `theorem14_final`, `theorem12_final`, `positiveIntegral_final` | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 | `PlancherelPolyaInput` | `LocalMaximal` | Plancherel–Pólya, Comment. Math. Helv. 10 (1937) 110–163; Levin, *Lectures on entire functions*, Lecture 20 (locator unverified) | **proved**: `plancherelPolyaInput_holds` in `Literature/PlancherelPolya.lean` (with `PlancherelPolyaAux.lean`), new proof: window integrals and two Phragmén–Lindelöf steps (Plancherel–Pólya 1937), with the sub-mean-value inequality from Tau Ceti's Jensen formula and maximum principle; assumed by no main theorem, used by `reproducingInput_holds` | none | none |
 | `ReproducingInput` | `LocalMaximal` | reproducing formula `f = η ∗ f` of Paley–Wiener theory (Paley–Wiener–Schwartz theorem), tex line 297 | **proved**: `reproducingInput_holds` in `Literature/Reproducing.lean` (with `ReproducingGauss.lean`), new proof: kernel `η = 𝓕⁻¹ψ`, Gaussian regularization and Fourier inversion, with the Gaussian contour-shift bound ported from the Fourier frames project `MR1923965`; boundedness on `ℝ` from `plancherelPolyaInput_holds` | none | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 | `RiemannMappingInput` | `BoundarySurjectivity` | Ahlfors, *Complex Analysis*, Ch. 6, Thm. 1 | **proved**: `riemannMappingInput_holds` in `Literature/RiemannMapping.lean`, from Tau Ceti's `TauCeti.exists_isNormalizedRiemannMapOn` | none | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 | `SchwarzReflectionInput` | `Inputs` | Ahlfors, *Complex Analysis*, §4.6.5 | **proved**: `schwarzReflectionInput_holds` in `Literature/SchwarzReflection.lean`, from Tau Ceti's `TauCeti.differentiableOn_schwarzReflection_of_symmetric` | none | `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 | `StieltjesInversionInput` | `Inputs` | Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, §3.4 (theorem number to be checked) | **proved**: `stieltjesInversionInput_holds` in `Literature/StieltjesInversion.lean`, from Tau Ceti's `MeasureTheory.tendsto_intervalIntegral_im_resolventTransform` | none | `theorem14_of_literature'`, `theorem14_of_literature_only` |
 | `UnimodularParsevalInput` | `BoundarySurjectivity` | Garnett, *Bounded analytic functions*, Ch. II; Duren, *Theory of H^p spaces*, §1.1 and §2.4 (sections to be checked) | **proved**: `unimodularParsevalInput_holds` in `Literature/UnimodularParseval.lean`, new proof: Parseval on circles of radius `r < 1`, radial limit and monotone limit; the Cauchy-formula lemma `circleCoeff_eq_taylorCoeff` ported from the weighted `L¹` Dirichlet project, the termwise integration after RudinDiag | none | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
-| `UniquenessOneLeInput` | `Uniqueness` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)] (strict convexity for `p > 1`; locator to be checked) | no (hypothesis) | `theorem11_final`, `theorem13_final`, `theorem14_final`, `theorem12_final`, `positiveIntegral_final` | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
+| `UniquenessOneLeInput` | `Uniqueness` | [Levin–Lubinsky, J. Anal. Math. 125 (2015)] (strict convexity for `p > 1`; locator to be checked) | **proved**: `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`, new proof: for every `p ≥ 1`, including `p = 1`: convex combinations of extremals are extremal and their zeros are common zeros, so `ψ/φ` omits `(-∞, 0]` and Liouville makes it constant (NB-000a); no strict convexity, no Levin–Lubinsky | `theorem11_final`, `theorem13_final`, `theorem14_final`, `theorem12_final`, `positiveIntegral_final` | `theorem11_of_literature`, `theorem13_of_literature'`, `theorem14_of_literature'`, `theorem14_nonInteger_of_literature`, `theorem12_of_literature'`, `theorem12_of_literature_only`, `theorem14_of_literature_only`, `positiveIntegral_of_literature` |
 
 ## Summary by module
 
@@ -443,6 +449,7 @@ Concluded by theorems that depend, recursively, on open statements.
 | `Proofs/Theorem12.lean` | 1 | — | `Proofs.PhaseRealBoundary`, `Proofs.RegularizedIdentity`, `Proofs.CorrectionInHardy`, `Proofs.KeyInequality` |
 | `Proofs/Theorem14.lean` | 1 | — | `Proofs.IntegerCaseHerglotz`, `Proofs.EndpointIntegrability` |
 | `Proofs/Theorem14NonInteger.lean` | 3 | `EndpointIntegrabilityStatement`, `ZeroExpansionStatement` | `Proofs.PhaseRealBoundary` |
+| `Proofs/Unconditional.lean` | 5 | — | `Proofs.FinalTheorems`, `Literature.ExtremalExistence`, `Literature.UniquenessOneLe`, `Literature.MultiplicityBound`, `Literature.Orthogonality`, `Literature.BoundedImaginaryPart`, `Literature.ExtendedMinimumPrinciple`, `Literature.HardyPoisson` |
 | `Proofs/Uniqueness.lean` | 4 | `CauchyGExpansionStatement`, `ConformalDataStatement` | `Uniqueness`, `Proofs.ConformalImage` |
 | `Proofs/ZeroExpansion.lean` | 18 | `HerglotzExpansionStatement`, `HerglotzRadiusStatement`, `LaplaceExpansionStatement`, `LaplaceRadiusStatement`, `PhaseNotAnalyticStatement`, `ZeroExpansionStatement` | `ZeroExpansion`, `SimpleZeros`, `Proofs.ZeroExpansionAux`, `Proofs.ZeroExpansionPhase`, `Proofs.AmplitudesLaplace` |
 | `Proofs/ZeroExpansionAux.lean` | 24 | — | `ZeroExpansion` |
@@ -572,7 +579,7 @@ Imports: `Interfaces`, `Competitors`, `BetaIntegral`. 12 theorems in the stateme
 | `ZeroDensityStatement` | Lemma 2.3, (2.7) | proved | `zeroDensity` (`Proofs/SimpleZeros.lean`) (also `zeroDensity_of`) | `CartwrightLevinsonInput`, `MultiplicityBoundInput` |
 | `ZeroEnumerationExistsStatement` | tex line 192, (2.7) | proved | `zeroEnumerationExists_of` (`Proofs/SimpleZeros.lean`) (also `MainAssemblyAux.zeroEnumerationExists`) | `ZeroDensityStatement` |
 
-**External inputs**: `MultiplicityBoundInput`, `CartwrightLevinsonInput` (proved by `cartwrightLevinsonInput_holds` in `Literature/CartwrightLevinson.lean`) (sources in "Literature inputs").
+**External inputs**: `MultiplicityBoundInput` (proved by `multiplicityBoundInput_holds` in `Literature/MultiplicityBound.lean`), `CartwrightLevinsonInput` (proved by `cartwrightLevinsonInput_holds` in `Literature/CartwrightLevinson.lean`) (sources in "Literature inputs").
 
 **Theorems in the statement file**: `ZeroEnumerationExistsStatement.reflect`, `ZeroEnumeration.tendsto_atTop`, `ZeroEnumeration.exists_mem_Ioo`, `dslope_dslope_of_ne`, `differentiable_zeroSplit`, `zeroSplit_eq`, `zeroSplit_zero`, `zeroSplitAdmissible_of_mem`, `zeroSplit_ofReal_add`, `simpleZeros_of`, `zeroDensity_of`, `zeroOrder`.
 
@@ -596,7 +603,7 @@ Imports: `Interfaces`, `Competitors`. 12 theorems in the statement file, 7 state
 | `CauchyContinuationStatement` | Lemma 3.4 | proved | `cauchyContinuation` (`Proofs/CauchyTransform.lean`) | — |
 | `OrthogonalityIntegrableStatement` | (1.2) | proved | `orthogonalityIntegrable` (`Proofs/CauchyTransform.lean`) | — |
 
-**External inputs**: `OrthogonalityInput` (sources in "Literature inputs").
+**External inputs**: `OrthogonalityInput` (proved by `orthogonalityInput_holds` in `Literature/Orthogonality.lean`) (sources in "Literature inputs").
 
 **Theorems in the statement file**: `continuous_comp_ofReal_of_mem_PW`, `continuous_norm_rpow_of_mem_PW`, `ofReal_sub_ne_zero`, `im_le_norm_ofReal_sub`, `norm_inv_ofReal_sub_le`, `continuous_inv_ofReal_sub`, `integrable_massCauchy_integrand`, `integrable_cauchyG_integrand`, `cauchyG_eq_mass_add`, `im_mul_cauchyG_integrand`, `im_cauchyG`, `im_cauchyG_pos`.
 
@@ -738,7 +745,7 @@ Imports: `ConformalImage`, `Competitors`. 20 theorems in the statement file, 5 s
 | `CauchyGExpansionStatement` | (4.2), Lemma 3.3 | proved | `cauchyGExpansion` (`Proofs/Uniqueness.lean`) | `CauchyContinuationStatement`, `CauchyNearZeroStatement` |
 | `FirstQuadrantStatement` | (4.4), Theorem 3.6, (4.2) | proved | `firstQuadrant_of_conformalImage` (`Uniqueness.lean`) | `ConformalImage` |
 
-**External inputs**: `ConformalEquivalenceInput` (proved by `conformalEquivalenceInput_holds` in `Literature/ConformalEquivalence.lean`), `ExtremalExistenceInput`, `UniquenessOneLeInput`, `HadamardEvenInput` (proved by `hadamardEvenInput_holds` in `Literature/HadamardEven.lean`) (sources in "Literature inputs").
+**External inputs**: `ConformalEquivalenceInput` (proved by `conformalEquivalenceInput_holds` in `Literature/ConformalEquivalence.lean`), `ExtremalExistenceInput` (proved by `extremalExistenceInput_holds` in `Literature/ExtremalExistence.lean`), `UniquenessOneLeInput` (proved by `uniquenessOneLeInput_holds` in `Literature/UniquenessOneLe.lean`), `HadamardEvenInput` (proved by `hadamardEvenInput_holds` in `Literature/HadamardEven.lean`) (sources in "Literature inputs").
 
 **Theorems in the statement file**: `mobius_im`, `mobius_denom_ne_zero`, `mobius_mem`, `mobius_mobius_inv`, `mobius_inv_near`, `boundaryExtension_of_boundaryArc`, `exists_eventually_le_im`, `exists_norm_gt_im_lt`, `tendsto_re_shiftedMap_I_mul`, `eqOn_of_conformalImage`, `eq_of_eqOn_normalizedPrimitive`, `uniqueExtremal_of_inputs`, `cauchyG_neg_conj`, `conj_log_neg_conj`, `normalizedPrimitive_neg_conj`, `shiftedMap_neg_conj`, `im_shiftedMap_I_mul`, `imagAxisPhase_of_even`, `pairedProduct_of_hadamard`, `firstQuadrant_of_conformalImage`.
 
@@ -949,7 +956,7 @@ Imports: `MassDerivative`, `ConformalImage`. 6 theorems in the statement file, 8
 | `IntervalPositivityStatement` | §5.3 | proved | `intervalPositivity` (`Proofs/Monotonicity.lean`) | — |
 | `BridgePositivityStatement` | (5.6) | proved | `bridgePositivity` (`Proofs/Monotonicity.lean`) | — |
 
-**External inputs**: `HardyPoissonInput`, `BoundedImaginaryPartInput`, `HopfLemmaInput` (proved by `hopfLemmaInput_holds` in `Literature/HopfLemma.lean`), `ExtendedMinimumPrincipleInput` (sources in "Literature inputs").
+**External inputs**: `HardyPoissonInput` (proved by `hardyPoissonInput_holds` in `Literature/HardyPoisson.lean`), `BoundedImaginaryPartInput` (proved by `boundedImaginaryPartInput_holds` in `Literature/BoundedImaginaryPart.lean`), `HopfLemmaInput` (proved by `hopfLemmaInput_holds` in `Literature/HopfLemma.lean`), `ExtendedMinimumPrincipleInput` (proved by `extendedMinimumPrincipleInput_holds` in `Literature/ExtendedMinimumPrinciple.lean`) (sources in "Literature inputs").
 
 **Theorems in the statement file**: `Monotonicity.tendsto_poissonWeight`, `Monotonicity.poissonWeight_mem`, `Monotonicity.bridgeLimit_of_regularizedIdentity`, `Monotonicity.hasDerivAt_one_div_mul`, `Monotonicity.strictMonoOn_mul`, `Monotonicity.monotonicity_of_massDerivative`.
 
