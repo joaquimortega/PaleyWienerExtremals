@@ -34,40 +34,58 @@ summary table).
 `blueprint/STATUS.md`).**
 - The four main results are the frozen propositions `Theorem11`–`Theorem14` of
   `PWExtremals/MainTheorems.lean`.
-- Each is proved as a Lean theorem whose hypotheses are literature inputs (`...Input`) only.
-- All four depend only on the axioms `propext`, `Classical.choice` and `Quot.sound`. There is no
+- Their final forms, in `PWExtremals/Proofs/FinalTheorems.lean`, are Lean theorems whose
+  hypotheses are the remaining literature inputs (`...Input`) only.
+- Nine literature inputs are proved in `PWExtremals/Literature/` from the Tau Ceti library (tag
+  v4.36.0, commit `d91980bdc255e6e50506be147ad9bcb88eb9fcc0`, a Lake dependency): Schwarz
+  reflection (`schwarzReflectionInput_holds`), the Riemann mapping theorem
+  (`riemannMappingInput_holds`), Montel (`montelInput_holds`), Harnack's inequality
+  (`hopfLemmaInput_holds`), $\operatorname{Aut}\mathbb H$ (`conformalEquivalenceInput_holds`),
+  the Hadamard partial fractions (`hadamardPartialFractionInput_holds`), the even Hadamard product
+  (`hadamardEvenInput_holds`, used by no main theorem), the Herglotz–Nevanlinna representation
+  (`herglotzRepresentationInput_holds`) and Stieltjes inversion (`stieltjesInversionInput_holds`).
+- The earlier assemblies (`theorem11_of_literature`, `theorem13_of_literature'`,
+  `theorem14_of_literature_only`, `theorem12_of_literature_only`,
+  `positiveIntegral_of_literature`) take all their literature inputs, the nine proved ones
+  included, as hypotheses; the final theorems apply them to the `...Input_holds` theorems.
+- The project admits only the axioms `propext`, `Classical.choice` and `Quot.sound`. There is no
   `sorry` and no `axiom`.
 
 The main theorems:
-- **Theorem 1.1** is conditional only on literature inputs. It is `theorem11_of_literature`, in
-  `PWExtremals/Proofs/Theorem11.lean`. Its inputs:
+- **Theorem 1.1** is `theorem11_final`, assembled as `theorem11_of_literature`
+  (`PWExtremals/Proofs/Theorem11.lean`). Its nine remaining inputs:
   - existence of extremals, and uniqueness for $p\ge1$ [LevinLubinsky];
-  - $\operatorname{Aut}\mathbb H$;
   - for $p<1$, the [BCOS] first-variation results (`MultiplicityBoundInput`,
     `OrthogonalityInput`);
-  - Cartwright–Levinson, the reproducing formula, Bernstein, and Hadamard;
-  - the Riemann mapping theorem, Parseval for unimodular boundary values, and the area formula.
-- **Theorem 1.3** is conditional only on literature inputs. It is `theorem13_of_literature'`, in
-  `PWExtremals/Proofs/PhaseRealBoundary.lean`. Its inputs are those above, with the [BCOS] inputs
-  for every $p>0$, together with the Herglotz–Nevanlinna representation and Schwarz reflection.
+  - Cartwright–Levinson, the reproducing formula, and Bernstein;
+  - Parseval for unimodular boundary values, and the area formula.
+
+  $\operatorname{Aut}\mathbb H$, Hadamard and the Riemann mapping theorem, also assumed by
+  `theorem11_of_literature`, are proved from Tau Ceti.
+- **Theorem 1.3** is `theorem13_final`, assembled as `theorem13_of_literature'`
+  (`PWExtremals/Proofs/PhaseRealBoundary.lean`). Its nine remaining inputs are those above, with
+  the [BCOS] inputs for every $p>0$; the Herglotz–Nevanlinna representation and Schwarz
+  reflection, also assumed by `theorem13_of_literature'`, are proved from Tau Ceti.
 - **Theorem 1.4 for non-integer $2/p$** (unique odd expansion, radius 0) is conditional only on
-  the inputs of Theorem 1.3: `theorem14_nonInteger_of_literature`, in
-  `PWExtremals/Proofs/Theorem14NonInteger.lean`.
-- **Theorem 1.4** is `theorem14_of_literature'`. It assumes the inputs of Theorem 1.3, Stieltjes
-  inversion, and, only when $2/p\in\mathbb N$, `IntegerCaseHerglotzStatement` (NB-088) and
-  `EndpointIntegrabilityStatement` (NB-090); both are now proved from literature inputs
-  (`integerCaseHerglotz`, `endpointIntegrability_of_literature`), so Theorem 1.4 holds conditional
-  only on literature inputs.
-- **Theorem 1.2** is conditional only on literature inputs: the inputs of Theorem 1.3; Montel,
-  Hardy–Poisson, and bounded imaginary part; Hopf–Harnack and the extended minimum principle.
-  Its three former open targets are now proved: `RegularizedIdentityStatement` (NB-047) as
-  `regularizedIdentity`, `CorrectionInHardyStatement` (NB-046) as `correctionInHardy`, and
-  `KeyInequalityStatement` (Lemma 5.3, NB-053–NB-056) as `keyInequality`. So Theorem 1.2 is
-  `theorem12_of_literature_only` (`PWExtremals/Proofs/Theorem12.lean`), conditional only on
-  literature inputs.
+  the inputs of `theorem13_of_literature'`: `theorem14_nonInteger_of_literature`, in
+  `PWExtremals/Proofs/Theorem14NonInteger.lean`; `theorem14_final` covers this case.
+- **Theorem 1.4** is `theorem14_final`, with the nine remaining inputs of Theorem 1.3 (Stieltjes
+  inversion is proved from Tau Ceti). It is assembled from `theorem14_of_literature'`, which
+  assumes the inputs of `theorem13_of_literature'`, Stieltjes inversion, and, only when
+  $2/p\in\mathbb N$, `IntegerCaseHerglotzStatement` (NB-088) and `EndpointIntegrabilityStatement`
+  (NB-090); both are proved from literature inputs (`integerCaseHerglotz`,
+  `endpointIntegrability_of_literature`), which gives `theorem14_of_literature_only`.
+- **Theorem 1.2** is `theorem12_final`, with twelve remaining inputs: those of Theorem 1.3;
+  Hardy–Poisson and bounded imaginary part; the extended minimum principle (Montel and
+  Hopf–Harnack are proved from Tau Ceti). Its three former open targets are proved:
+  `RegularizedIdentityStatement` (NB-047) as `regularizedIdentity`, `CorrectionInHardyStatement`
+  (NB-046) as `correctionInHardy`, and `KeyInequalityStatement` (Lemma 5.3, NB-053–NB-056) as
+  `keyInequality`. This gives `theorem12_of_literature_only` (`PWExtremals/Proofs/Theorem12.lean`),
+  from which `theorem12_final` is assembled.
 - **Formula (1.7)** (`PositiveIntegralStatement`, for $p>2$) is not part of `Theorem13`. It is
-  proved conditional only on literature inputs as `positiveIntegral_of_literature`, with the
-  absolute monotonicity `absolutelyMonotone_of_literature` (`PWExtremals/Proofs/Formula17.lean`);
+  `positiveIntegral_final`, with eight remaining inputs (those of Theorem 1.3 without existence),
+  assembled as `positiveIntegral_of_literature`, with the absolute monotonicity
+  `absolutelyMonotone_of_literature` (`PWExtremals/Proofs/Formula17.lean`);
   `ContourKernelStatement` (NB-085) and `PhaseQuadrantAsymptoticStatement` are proved.
 
 No open formalization target remains: `IntegerCaseHerglotzStatement`,
@@ -689,7 +707,9 @@ $\varphi_p'(0)=0$.
 Z(\varphi_p)}\big(\frac1{z-t}+\frac1t\big)$, $z\in\C\setminus\mathcal Z(\varphi_p)$. Add "(Hadamard
 factorization; the constant term $\varphi_p'(0)$ vanishes)".
 
-**Lean.** `DifferentialEquation.HadamardPartialFractionInput` (external input; true).
+**Lean.** `DifferentialEquation.HadamardPartialFractionInput` (external input; true). Now proved
+from Tau Ceti: `hadamardPartialFractionInput_holds`
+(`PWExtremals/Literature/HadamardPartialFraction.lean`).
 
 **Verified.** Staging B5, CONFIRMED by reviewer B.
 
@@ -1180,7 +1200,8 @@ arc point is from the `ImageDomain` and `ConformalImage` guides.
 **Lean.** `BoundarySurjectivity.BoundarySurjectivityStatement`, `RiemannMappingInput`,
 `UnimodularParsevalInput`, `AreaInequalityInput`.
 Status: `BoundarySurjectivityStatement` is proved as `boundarySurjectivity`
-(`PWExtremals/Proofs/BoundarySurjectivity.lean`).
+(`PWExtremals/Proofs/BoundarySurjectivity.lean`). `RiemannMappingInput` is now proved from Tau
+Ceti: `riemannMappingInput_holds` (`PWExtremals/Literature/RiemannMapping.lean`).
 
 **Verified.** Staging C7, CONFIRMED by reviewer C.
 
@@ -1266,7 +1287,8 @@ The rest is as in the paper: $b=0$ because $\re\tilde\Psi_p(i\varepsilon)\to-\in
 is bounded near $b\ne0$; then $a=1$ from the normalization.
 
 **Lean.**
-- `Uniqueness.ConformalEquivalenceInput` (literature input).
+- `Uniqueness.ConformalEquivalenceInput` (literature input), now proved from Tau Ceti:
+  `conformalEquivalenceInput_holds` (`PWExtremals/Literature/ConformalEquivalence.lean`).
 - `exists_eventually_le_im`, `exists_norm_gt_im_lt`, `tendsto_re_shiftedMap_I_mul` and
   `eqOn_of_conformalImage` are proved.
 - `BoundaryExtensionStatement` is proved as `boundaryExtension_of_boundaryArc`
@@ -1409,7 +1431,8 @@ right).
   `upperGrowth` (`PWExtremals/Proofs/CorrectionLimit.lean`), from Mathlib's
   `PhragmenLindelof.right_half_plane_of_bounded_on_real`. It replaced the former external input
   ExpTypeBoundInput, as reviewer D proposed.
-- `MontelInput` (literature input).
+- `MontelInput` (literature input), now proved from Tau Ceti: `montelInput_holds`
+  (`PWExtremals/Literature/Montel.lean`).
 - `ExtremalContinuityOfInputsStatement` is proved as `extremalContinuityOfInputs`
   (`PWExtremals/Proofs/MassDerivative.lean`).
 - `Interfaces.UniqueExtremal`.
@@ -1831,7 +1854,9 @@ and the reference would have to be added to the bibliography.
 
 **Lean.** `Monotonicity.ExtendedMinimumPrincipleInput`, `HopfLemmaInput` (really the lower Harnack
 inequality; its hypothesis $J(w_0)=0$ is unused), `ArcBoundaryValues`;
-`Interfaces.HasBoundaryCorrespondence` (stated, not supplied; review F, M1).
+`Interfaces.HasBoundaryCorrespondence` (stated, not supplied; review F, M1). `HopfLemmaInput` is
+now proved from Tau Ceti's Harnack inequality: `hopfLemmaInput_holds`
+(`PWExtremals/Literature/HopfLemma.lean`).
 
 **Verified.** New candidate of reviewer F (also `Monotonicity` guide §6, items 12–13); not
 counter-reviewed.
@@ -1895,7 +1920,8 @@ larger than that of $Q(R_n(w))$." → "But this means that the directional deriv
 $Q(R_n(w))$ is strictly larger than that of $Q(w)$, i.e. the normal derivative of $Q$ at the
 reflected point $u+iv_+$ is the larger one."
 
-**Lean.** `Monotonicity.KeyInequality` (direction of (5.7)), `HopfLemmaInput`.
+**Lean.** `Monotonicity.KeyInequality` (direction of (5.7)), `HopfLemmaInput`. `HopfLemmaInput` is
+now proved from Tau Ceti: `hopfLemmaInput_holds` (`PWExtremals/Literature/HopfLemma.lean`).
 
 **Verified.** Staging F3 (second part), CONFIRMED by reviewer F, who mapped
 $\theta=\pi/2-\xi\mapsto v=\chi_n+\xi$.
@@ -3019,7 +3045,9 @@ The continuity of $\mu_p$ at finite boundary points follows from the boundary co
 $\Psi_p$ and $\Upsilon_p$, now proved (NB-064).
 
 **Lean.**
-- `Inputs.StieltjesInversionInput` (literature input, assumed by `theorem14_of_literature'`).
+- `Inputs.StieltjesInversionInput` (literature input, assumed by `theorem14_of_literature'`), now
+  proved from Tau Ceti: `stieltjesInversionInput_holds`
+  (`PWExtremals/Literature/StieltjesInversion.lean`); `theorem14_final` does not assume it.
 - `ZeroExpansion.IntegerCaseHerglotzStatement` is proved, from the literature inputs of §§2–6
   (bundle `MainAssemblyAux.LiteratureInputs p`), as `integerCaseHerglotz`
   (`PWExtremals/Proofs/IntegerCaseHerglotz.lean` and `IntegerCaseHerglotzBoundary`, `…Periodic`,

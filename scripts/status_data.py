@@ -3,8 +3,9 @@
 HEADER = """# Implementation ledger
 
 This file records, for every `...Statement` of `PWExtremals/`, whether it is proved, by which
-theorem and in which file (the proofs are in `PWExtremals/Proofs/`), and which statements and
-literature inputs remain. It is generated from the Lean files by `python3 scripts/mkstatus.py`;
+theorem and in which file (the proofs are in `PWExtremals/Proofs/`), which statements and
+literature inputs remain, and which literature inputs are proved from the Tau Ceti library (in
+`PWExtremals/Literature/`). It is generated from the Lean files by `python3 scripts/mkstatus.py`;
 the manual notes, sources and plan notes are kept in `scripts/status_data.py`. Do not edit it by
 hand.
 
@@ -33,18 +34,42 @@ beyond `propext`, `Classical.choice` and `Quot.sound` is used).
 - **(iii) `...Input`**: an external result (from the literature or classical theory missing from
   Mathlib), never assumed globally: theorems that need it take it as an explicit hypothesis.
   Locators marked "to be checked" or "unverified" have not been confirmed against the book.
+  Nine inputs are proved, as theorems `...Input_holds` in `PWExtremals/Literature/`, from the
+  Tau Ceti library (column "Proved in Lean" of the table "Literature inputs"); the final
+  theorems (`Proofs/FinalTheorems.lean`) take only the other inputs as hypotheses.
 
 {totals}
 """
 
 # The section "Main theorems" at the top of STATUS.md. `<<hyps:NAME>>` is replaced by the binder
-# types of the theorem `NAME` read from its signature (verified with `#check`).
+# types of the theorem `NAME` read from its signature, `<<n:NAME>>` by their number.
 MAIN = """## Main theorems
 
 The four main results are the frozen propositions `Theorem11`–`Theorem14` of
-`PWExtremals/MainTheorems.lean`. Each is proved as a Lean theorem whose hypotheses are literature
-inputs (`...Input`, sources in the table "Literature inputs" below) only. All four depend only on the
-axioms `propext`, `Classical.choice` and `Quot.sound` (`#print axioms`).
+`PWExtremals/MainTheorems.lean`. The **final theorems** below, in
+`PWExtremals/Proofs/FinalTheorems.lean`, prove them, and formula (1.7) for `p > 2`, with only the
+remaining literature inputs (`...Input`) as hypotheses. Nine literature inputs are proved in
+`PWExtremals/Literature/` from the Tau Ceti library (tag v4.36.0, commit
+`d91980bdc255e6e50506be147ad9bcb88eb9fcc0`, a Lake dependency, see `lakefile.toml`): Schwarz
+reflection, the Riemann mapping theorem, Montel's theorem, Harnack's inequality
+(`HopfLemmaInput`), the automorphisms of the half-plane (`ConformalEquivalenceInput`), the
+Hadamard partial-fraction expansion, the even Hadamard product (used by no main theorem), the
+Herglotz–Nevanlinna representation and Stieltjes inversion (column "Proved in Lean" of the table
+"Literature inputs" below). The axiom audit of `verification/quality.sh` admits only `propext`,
+`Classical.choice` and `Quot.sound`.
+
+| Result | Final theorem | File | Remaining literature inputs |
+| --- | --- | --- | --- |
+| Theorem 1.1 (uniqueness) | `theorem11_final` | `Proofs/FinalTheorems.lean` | <<n:theorem11_final>> (the two [BCOS] inputs only for `0 < p < 1`) |
+| Theorem 1.3 (analyticity of `φ̂_p`) | `theorem13_final` | `Proofs/FinalTheorems.lean` | <<n:theorem13_final>> |
+| Theorem 1.4 (zero expansion) | `theorem14_final` | `Proofs/FinalTheorems.lean` | <<n:theorem14_final>> (those of Theorem 1.3) |
+| Theorem 1.2 (monotonicity) | `theorem12_final` | `Proofs/FinalTheorems.lean` | <<n:theorem12_final>> (those of Theorem 1.3, `HardyPoissonInput`, `BoundedImaginaryPartInput`, `ExtendedMinimumPrincipleInput`) |
+| Formula (1.7), `p > 2` | `positiveIntegral_final` | `Proofs/FinalTheorems.lean` | <<n:positiveIntegral_final>> (those of Theorem 1.3 without `ExtremalExistenceInput`) |
+
+**Earlier assemblies (reductions).** The final theorems apply the following theorems to the
+`...Input_holds` theorems of `PWExtremals/Literature/`. These take every literature input they
+use as a hypothesis, including the nine now proved; their hypothesis lists below mark the proved
+ones.
 
 | Result | Lean theorem | File | Status |
 | --- | --- | --- | --- |
@@ -60,7 +85,25 @@ formula (1.7) are proved. `BoundedImaginaryPartInput` is a corollary of M. Riesz
 not stated in this form in the literature (derivation in its docstring). Literature locators
 marked "to be checked" in the input docstrings have not been confirmed against the sources.
 
-**Hypotheses**, read from the signatures (confirmed with `#check`).
+**Hypotheses of the final theorems**, read from their signatures.
+
+*Theorem 1.1*, `theorem11_final`:
+<<hyps:theorem11_final>>
+
+*Theorem 1.3*, `theorem13_final`:
+<<hyps:theorem13_final>>
+
+*Theorem 1.4*, `theorem14_final`:
+<<hyps:theorem14_final>>
+
+*Theorem 1.2*, `theorem12_final`:
+<<hyps:theorem12_final>>
+
+*Formula (1.7)*, `positiveIntegral_final`:
+<<hyps:positiveIntegral_final>>
+
+**Hypotheses of the earlier assemblies**, read from their signatures (confirmed with `#check`).
+A literature input marked "proved" is discharged in the final theorems.
 
 *Theorem 1.1*, `theorem11_of_literature`:
 <<hyps:theorem11_of_literature>>
@@ -135,6 +178,23 @@ SRC = {
  'HadamardPartialFractionInput': 'Hadamard factorization: [Levin, Ch. I, §10] or Boas, *Entire functions*, Ch. 2 (references to be checked)',
  'HerglotzRepresentationInput': 'Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, AMS 2014, §3.4, Thm. 3.20',
  'StieltjesInversionInput': 'Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., GSM 157, §3.4 (theorem number to be checked)',
+}
+
+# Literature inputs proved from the Tau Ceti library in `PWExtremals/Literature/`: the main Tau Ceti
+# declarations used, as named in the docstrings of the `...Input_holds` theorems (`mkstatus.py`
+# checks that each name occurs in the file of that theorem).
+TAUCETI = {
+ 'SchwarzReflectionInput': ['TauCeti.differentiableOn_schwarzReflection_of_symmetric'],
+ 'RiemannMappingInput': ['TauCeti.exists_isNormalizedRiemannMapOn'],
+ 'MontelInput': ['TauCeti.montel'],
+ 'HopfLemmaInput': ['InnerProductSpace.HarmonicOnNhd.harnack_inequality_center'],
+ 'ConformalEquivalenceInput': ['TauCeti.exists_eqOn_unitDiscStandardAutomorphismFormula_comp',
+                               'TauCeti.isOpen_image_of_differentiableOn_of_injOn'],
+ 'HadamardPartialFractionInput': ['TauCeti.OrderLE.logDeriv_eq_add_tsum',
+                                  'TauCeti.OrderLE.summable_norm_divisor_mul_one_div_sub_add_one_div'],
+ 'HadamardEvenInput': ['TauCeti.hadamard_of_orderLE_one'],
+ 'HerglotzRepresentationInput': ['TauCeti.exists_isFiniteMeasure_eq_nevanlinnaKernel_add'],
+ 'StieltjesInversionInput': ['MeasureTheory.tendsto_intervalIntegral_im_resolventTransform'],
 }
 
 # Paper column overrides (where the docstring cites another paper's numbering).
