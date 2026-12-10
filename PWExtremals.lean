@@ -115,3 +115,10 @@ public import PWExtremals.Literature.PlancherelPolya
 public import PWExtremals.Literature.ReproducingGauss
 public import PWExtremals.Literature.Reproducing
 public import PWExtremals.Literature.UnimodularParseval
+public import PWExtremals.Literature.ExtremalExistence
+public import PWExtremals.Literature.UniquenessOneLe
+public import PWExtremals.Literature.MultiplicityBound
+public import PWExtremals.Literature.Orthogonality
+public import PWExtremals.Literature.BoundedImaginaryPart
+public import PWExtremals.Literature.ExtendedMinimumPrinciple
+public import PWExtremals.Proofs.Unconditional
