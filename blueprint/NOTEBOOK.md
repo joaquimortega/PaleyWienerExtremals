@@ -55,9 +55,9 @@ The main theorems:
   the inputs of Theorem 1.3: `theorem14_nonInteger_of_literature`, in
   `PWExtremals/Proofs/Theorem14NonInteger.lean`.
 - **Theorem 1.4** is `theorem14_of_literature'`. It assumes the inputs of Theorem 1.3, Stieltjes
-  inversion, and two open targets, needed only when $2/p\in\mathbb N$:
-  - `IntegerCaseHerglotzStatement` (NB-088);
-  - `EndpointIntegrabilityStatement` (NB-090).
+  inversion, and, only when $2/p\in\mathbb N$, the open target `IntegerCaseHerglotzStatement`
+  (NB-088). The second former open target, `EndpointIntegrabilityStatement` (NB-090), is now
+  proved from literature inputs (`endpointIntegrability_of_literature`).
 - **Theorem 1.2** is conditional only on literature inputs: the inputs of Theorem 1.3; Montel,
   Hardy–Poisson, and bounded imaginary part; Hopf–Harnack and the extended minimum principle.
   Its three former open targets are now proved: `RegularizedIdentityStatement` (NB-047) as
@@ -69,9 +69,9 @@ The main theorems:
   the open `ContourKernelStatement` (NB-085). The planned proof of that statement needs the
   open `PhaseQuadrantAsymptoticStatement`.
 
-The open formalization targets are now four: `IntegerCaseHerglotzStatement` and
-`EndpointIntegrabilityStatement` (integer case of Theorem 1.4), and `ContourKernelStatement` and
-`PhaseQuadrantAsymptoticStatement` (formula (1.7)).
+The open formalization targets are now three: `IntegerCaseHerglotzStatement` (integer case of
+Theorem 1.4), and `ContourKernelStatement` and `PhaseQuadrantAsymptoticStatement` (formula (1.7)).
+`EndpointIntegrabilityStatement` is proved (`endpointIntegrability_of_literature`).
 
 **Caveats.**
 - The docstring of `IntegerCaseHerglotzStatement` says that its hypothesis list may be incomplete.
@@ -260,9 +260,9 @@ proof to be given in that paper" at tex 212.
 Whether the circle belongs to the domain of convergence is a separate gap, NB-090.
 
 **Lean.** `ZeroExpansion.ZeroExpansionStatement` ($a_j>0$ for $N\ge2$, $a=0$ at $p=2$) is conditional.
-It is concluded by `zeroExpansion` (`PWExtremals/Proofs/ZeroExpansion.lean`) from the open
-formalization targets `IntegerCaseHerglotzStatement` and `EndpointIntegrabilityStatement`,
-needed only in the integer case. `herglotzCoeff` and `herglotzCoeff_pos` are proved.
+It is concluded by `zeroExpansion` (`PWExtremals/Proofs/ZeroExpansion.lean`) from
+`IntegerCaseHerglotzStatement` (open) and `EndpointIntegrabilityStatement` (now proved,
+`endpointIntegrability_of_literature`), needed only in the integer case. `herglotzCoeff` and `herglotzCoeff_pos` are proved.
 
 **Verified.** Lead's observation and staging F10, CONFIRMED by reviewer F ($\mu_2=\mathrm{id}$
 checked, normalization included). The abstract item is not reviewed.
@@ -2987,23 +2987,44 @@ missing factor).
 - Divergence outside the closed disc follows from $\operatorname{Im}\mu_p>0$ near $c$.
 - Neither direction is argued in the paper.
 
-**Correction.** (sketch; the local analysis is the module author's and reviewer F's, not in the
-source) Add after tex 1330:
+**Correction.** Add after tex 1330 (complete argument, proved in Lean; it replaces the local
+corner analysis previously proposed here):
 
 "On $|w|=\frac{2p}{2-p}$ the series converges if and only if $\int_0^c\im\mu_p(x)(c-x)^{-1}\dd
-x<\infty$. Near $x=c$ we have $\im\mu_p(c-t)\asymp t^{1-p}$ for $p<1$, since
-$\Upsilon_p(z)-\Upsilon_p(0)\approx\frac{p\ell_p}{K(1-p)}(-iz)^{1-p}$ with
-$K=\pi^{p+1}/\cos(\pi p/2)$, so that $\Upsilon_p(0)$ is a corner of opening $\pi(1-p)$ at a smooth
-point of $\partial S_0^+$, where $\Psi_p^{-1}$ is conformal. For $p=1$ we have
-$\im\mu_1(\frac12-t)\asymp\log^{-2}(1/t)$. In both cases the integral converges. Outside the
-closed disc the series diverges, because $\im\mu_p>0$ near $c$ (Pringsheim)."
+x<\infty$. Now $\mu_p$ is real and continuous on $(c,\infty)$, $c=\frac1p-\frac12$, with
+$\mu_p(c+1)=\tau_1>0$. It has no zero in $(c,c+1)$: at a zero $x_0$, $\Psi_p(\mu_p(z))=\log\mu_p(z)+O(1)$
+would be unbounded as $z\to x_0$, while $\Upsilon_p(z-c)$ tends to a finite point of $\partial S_0^+$.
+Hence $\mu_p>0$ on $(c,c+1)$, that is, $\pi^{-1}\int\im\mu_p(t)/(x-t)\dd t=x-\mu_p(x)<x$ there, and
+$x\downarrow c$ gives $\int\im\mu_p(t)/(c-t)\dd t<\infty$. Outside the closed disc the series
+diverges, because $\im\mu_p>0$ near $c$ (Pringsheim)."
 
-**Lean.** `ZeroExpansion.EndpointIntegrabilityStatement` is an open formalization target, assumed by
-`theorem14_of_literature'` in the integer case. `HerglotzRadiusStatement` is proved as
-`herglotzRadius` (`PWExtremals/Proofs/ZeroExpansion.lean`).
+(The local rates $\im\mu_p(c-t)\asymp t^{1-p}$ for $p<1$ and $\asymp\log^{-2}(1/t)$ for $p=1$, found
+by reviewer F, are not needed and are not verified in Lean.)
 
-**Verified.** Staging F11, CONFIRMED by reviewer F, whose independent local analysis gives the
-rates. Numerically, $H_{2/3}(z)/(Ki(-iz)^p)\to1$ like $|z|^{1/3}$. This is still a sketch.
+**Lean.** `ZeroExpansion.EndpointIntegrabilityStatement` is proved, from the literature inputs of
+§§2–6, Schwarz reflection and uniqueness, as `endpointIntegrability` and
+`endpointIntegrability_of_literature` (`PWExtremals/Proofs/EndpointIntegrability.lean`,
+`EndpointIntegrabilityAux.lean`); it does not use `IntegerCaseHerglotzStatement` or Stieltjes
+inversion. `HerglotzRadiusStatement` is proved as `herglotzRadius`
+(`PWExtremals/Proofs/ZeroExpansion.lean`).
+
+**Verified.** Staging F11, CONFIRMED by reviewer F. The argument above is proved in Lean by the
+implementer; not counter-reviewed as prose.
+
+## NB-089a. §9: the Herglotz density is determined by the zeros
+
+**Location.** §9, tex 1323–1328.
+**Kind.** clarification
+**Issue.** The identification of $\mu_p$ with a Herglotz function is argued through Schwarz
+reflection and Stieltjes inversion.
+**Correction.** In the integer case $\varrho_p(w)=w-c+\sum c_kw^{-2k-1}$ is holomorphic at $\infty$
+($K\equiv0$ in (6.5)). Any $M(z)=z+\pi^{-1}\int m(x)/(x-z)\dd x$ with $M(s_n)=\tau_n$ for large $n$
+therefore satisfies $\varrho_p(M(z))=z-c$ near $\infty$ (identity theorem in $1/z$), hence equals
+$\mu_p$ on $\mathbb H$. This uses neither Schwarz reflection of $\mu_p$ nor Stieltjes inversion.
+Optional.
+**Lean.** `EndpointIntegrabilityAux.shiftedMap_herglotzMap_eq`, `exists_resonant_laurent`,
+`exists_forall_eq_of_interpolation`.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
 
 ## NB-091. §9: the radius-$0$ argument for $2/p\notin\mathbb Z$
 **Location.** §9, tex 1332–1335.
@@ -3073,7 +3094,7 @@ counter-reviewed.
 
 ## Summary table
 
-104 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-046a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a): 15 errors, 28 gaps, 37 clarifications, 14 simplifications, 10 typos.
+105 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-046a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a, NB-089a): 15 errors, 28 gaps, 38 clarifications, 14 simplifications, 10 typos.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
@@ -3178,6 +3199,7 @@ counter-reviewed.
 | NB-087 | clarification | §9, tex 1325 | Herglotz normalization: μ_p(z) − z → 0 | yes |
 | NB-088 | gap | §9, tex 1323–1329 | Herglotz measure of μ_p: Stieltjes inversion | yes: its prerequisite NB-064 is now proved; the Stieltjes step itself is not formalized |
 | NB-089 | error | §9, tex 1327 | Missing factor 2 in the Herglotz formula | yes |
-| NB-090 | gap | §9, tex 1329–1330; Thm 1.4, tex 199; abstract, tex 91 | Convergence on the boundary circle not proved | partial: sketch |
+| NB-089a | clarification | §9, tex 1323–1328 | the Herglotz density is determined by the zeros | optional |
+| NB-090 | gap | §9, tex 1329–1330; Thm 1.4, tex 199; abstract, tex 91 | Convergence on the boundary circle not proved | yes (complete argument, proved in Lean) |
 | NB-091 | gap | §9, tex 1332–1335 | Radius-0 argument for 2/p ∉ ℤ (+I16–I18) | yes |
 | NB-092 | typo | Bibliography, tex 1377, 1400, 1402 | Bibliography: comma, uncited entries | yes: cosmetic |
