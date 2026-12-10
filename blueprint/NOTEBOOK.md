@@ -66,14 +66,14 @@ The main theorems:
   `KeyInequalityStatement` (Lemma 5.3, NB-053–NB-056) as `keyInequality`. So Theorem 1.2 is
   `theorem12_of_literature_only` (`PWExtremals/Proofs/Theorem12.lean`), conditional only on
   literature inputs.
-- **Formula (1.7)** (`PositiveIntegralStatement`) is not part of `Theorem13`. It is conditional on
-  the open `ContourKernelStatement` (NB-085). The planned proof of that statement needs the
-  open `PhaseQuadrantAsymptoticStatement`.
+- **Formula (1.7)** (`PositiveIntegralStatement`, for $p>2$) is not part of `Theorem13`. It is
+  proved conditional only on literature inputs as `positiveIntegral_of_literature`, with the
+  absolute monotonicity `absolutelyMonotone_of_literature` (`PWExtremals/Proofs/Formula17.lean`);
+  `ContourKernelStatement` (NB-085) and `PhaseQuadrantAsymptoticStatement` are proved.
 
-The open formalization targets are now two, both for formula (1.7): `ContourKernelStatement` and
-`PhaseQuadrantAsymptoticStatement`. `IntegerCaseHerglotzStatement` and
-`EndpointIntegrabilityStatement` are proved (`integerCaseHerglotz`,
-`endpointIntegrability_of_literature`).
+No open formalization target remains: `IntegerCaseHerglotzStatement`,
+`EndpointIntegrabilityStatement`, `ContourKernelStatement` and `PhaseQuadrantAsymptoticStatement`
+are proved from literature inputs, and formula (1.7) is `positiveIntegral_of_literature`.
 
 **Caveats.**
 - The docstrings of `IntegerCaseHerglotzStatement` and `CorrectionInHardyStatement` warned that
@@ -2858,8 +2858,8 @@ implementer (file `PWExtremals/Proofs/Positivity.lean`); not counter-reviewed.
   at both ends: $K_p(y)\asymp y^{-1/(p-1)}$ as $y\to0^+$, and $K_p(y)\sim\alpha_p\sin(2\pi/p)
   y^{-2/p}e^{-\pi y}$ as $y\to\infty$.
 
-**Correction.** (sketch; the reviewer calls the bound plausible but did not verify it) Replace tex
-1311 with:
+**Correction.** (complete; the bound and the asymptotics below are proved in Lean, see NB-085a for
+a simpler route to the asymptotics) Replace tex 1311 with:
 
 "This is justified when $|\xi|<\pi$ because $|J_p(z)|\le C|z|^{-2/p}e^{-\pi\im z}$ on the closed
 first quadrant minus $0$. This follows from $J_p=\alpha_pz^{-2/p}(\varrho_p')^{-1/p}e^{i\pi\varrho_p}$,
@@ -2871,18 +2871,63 @@ particular $\im\varrho_p(iy)=y+O(1/y)$. The factor $|z|^{-2/p}$ makes the integr
 arc tend to $0$, and the small arc around $0$ contributes nothing. Taking $z=iy$ gives
 $K_p(y)=\re J_p(iy)\le Cy^{-2/p}e^{-\pi y}$."
 
-**Lean.** `Positivity.ContourKernelStatement` (with `IsContourKernel`) is an open formalization target. Its
-planned proof needs the uniform asymptotics `PhaseMap.PhaseQuadrantAsymptoticStatement` (review E,
-RC8), which is also an open formalization target. `PositiveIntegralStatement` and
-`ContourIdentityStatement` are conditional on it (`positiveIntegral`, `contourIdentity`;
-`PWExtremals/Proofs/Positivity.lean`).
+**Lean.** `Positivity.ContourKernelStatement` is proved as `contourKernel` / `contourKernel_of_inputs`
+(`PWExtremals/Proofs/ContourKernel.lean`, `ContourKernelLocal.lean`), and the uniform asymptotics
+`PhaseMap.PhaseQuadrantAsymptoticStatement` as `phaseQuadrantAsymptotic_of_inputs`
+(`PWExtremals/Proofs/PhaseQuadrantAsymptotic.lean`), both from literature inputs and Schwarz
+reflection. Formula (1.7) is `positiveIntegral_of_literature` and the absolute monotonicity
+`absolutelyMonotone_of_literature` (`PWExtremals/Proofs/Formula17.lean`), for every $p>2$,
+conditional only on literature inputs.
 
 **Verified.**
 - Staging E1 (main part) and E3, CONFIRMED by reviewer E.
-- The supporting argument is a new candidate of reviewer E, who calls `ContourKernelStatement`
-  "argued plausible, not verified".
+- The supporting argument was a new candidate of reviewer E ("argued plausible, not verified");
+  it is now proved in Lean by the implementer (not counter-reviewed as prose).
 - Numerically, for the model kernel $e^{i\pi z}$, the quarter-arc term stays $O(1)$ for $R\le160$;
   with the factor $|z|^{-2/3}$ it decays like $R^{-2/3}$.
+
+## NB-085a. Asymptotics of $\varrho_p$ up to the imaginary axis without the Cauchy integral $K$
+
+**Location.** §8, tex 1311; §6.2 (complements NB-085).
+**Kind.** simplification
+**Issue.** The uniform asymptotics of $\varrho_p$ in the closed quadrant are derived through the
+Cauchy integral $K$ of (6.6), which needs boundary estimates.
+**Correction.** $\Lambda(z)=i(\Psi_p(z)-\kappa_p)/(\pi p)-z+1/(2p)$ is holomorphic on $\mathbb H$ with
+$\Lambda(-\bar z)=-\overline{\Lambda(z)}$ by (4.2); it is $O(1/|z|)$ on $\arg z=\pi/4$ by Lemma 6.5, so
+Phragmén–Lindelöf on $|\operatorname{Re}z|\le\operatorname{Im}z$ gives
+$\Psi_p(z)=\kappa_p-i\pi pz+i\pi/2+O(1/|z|)$ there, hence $\varrho_p=z+\frac12-\frac1p+O(1/|z|)$
+and, by Cauchy's estimate, $\varrho_p'=1+O(1/|z|^2)$. Optional.
+**Lean.** `PhaseQuadrantAsymptoticAux.lam`, `lam_neg_conj`, `exists_norm_mul_lam_le`,
+`im_cauchyG_ge`.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
+
+## NB-085b. §8 needs $\varrho_p$ continued across all of $(0,\infty)$ with $\varrho_p'>0$
+
+**Location.** §8, tex 1303–1304; §6.2, tex 990–993.
+**Kind.** gap
+**Issue.** §6 continues $\varrho_p$ only across $x>a_p$, and "$\varrho_p(\tau_n)=n$" does not give the
+analyticity of $J_p$ at $\tau_n$.
+**Correction.** Add: "for $p\ge3/2$, $\varrho_p$ has real boundary values on all of $(0,\infty)$,
+extends by Schwarz reflection, and $\varrho_p'>0$ there since $\operatorname{Im}\varrho_p>0$ in
+$\mathbb H$."
+**Lean.** `ContourKernelAux.exists_tendsto_phase_real`, `exists_schwarz_extension`,
+`exists_continued_phase`, `deriv_pos_of_im_pos`.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
+
+## NB-085c. The bound for $J_p$ at $0$ needs only $|\sin(\pi\varrho_p(z))|\ge c|z|^{2/p}$
+
+**Location.** §8, tex 1304 (complements NB-083).
+**Kind.** simplification
+**Issue.** The bound near $0$ is argued via $\varrho_p\asymp|z|^{1/(p-1)}$ and boundary regularity of
+$H_p$ at $0$.
+**Correction.** With $|J_p|\le|\varphi_p|/|\sin(\pi\varrho_p)|$, $e^{\operatorname{Re}\Upsilon_p(\varrho_p(z))}
+=e^{\operatorname{Re}\Psi_p(z)}\asymp|z|$ and $e^{\operatorname{Re}\Upsilon_p(w)}\le C|w-n|^{p-1}$ near
+integers (identity (6.3), Harnack for $\operatorname{Im}H_p$ in the cone, monotonicity of
+$\operatorname{Re}\Upsilon_p$ in $\operatorname{Im}w$ below it), one gets
+$c\,e^{2\operatorname{Re}\Upsilon_p(w)}\le|\sin\pi w|^p$ for $p\ge2$; neither
+$\varrho_p\asymp|z|^{1/(p-1)}$ nor boundary regularity of $H_p$ at $0$ is needed. Optional.
+**Lean.** `ContourKernelAux.exists_le_norm_sin_rpow`, `exists_exp_re_upsilon_le`.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
 
 ## NB-086. Typos in §8
 **Location.** §8: tex 1195 (section title) and tex 1304.
@@ -3130,7 +3175,7 @@ counter-reviewed.
 
 ## Summary table
 
-107 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-046a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a, NB-087a, NB-087b, NB-089a): 15 errors, 30 gaps, 38 clarifications, 14 simplifications, 10 typos.
+110 entries (NB-000, NB-001 to NB-092, and the suffixed entries NB-014a, NB-016a, NB-019a, NB-046a, NB-047a, NB-047b, NB-054a, NB-055a, NB-055b, NB-063a, NB-084a, NB-085a, NB-085b, NB-085c, NB-087a, NB-087b, NB-089a): 15 errors, 31 gaps, 38 clarifications, 16 simplifications, 10 typos.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
@@ -3230,7 +3275,10 @@ counter-reviewed.
 | NB-083 | error | §8, tex 1304 | J_p is singular at 0 | yes |
 | NB-084 | gap | §8, tex 1304–1305, 1314–1316 | Zeros of sin(πϱ_p) on iℝ; 0 < u < π/2 | yes |
 | NB-084a | gap | §8, tex 1306–1310; (1.7), tex 182–184 | §8: Abel summation for the formula of φ̂_p (I19) | yes |
-| NB-085 | gap | §8, tex 1311; intro, tex 180–182 | Contour move: bound C abs(z)^(−2/p) e^(−π Im z); bound for K_p | partial: sketch, plausible but not verified |
+| NB-085 | gap | §8, tex 1311; intro, tex 180–182 | Contour move: bound C abs(z)^(−2/p) e^(−π Im z); bound for K_p | yes (complete argument, proved in Lean) |
+| NB-085a | simplification | §8, tex 1311; §6.2 | asymptotics of ϱ_p by Phragmén–Lindelöf | optional |
+| NB-085b | gap | §8, tex 1303–1304; §6.2, tex 990–993 | continue ϱ_p across (0,∞) with ϱ_p' > 0 | yes |
+| NB-085c | simplification | §8, tex 1304 | bound for J_p at 0 via a lower bound for sin(πϱ_p) | optional |
 | NB-086 | typo | §8, tex 1195, 1304 | Typos in §8 | yes |
 | NB-087 | clarification | §9, tex 1325 | Herglotz normalization: μ_p(z) − z → 0 | yes |
 | NB-087a | gap | §6.1, tex 974–976 (used in §9) | limits of Υ_p at the integers | yes |
