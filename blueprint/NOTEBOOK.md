@@ -470,6 +470,24 @@ $\varphi_p$ has exact type $\pi$), the limits in \eqref{eq:LC} hold by a classic
 **Verified.** Staging A9, CONFIRMED by reviewer A, who refined the wording. The same item appears
 in the `Competitors` and `SimpleZeros` guides.
 
+## NB-012a. Lemma 2.3: a self-contained proof of the zero density
+
+**Location.** Lemma 2.3, (2.7), tex 334.
+**Kind.** simplification
+**Issue.** The density (2.7) is cited from the Cartwright–Levinson theorem, whose hypotheses need
+the checks of NB-012.
+**Correction.** For real zeros, (2.7) follows directly from the Herglotz representation of
+$\pi z-i\log\varphi_p$ (exact type removes the linear term, so the horizontal variation of its
+imaginary part is $o(y)$) and the partial fractions of $\varphi_p'/\varphi_p$: integrating their
+imaginary parts along a horizontal segment gives
+$\sum_t(\arctan((b-t)/y)-\arctan((a-t)/y))=\pi(b-a)+o(y)$, and an elementary Tauberian argument
+gives density $1$. Simplicity of the zeros is not needed. Optional.
+**Lean.** `CartwrightLevinsonInput` is proved as `cartwrightLevinsonInput_holds`
+(`PWExtremals/Literature/CartwrightLevinson.lean` and `CartwrightLevinsonBounded`, `…Pick`,
+`…Poisson`, `…Count`), via `exists_bound_of_realZeros` (an $f\in PW^p$ with real zeros and $f(0)=1$
+is bounded on $\mathbb R$) and `cartwrightLevinson_of_bounded`.
+**Verified.** Proved in Lean by the implementer; not counter-reviewed.
+
 ## NB-013. Lemma 2.3: one first-variation argument covers every $p$
 **Location.** Proof of Lemma 2.3, tex 334–336 and 368.
 
@@ -3220,6 +3238,7 @@ counter-reviewed.
 | NB-010 | gap | Lemma 2.2, tex 296–310 | Lemma 2.2: the absorbed supremum must be finite | yes (needs a new bibitem, or a Levin locator still to be checked) |
 | NB-011 | simplification | §2.1, (2.6), tex 317–322 | (2.6) holds for all x; unused in the paper (I5 uses it) | no: optional (authors decide: delete the paragraph, or drop the restriction) |
 | NB-012 | gap | Lemma 2.3, tex 334 | Cartwright–Levinson needs realness and exact type π | yes |
+| NB-012a | simplification | Lemma 2.3, tex 334 | self-contained proof of the zero density (2.7) | optional |
 | NB-013 | simplification | Lemma 2.3, tex 334–336, 368 | Lemma 2.3: one first-variation argument for all p | no: optional (if not adopted, fix the citation at tex 334 as in NB-002) |
 | NB-014 | clarification | Lemma 2.3, tex 348–375 | Lemma 2.3: constant c, remainders, conclusion | yes |
 | NB-014a | simplification | Lemma 2.3, tex 344–374 | Lemma 2.3: an upper bound suffices (I2) | no: optional |
