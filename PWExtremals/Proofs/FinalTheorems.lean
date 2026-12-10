@@ -16,6 +16,11 @@ public import PWExtremals.Literature.ConformalEquivalence
 public import PWExtremals.Literature.HadamardPartialFraction
 public import PWExtremals.Literature.Herglotz
 public import PWExtremals.Literature.StieltjesInversion
+public import PWExtremals.Literature.AreaInequality
+public import PWExtremals.Literature.UnimodularParseval
+public import PWExtremals.Literature.Bernstein
+public import PWExtremals.Literature.CartwrightLevinson
+public import PWExtremals.Literature.Reproducing
 
 /-!
 # The main theorems with the classical inputs proved
@@ -35,19 +40,18 @@ remaining literature inputs.
 
 namespace PWExtremals
 
-/-- **Theorem 1.1**, conditional only on the remaining literature inputs: existence and `p ≥ 1`
-uniqueness [LevinLubinsky], the corrected [BCOS] Lemmas 3.2 and 3.3(a) for `p < 1`,
-Cartwright–Levinson, the reproducing formula, Bernstein's inequality, Parseval for bounded analytic
-functions with unimodular boundary values, and the area inequality. -/
+/-- **Theorem 1.1**, conditional only on the four results specific to this problem: existence and
+`p ≥ 1` uniqueness [LevinLubinsky], and the corrected [BCOS] Lemmas 3.2 and 3.3(a) for `p < 1`. -/
 theorem theorem11_final
     (hex : ∀ p : ℝ, 0 < p → ExtremalExistenceInput p)
     (hge : ∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p)
     (hM : ∀ p : ℝ, 0 < p → p < 1 → MultiplicityBoundInput p)
-    (hO : ∀ p : ℝ, 0 < p → p < 1 → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ)
-    (hCL : CartwrightLevinsonInput) (hR : ReproducingInput) (hB : BernsteinInput)
-    (hUP : UnimodularParsevalInput) (hAI : AreaInequalityInput) : Theorem11 :=
-  theorem11_of_literature hex hge conformalEquivalenceInput_holds hM hO hCL hR hB
-    hadamardPartialFractionInput_holds riemannMappingInput_holds hUP hAI
+    (hO : ∀ p : ℝ, 0 < p → p < 1 → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ) :
+    Theorem11 :=
+  theorem11_of_literature hex hge conformalEquivalenceInput_holds hM hO
+    cartwrightLevinsonInput_holds reproducingInput_holds bernsteinInput_holds
+    hadamardPartialFractionInput_holds riemannMappingInput_holds
+    unimodularParsevalInput_holds areaInequalityInput_holds
 
 /-- **Theorem 1.3**, conditional only on the remaining literature inputs (those of
 `theorem11_final`, with the [BCOS] inputs for every `p > 0`). -/
@@ -55,11 +59,12 @@ theorem theorem13_final
     (hex : ∀ p : ℝ, 0 < p → ExtremalExistenceInput p)
     (hge : ∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p)
     (hM : ∀ p : ℝ, 0 < p → MultiplicityBoundInput p)
-    (hO : ∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ)
-    (hCL : CartwrightLevinsonInput) (hR : ReproducingInput) (hB : BernsteinInput)
-    (hUP : UnimodularParsevalInput) (hAI : AreaInequalityInput) : Theorem13 :=
-  theorem13_of_literature' hex hge conformalEquivalenceInput_holds hM hO hCL hR hB
-    hadamardPartialFractionInput_holds riemannMappingInput_holds hUP hAI
+    (hO : ∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ) :
+    Theorem13 :=
+  theorem13_of_literature' hex hge conformalEquivalenceInput_holds hM hO
+    cartwrightLevinsonInput_holds reproducingInput_holds bernsteinInput_holds
+    hadamardPartialFractionInput_holds riemannMappingInput_holds
+    unimodularParsevalInput_holds areaInequalityInput_holds
     herglotzRepresentationInput_holds schwarzReflectionInput_holds
 
 /-- **Theorem 1.4**, conditional only on the remaining literature inputs (those of
@@ -68,11 +73,12 @@ theorem theorem14_final
     (hex : ∀ p : ℝ, 0 < p → ExtremalExistenceInput p)
     (hge : ∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p)
     (hM : ∀ p : ℝ, 0 < p → MultiplicityBoundInput p)
-    (hO : ∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ)
-    (hCL : CartwrightLevinsonInput) (hR : ReproducingInput) (hB : BernsteinInput)
-    (hUP : UnimodularParsevalInput) (hAI : AreaInequalityInput) : Theorem14 :=
-  theorem14_of_literature_only hex hge conformalEquivalenceInput_holds hM hO hCL hR hB
-    hadamardPartialFractionInput_holds riemannMappingInput_holds hUP hAI
+    (hO : ∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ) :
+    Theorem14 :=
+  theorem14_of_literature_only hex hge conformalEquivalenceInput_holds hM hO
+    cartwrightLevinsonInput_holds reproducingInput_holds bernsteinInput_holds
+    hadamardPartialFractionInput_holds riemannMappingInput_holds
+    unimodularParsevalInput_holds areaInequalityInput_holds
     herglotzRepresentationInput_holds schwarzReflectionInput_holds stieltjesInversionInput_holds
 
 /-- **Theorem 1.2**, conditional only on the remaining literature inputs: those of
@@ -84,27 +90,26 @@ theorem theorem12_final
     (hge : ∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p)
     (hM : ∀ p : ℝ, 0 < p → MultiplicityBoundInput p)
     (hO : ∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ)
-    (hCL : CartwrightLevinsonInput) (hR : ReproducingInput) (hB : BernsteinInput)
-    (hUP : UnimodularParsevalInput) (hAI : AreaInequalityInput)
     (hHP : HardyPoissonInput) (hBIP : BoundedImaginaryPartInput)
     (hEMP : ExtendedMinimumPrincipleInput) : Theorem12 :=
-  theorem12_of_literature_only hex hge conformalEquivalenceInput_holds hM hO hCL hR hB
-    hadamardPartialFractionInput_holds riemannMappingInput_holds hUP hAI
+  theorem12_of_literature_only hex hge conformalEquivalenceInput_holds hM hO
+    cartwrightLevinsonInput_holds reproducingInput_holds bernsteinInput_holds
+    hadamardPartialFractionInput_holds riemannMappingInput_holds
+    unimodularParsevalInput_holds areaInequalityInput_holds
     herglotzRepresentationInput_holds schwarzReflectionInput_holds montelInput_holds hHP hBIP
     hopfLemmaInput_holds hEMP
 
-/-- **Formula (1.7)** for `p > 2`, conditional only on the remaining literature inputs: `p ≥ 1`
-uniqueness, the [BCOS] inputs, Cartwright–Levinson, the reproducing formula, Bernstein's
-inequality, Parseval for unimodular boundary values and the area inequality. -/
+/-- **Formula (1.7)** for `p > 2`, conditional only on `p ≥ 1` uniqueness [LevinLubinsky] and the
+corrected [BCOS] Lemmas 3.2 and 3.3(a). -/
 theorem positiveIntegral_final
     (hge : ∀ p : ℝ, 1 ≤ p → UniquenessOneLeInput p)
     (hM : ∀ p : ℝ, 0 < p → MultiplicityBoundInput p)
-    (hO : ∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ)
-    (hCL : CartwrightLevinsonInput) (hR : ReproducingInput) (hB : BernsteinInput)
-    (hUP : UnimodularParsevalInput) (hAI : AreaInequalityInput) :
+    (hO : ∀ p : ℝ, 0 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → OrthogonalityInput p φ) :
     ∀ p : ℝ, 2 < p → ∀ φ : ℂ → ℂ, IsExtremal p φ → PositiveIntegralStatement p φ :=
-  positiveIntegral_of_literature hge hM hO hCL hR hB hadamardPartialFractionInput_holds
-    riemannMappingInput_holds hUP hAI herglotzRepresentationInput_holds
+  positiveIntegral_of_literature hge hM hO cartwrightLevinsonInput_holds reproducingInput_holds
+    bernsteinInput_holds hadamardPartialFractionInput_holds
+    riemannMappingInput_holds
+    unimodularParsevalInput_holds areaInequalityInput_holds herglotzRepresentationInput_holds
     schwarzReflectionInput_holds
 
 end PWExtremals

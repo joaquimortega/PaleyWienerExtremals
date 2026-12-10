@@ -66,7 +66,13 @@
     "PWExtremals.hadamardPartialFractionInput_holds",
     "PWExtremals.hadamardEvenInput_holds",
     "PWExtremals.herglotzRepresentationInput_holds",
-    "PWExtremals.stieltjesInversionInput_holds"
+    "PWExtremals.stieltjesInversionInput_holds",
+    "PWExtremals.areaInequalityInput_holds",
+    "PWExtremals.unimodularParsevalInput_holds",
+    "PWExtremals.bernsteinInput_holds",
+    "PWExtremals.cartwrightLevinsonInput_holds",
+    "PWExtremals.reproducingInput_holds",
+    "PWExtremals.plancherelPolyaInput_holds"
   ],
   "permitted_axioms": [
     "propext",
