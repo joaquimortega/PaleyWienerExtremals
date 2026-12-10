@@ -16,6 +16,13 @@ name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.36.0"
 
+# The Tau Ceti library at its v4.36.0 tag (same Lean and Mathlib commit as this project).
+# It supplies proofs of several classical results that were literature inputs.
+[[require]]
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti.git"
+rev = "d91980bdc255e6e50506be147ad9bcb88eb9fcc0"
+
 [[lean_lib]]
 name = "PWExtremals"
 
