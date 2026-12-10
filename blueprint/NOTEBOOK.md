@@ -3035,7 +3035,8 @@ counter-reviewed. The geometry of $\Upsilon_p(0)$ was checked numerically for $p
 `hp_local.py`). The apply status changed to "yes" once the boundary correspondence was proved
 (I15, I21). The Stieltjes step and the endpoint value $\mu_1(\pm\frac12)=0$ (a crosscut at $0$,
 using $W_p(z)-\log z\to0$) are now proved in Lean by the implementer. The argument also covers
-$N=1$, so "$N\ge2$" at tex 1321 may read "$N\ge1$".
+$N=1$; "$N\ge2$" at tex 1321 is kept in the corrected tex, since at $p=2$ the radius $2p/(2-p)$ is
+undefined (all $a_{p,j}=0$, NB-005).
 
 ## NB-089. §9: a factor $2$ is missing in the even reduction of the Herglotz formula
 **Location.** §9, second form of the Herglotz representation of $\mu_p$, tex 1327–1328.
