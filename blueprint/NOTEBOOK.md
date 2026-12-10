@@ -1914,7 +1914,10 @@ Proof details of Lemma 6.3, tex 985–991 (implementer, I22):
   with: "The set $\{x\ge0,\ y>0,\ |z|\ge a_p\}$ is connected. Its image under $\Psi_p$ avoids the
   segment $[-i\frac\pi2,i\frac\pi2]$ and the half-line $\{\re w\le0,\ \im w=-\frac\pi2\}\subset
   S_0^+$, and it contains $\Psi_p(ia_p)$, which has positive real part. Hence it lies in
-  $\{\re w>0\}\cup\{\im w<-\frac\pi2\}\subset\Sigma_p$."
+  $\Delta_p\cap(\{\re w>0\}\cup\{\im w<-\frac\pi2\})\subset\Sigma_p$." (The image lies in
+  $\Delta_p$, since $\Psi_p(\mathbb H)=\Delta_p$; the bare union $\{\re w>0\}\cup\{\im w<-\frac\pi2\}$
+  meets the pockets $S_n^+$, $n\ge1$, so the intersection with $\Delta_p$ is needed. Applied in
+  this form in the corrected tex.)
 
 **Lean.** `PhaseMap.PhaseDomainQuadrantStatement` uses $a\le\|z\|$. It is now proved, with no
 hypotheses beyond its own, as `phaseDomainQuadrant` in `PWExtremals/Proofs/PhaseQuadrant.lean`.
