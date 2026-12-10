@@ -15,13 +15,41 @@ every candidate against the tex, often numerically, and gave a verdict for each
 changed kind), REFUTED, or UNCLEAR. The reviewers also proposed new candidates. Further detail comes
 from the "Source issues" sections (§6) of the module guides `blueprint/modules/*.md`.
 
-In the implementation phase, the Lean implementers reported twelve more candidates, I1–I12, in
+In the implementation phase, the Lean implementers reported further candidates, I1–I23, in
 `blueprint/staging/impl.md`. They were merged as follows:
 - an I-entry that confirms or refines an existing entry was added to that entry's `Correction` and
   `Verified` fields;
 - the others became new entries with suffixed numbers (NB-014a, NB-016a, NB-019a, NB-063a). This
   keeps NB-001 to NB-092 unchanged; those numbers are cited in `fixed/README.md` and
-  `fixed/make_versions.py`.
+  `fixed/make_versions.py`. NB-084a was added later, with I13–I23.
+
+When an implementer formalized a complete argument for a gap that had been only sketched, the
+entry's Correction now gives that argument, and its apply status changes accordingly (see the
+summary table).
+
+**Formalization status (10 December 2026).** The Lean development contains no `sorry` and no
+`axiom`. The main theorems are proved conditionally on named propositions, as follows.
+- **Theorem 1.1:** conditional only on literature inputs (`theorem11_of_literature`,
+  `PWExtremals/Proofs/Theorem11.lean`). These are:
+  - from the literature: existence of extremals and uniqueness for $p\ge1$ [LevinLubinsky]; the
+    [BCOS] first-variation results (`MultiplicityBoundInput`, `OrthogonalityInput`);
+  - classical theorems not in Mathlib: $\operatorname{Aut}\mathbb H$; Cartwright–Levinson;
+    the reproducing formula; Bernstein; Hadamard; the Riemann mapping theorem; Parseval for
+    unimodular boundary values; the area formula.
+- **Theorem 1.3:** conditional only on literature inputs (`theorem13_of_literature'`,
+  `PWExtremals/Proofs/PhaseRealBoundary.lean`): the inputs above together with the
+  Herglotz–Nevanlinna representation and Schwarz reflection.
+- **Theorem 1.4** (`theorem14_of_literature'`): conditional on these inputs and Stieltjes inversion,
+  plus two open targets, needed only when $2/p\in\mathbb N$: `IntegerCaseHerglotzStatement`
+  (NB-088) and `EndpointIntegrabilityStatement` (NB-090).
+- **Theorem 1.2** (`theorem12_of_literature'`): conditional on these inputs and Montel, Hardy–Poisson,
+  bounded imaginary part, Hopf–Harnack and the extended minimum principle, plus three open
+  targets: `RegularizedIdentityStatement` (NB-047), `CorrectionInHardyStatement`
+  (NB-046) and `KeyInequalityStatement` (Lemma 5.3, NB-053–NB-056).
+- **Formula (1.7)** remains conditional on `ContourKernelStatement` (NB-085).
+- **Caveat.** The docstrings of `CorrectionInHardyStatement` and `IntegerCaseHerglotzStatement`
+  warn that their hypothesis lists may be incomplete. If one of them is false as stated, the
+  corresponding conditional theorem is vacuous.
 
 **What is included.**
 - Every CONFIRMED candidate, with the reviewer's refinements applied.
@@ -59,9 +87,9 @@ Each entry has exactly one kind.
   staging and review files.
 - *Numbering.* Equation and theorem numbers are those of the compiled source (two `pdflatex`
   runs, read off the `.aux`).
-- *Lean names.* Declarations are named as they appear in `PWExtremals/*.lean` on 9 December 2026
-  (checked around 23:00). At that time the changes requested by reviews A–C were being applied to
-  the files, so some declarations proposed in the reviews already exist. Declarations proposed in a
+- *Lean names.* Declarations are named as they appear in `PWExtremals/*.lean` and
+  `PWExtremals/Proofs/*.lean`. They were first checked on 9 December 2026 (around 23:00) and
+  rechecked on 10 December for the entries touched by I1–I23. Declarations proposed in a
   review but not yet in the files are marked "proposed in review X".
 - *"Sketch".* Marks a correction whose argument is only outlined in the reviews and still has to
   be written out.
@@ -837,15 +865,27 @@ $\varphi_p$. Its statement does not give continuation across intervals. What is 
 - Tex 531–532: "Hence \(G_p\) continues analytically by Lemma~\ref{e:cf:local}" → "Hence \(G_p\)
   continues analytically across each such interval, by deforming the contour of the Cauchy
   integral (as in the proof of Lemma~\ref{e:cf:local})".
-- Tex 967: "Hence \(H_p\) continues analytically by Lemma~\ref{e:cf:local}" → "Hence \(H_p\)
-  continues analytically across each such interval by the same contour deformation".
+- Tex 967 (Lemma 6.2), with no continuation needed (implementer, I13; formalized). Replace "Hence
+  \(H_p\) continues analytically by Lemma~\ref{e:cf:local}, with" with:
 
-For the boundary values of $H_p$ there is an elementary alternative (implementer, I3).
-- For $z\in\Hp$, $\int_0^1\cot(\pi(t-z))\,dt=i$.
-- Hence $H_p(z)=i\pi|\sin\pi u|^p+\pi\int_0^1(|\sin\pi t|^p-|\sin\pi u|^p)\cot(\pi(t-z))\,dt$,
-  with $u=\re z$.
-- Dominated convergence then gives $H_p(x+i0)$, with $\im H_p(x+i0)=\pi|\sin\pi x|^p$.
-- The continuation across the interval is still needed in order to differentiate $\vartheta$.
+  "By periodicity, $H_p(u+iy)=i\pi f(u)+\pi\int_{-1/2}^{1/2}(f(u+s)-f(u))\cot(\pi(s-iy))\dd s$, with
+  $f(x)=|\sin\pi x|^p$. The right-hand side is continuous on $\C$ by dominated convergence, since
+  $f$ is Hölder continuous and $|\cot(\pi(s-iy))|\le1/(2|s|)$. Hence \(H_p\) extends continuously
+  to $\R$, with".
+
+  Then:
+  - $\vartheta$ is strictly increasing on each $(n,n+1)$, by the mean value theorem on horizontal
+    lines.
+  - Its endpoint values follow from the local expansion of $H_p$ at $0$, periodicity and
+    $H_p(-x+i0)=-\overline{H_p(x+i0)}$.
+  - So the description (6.4) of the arcs needs neither contour deformation nor Lemma 3.2.
+  - In the statement of Lemma 6.2, the continuation claim can be kept, justified by contour
+    deformation, or dropped, with $\mathcal V'=-\vartheta'<0$ replaced by "$\vartheta$ is strictly
+    increasing".
+  - Equivalently (I3), $\int_0^1\cot(\pi(t-z))\,dt=i$ for $z\in\Hp$.
+- Alternative for tex 967 if the continuation is kept: "Hence \(H_p\) continues analytically by
+  Lemma~\ref{e:cf:local}" → "Hence \(H_p\) continues analytically across each such interval by
+  the same contour deformation".
 
 **Lean.** `CauchyTransform.SegmentContinuationStatement` (generic contour-deformation statement),
 `CauchyContinuationStatement`, `PeriodicMap.PeriodicBoundaryArcStatement`.
@@ -856,7 +896,10 @@ the cited statement does not contain the claim. Implementation phase, I3 (`Perio
 implementer): the alternative for $H_p$ was proved in Lean by the implementer, as
 `integral_cot_pi_mul_sub` (file `PWExtremals/Proofs/PeriodicMap.lean`) and
 `periodicH_eq_boundaryForm` (file `PWExtremals/Proofs/PeriodicBoundary.lean`); not
-counter-reviewed.
+counter-reviewed. Implementation phase, I13 (`PeriodicBoundary` implementer): the full boundary
+description of Lemma 6.2 without continuation (continuity of `boundaryForm`, monotonicity of
+$\vartheta$, endpoint values) was proved in Lean by the implementer (file
+`PWExtremals/Proofs/PeriodicBoundary.lean`); not counter-reviewed.
 
 ## NB-028. "By symmetry" before Lemma 3.5 cannot mean evenness
 **Location.** §3.3, the paragraph after (3.18), tex 550.
@@ -1265,10 +1308,10 @@ right).
   $\mathscr M_p\le\liminf_{q\to p}\mathscr M_q$", add "(any such limit is admissible, so this needs
   no uniqueness)".
 
-**Lean.** `MassDerivative.ExpTypeBoundInput`, `MontelInput`, `ExtremalContinuityStatement`,
-`Interfaces.UniqueExtremal`. Reviewer D notes that `ExpTypeBoundInput` is provable from
-Mathlib's `PhragmenLindelof.right_half_plane_of_bounded_on_real`, and proposes to merge it with
-`CorrectionLimit.UpperGrowthStatement` (formalization-only remark).
+**Lean.** `CorrectionLimit.UpperGrowthStatement` (the Phragmén–Lindelöf bound, proved from
+Mathlib's `PhragmenLindelof.right_half_plane_of_bounded_on_real`; it replaces the former external
+input `ExpTypeBoundInput`, as reviewer D proposed), `MontelInput`, `ExtremalContinuityStatement`,
+`Interfaces.UniqueExtremal`.
 
 **Verified.** New candidate of reviewer F (also in the `MassDerivative` guide); not
 counter-reviewed. Book locators for Phragmén–Lindelöf are unverified (review F, §1).
@@ -1346,8 +1389,8 @@ $\im G_p(x+i0)=\pi x^2|\varphi_p(x)|^p\le C$. (Sections~\ref{sec:phase} and \ref
 only Lemma~\ref{e:lem:correction} from this section.)"
 
 **Lean.** `Interfaces.EnvelopeBound`. The supplier `Amplitudes.envelopeBound_of_realAmplitude`
-(with `RealAmplitudeStatement` strengthened to $\varrho'>1/2$) was proposed in review E, RC1, and
-compiled in a scratch copy; it is not yet in the files.
+(with `RealAmplitudeStatement` strengthened to $\varrho'>1/2$), proposed in review E, RC1, is now
+in the files.
 
 **Verified.** Staging F6 (first half), CONFIRMED by reviewer F. Also a new candidate of reviewer
 E; the two reviewers reached it independently.
@@ -1758,14 +1801,22 @@ Theorem~\ref{e:cf:onto}, $\Upsilon_p(\Hp)$ is connected, misses $\partial\Sigma_
 and the continuation across the arcs), and contains $\Upsilon_p(\frac12+iy)$, whose real part
 tends to $+\infty$. Hence $\Upsilon_p(\Hp)\subseteq\Sigma_p$."
 
+The argument in detail (implementer, I14):
+- $\Upsilon_p(\Hp)$ is open (open mapping theorem) and connected, and it meets $\Sigma_p$.
+- If it left $\Sigma_p$, it would meet $\partial\Sigma_p$, and hence contain an arc point.
+- Every arc point is a boundary limit $\Upsilon_p(x+i0)$ (NB-027, I13). By injectivity, such
+  a limit is never a value on $\Hp$.
+
 **Lean.**
 - `ImageDomain.isOpen_periodicDomain`.
 - `isSimplyConnected_periodicDomain`, `periodicDomain_ne_univ`, `periodicArcRange` and
   `arcPoint_mem_frontier_periodicDomain`, proposed in review C (R1), are now in `ImageDomain`.
-- `PeriodicMap.PeriodicBoundaryFrontierStatement`, `PeriodicMapsToStatement`,
-  `PeriodicImageStatement`.
+- `PeriodicMap.PeriodicBoundaryFrontierStatement`, `PeriodicMapsToStatement` (proved as
+  `periodicMapsTo` in `PWExtremals/Proofs/PeriodicBoundary.lean`), `PeriodicImageStatement`.
 
-**Verified.** Staging D3, CONFIRMED by reviewer D (the P18 argument is sound). Merged with reviewer
+**Verified.** Implementation phase, I14 (`PeriodicBoundary` implementer): proved in Lean by the
+implementer (file `PWExtremals/Proofs/PeriodicBoundary.lean`); not counter-reviewed. Staging D3,
+CONFIRMED by reviewer D (the P18 argument is sound). Merged with reviewer
 C's new candidate "Hypotheses of Lemma 3.7 for $\Upsilon_p$".
 
 ## NB-061. Why $\Sigma_p\subseteq\Delta_p$ exactly when $2/p\in\mathbb N$
@@ -1828,8 +1879,9 @@ $\Sigma_p$".
   $|z|\le a_p$ is mapped into $\{\re w>0\}\cup\{\im w<-\pi/2\}\subset\Sigma_p$".
 
 **Lean.** `PhaseMap.PhaseDomainQuadrantStatement` (Q4 argument rechecked by reviewer D).
-`TipPreimageStatement` (existence of $a_p$) was proposed in review D (R6); it is not yet in the
-files.
+`PhaseMap.TipPreimageStatement` (existence of $a_p$, proposed in review D, R6) is now proved as
+`tipPreimage_of_inputs` in `PWExtremals/Proofs/MainAssembly.lean`. The last step is argued in
+NB-063a (I22).
 
 **Verified.** New candidate of reviewer D ("definition of $a_p$"); not counter-reviewed. The other
 items are guide only (`PhaseMap` §6, item 2).
@@ -1850,13 +1902,28 @@ and in the bound for $\omega$ behind Lemma 6.5 (tex 1028).
 **Correction.** Tex 984: "\{z=x+iy: \ x\ge 0, y>0, |z|>a_p\}" → "\{z=x+iy: \ x\ge 0, y>0,
 |z|\ge a_p\}". After the proof, add "(the proof shows $\re\Psi_p(ia_p)>0$, so that $ia_p\in\Omega_p$)".
 
-**Lean.** `PhaseMap.PhaseDomainQuadrantStatement` now uses $a\le\|z\|$. The fix is applied in
-Lean, but nothing proves this statement there: its users take it as a hypothesis, so the
-strengthening is safe.
+Proof details of Lemma 6.3, tex 985–991 (implementer, I22):
+- The representation $z(t)=a_p+\frac{i}{\mathscr M_p}\int_{-\pi/2}^tG_p(\Psi_p^{-1}(is))\,ds$
+  presupposes $\Psi_p^{-1}(it)\to a_p$ as $t\to-\pi/2^+$. This is the boundary correspondence at
+  $a_p$ (NB-064), now proved.
+- The monotonicity is cleanest in the form $\frac{d}{dt}|\gamma|^2=-\frac{2}{\mathscr M_p}|\gamma|^2
+  \im\frac{G_p(\gamma)}{\gamma}$, with $\im\int t|\varphi_p|^p/(t-z)\,dt=2xy\int t^2|\varphi_p|^p/(|t-z|^2|t+z|^2)\,dt>0$
+  by evenness.
+- The last sentence needs a connectedness argument, and Lemma 5.2 is not needed for it. Replace
+  "We finish the proof by observing  that $\Psi_p^{-1}((0,\infty))$ lies in $\Omega_p$." (tex 991)
+  with: "The set $\{x\ge0,\ y>0,\ |z|\ge a_p\}$ is connected. Its image under $\Psi_p$ avoids the
+  segment $[-i\frac\pi2,i\frac\pi2]$ and the half-line $\{\re w\le0,\ \im w=-\frac\pi2\}\subset
+  S_0^+$, and it contains $\Psi_p(ia_p)$, which has positive real part. Hence it lies in
+  $\{\re w>0\}\cup\{\im w<-\frac\pi2\}\subset\Sigma_p$."
+
+**Lean.** `PhaseMap.PhaseDomainQuadrantStatement` uses $a\le\|z\|$. It is now proved, with no
+hypotheses beyond its own, as `phaseDomainQuadrant` in `PWExtremals/Proofs/PhaseQuadrant.lean`.
 
 **Verified.** Implementation phase, I9 (`PhaseMap` implementer). This is an implementer
 observation, not counter-reviewed. It corresponds to the "STATEMENT FIX TODO" in
-`blueprint/staging/impl.md`, now applied.
+`blueprint/staging/impl.md`, now applied. The proof details come from I22 (`MainAssembly`
+implementer): proved in Lean by the implementer (file `PWExtremals/Proofs/PhaseQuadrant.lean`);
+not counter-reviewed.
 
 ## NB-064. Boundary correspondence: $\varrho_p$ on $(a_p,\infty)$, $\varrho_p(\tau_n)=n$, $\mu_p(n+\frac1p-\frac12)=\tau_n$
 **Location.**
@@ -1878,25 +1945,57 @@ They need the boundary correspondence of $\Psi_p^{-1}$ and $\Upsilon_p^{-1}$, al
 at the special points: corners ($p<1$), cusps or prime ends at $u=-\infty$ ($p=1$), and channel
 ends ($p>1$). Neither §6 nor §9 proves them.
 
-**Correction.** (sketch) State them as a lemma at the beginning of §6.2:
+**Correction.** State and prove at the beginning of §6.2 (the arguments are those formalized in
+Lean during the implementation phase; no corner, cusp, channel or prime-end analysis is needed):
 
-"$\Psi_p^{-1}$ and $\Upsilon_p^{-1}$ extend continuously to the finite boundary points of
-$\Delta_p$ and $\Sigma_p$, and analytically across the open boundary arcs. Consequently
-$\varrho_p$ extends continuously to $[a_p,\infty)$, is real there and analytic across
-$(a_p,\infty)$, and $\varrho_p(\tau_n)=n$; when $2/p\in\Z$, $\mu_p(n+\tfrac1p-\tfrac12)=\tau_n$."
+"*Boundary correspondence.* Let $F$ be $\Psi_p$ or $\Upsilon_p$, let $x\in\R$, and suppose
+$F(x+iy)\to w$ as $y\to0^+$. If $z_k\in\Hp$ and $F(z_k)\to w$, then $z_k\to x$."
 
-The proof is a Carathéodory-type boundary correspondence, treated case by case (arcs; corners for
-$p<1$; prime ends for $p=1$; channels for $p>1$). It has not been written out by the reviewers.
+- *Proof for $\Upsilon_p$* (I15):
+  - Since $\im\Upsilon_p+p\pi\re z$ is bounded and $\re\Upsilon_p\to\infty$ at $i\infty$,
+    the $z_k$ are bounded.
+  - A limit point in $\Hp$ contradicts injectivity.
+  - A real limit point $a\ne x$ contradicts the strict monotonicity of $\im\Upsilon_p$ on
+    horizontal lines and of $\vartheta$.
+  - This uses neither $\Upsilon_p(\Hp)=\Sigma_p$ nor any corner analysis.
+- *Proof for $\Psi_p$* (I21, a crosscut argument):
+  - $\Psi_p:\Hp\to\Delta_p$ is conformal, and $W_p$ continues across
+    $\R\setminus(\{0\}\cup\{\text{zeros}\})$ (Lemma 3.4).
+  - For $w\in\overline{\Delta_p}$ we have $w+t\in\Delta_p$ for $t>0$, so $\Delta_p$ is locally
+    connected at its frontier.
+  - Take the crosscut $|z-x|=r$, with $r$ small and $\Psi_p(x\pm r+i0)\ne w$ (identity theorem).
+  - The behaviour at $\infty$, at $0$ and at the zeros never enters.
+- *Consequences* (I23), valid for every $p>0$:
+  - For $x\in(\tau_m,\tau_{m+1})$ with $x>a_p$, $\Psi_p(x)$ is the point of $\partial S_m^+$ with
+    parameter $\theta_p(x)$, which lies in the periodic arc range. For $m=0$ this holds because
+    $\theta_p$ increases and $\theta_p(a_p)=\pi/2$.
+  - So $\Psi_p(x)=\Upsilon_p(t)$ for a unique $t\in(m,m+1)$, and the correspondence for
+    $\Upsilon_p$ gives $\varrho_p(x)=t$. Hence $\varrho_p$ has real boundary values on
+    $(a_p,\infty)$.
+  - At $\tau_n$: for small $r$, $\Upsilon_p$ maps the semicircle $|\zeta-n|=r$ into $\Delta_p$
+    (there $\im\Upsilon_p<-\pi/2$), and its endpoints are images of points $\ne\tau_n$.
+  - $\Psi_p$ maps a small half-disc at $\tau_n$ into the region cut off by that crosscut, which
+    forces $\varrho_p(z)\to n$.
+  - When $2/p\in\Z$, $\mu_p(n+\tfrac1p-\tfrac12)=\tau_n$ follows.
 
-**Lean.** `Interfaces.HasBoundaryCorrespondence`. Its supplier for $\Psi_p$ is now stated as
-`ConformalImage.ShiftedMapBoundaryCorrespondenceStatement` (review F, RC1), not proved;
-`PhaseMap.PhaseRealBoundaryStatement`, `PhaseInterpolation`, `PhaseContinuationStatement`.
+**Lean.** `Interfaces.HasBoundaryCorrespondence`, in the form stated above. Proofs:
+- for $\Psi_p$: `ConformalImage.ShiftedMapBoundaryCorrespondenceStatement`, proved as
+  `shiftedMapBoundaryCorrespondence` in `PWExtremals/Proofs/ShiftedBoundary.lean`;
+- for $\Upsilon_p$: `PeriodicMap.PeriodicBoundaryCorrespondenceStatement`, proved as
+  `periodicBoundaryCorrespondence` and `hasBoundaryCorrespondence_upsilon` in
+  `PWExtremals/Proofs/PeriodicBoundary.lean`;
+- the consequences: `PhaseMap.PhaseRealBoundaryStatement`, proved from the literature inputs as
+  `phaseRealBoundary_of_inputs` in `PWExtremals/Proofs/PhaseRealBoundary.lean`.
 
 **Verified.**
 - Staging D10, CONFIRMED by reviewer D.
 - Staging F13 (boundary part), CONFIRMED by reviewer F. Its Herglotz-normalization part is
   NB-087.
 - The details come from the `PhaseMap` (§6, items 2–3) and `ZeroExpansion` (§6, item 6) guides.
+- Implementation phase: I15 (`PeriodicBoundary` implementer), I21 (`ShiftedBoundary` implementer)
+  and I23 (`PhaseRealBoundary` implementer). All three were proved in Lean by the implementers
+  (files above); not counter-reviewed. They supersede the earlier case-by-case sketch, which
+  invoked prime ends.
 
 ## NB-065. Lemma 6.4: the proof uses (4.4) and evenness
 **Location.** Proof of Lemma 6.4 (`lem:distort`), tex 1002–1003.
@@ -2062,21 +2161,33 @@ Laurent parity (tex 1016–1018).
   $R(-\bar z)=-\overline{R(z)}$. "Purely imaginary on the imaginary axis" should be stated as the
   second of these.
 
-**Correction.** (sketch) Write $R(z)=\sum_{n\in\mathbb Z}d_nz^n$ in $|z|>a_p$, and replace the
-argument with:
+**Correction.** Write $R(z)=\sum_{n\in\mathbb Z}d_nz^n$ in $|z|>a_p$, and replace the argument with
+the reviewer's Fourier-coefficient argument, corrected in two places by the implementer (I20):
 
-"$\im R\ge-\im z-\sup|\im K|$ on $\{\im z>0,\ |z|\ge b\}$ for $b>a_p$, and $\im R(-\bar
-z)=\im R(z)$. Pairing $\im R(re^{i\theta})+r\sin\theta+C\ge0$ with $\sin n\theta$, and using
-$|\sin n\theta|\le n\sin\theta$, gives $|d_nr^n-d_{-n}r^{-n}|\le C_n(r+1)$. Hence $d_n=0$ for
-$n\ge2$, and Lemma~\ref{lem:distort} gives $d_1=0$."
+"Since $\im\varrho_p>0$, we have $\im R\ge-\im z-|K(z)|$ on $\{\re z\ge0,\ \im z>0,\ |z|\ge
+b\}$ for $b>a_p$, where $|K(z)|\le C(\re z)^{-1/2}$ is integrable on circles. Also $\im
+R(-\bar z)=\im R(z)$. Pairing $\im R(re^{i\theta})$ with $\sin n\theta$, and using $|\sin
+n\theta|\le n\sin\theta$, gives $|d_nr^n-d_{-n}r^{-n}|\le C_n(r+1)$. Hence $d_n=0$ for $n\ge2$.
+Finally $d_1=0$: compare the integrals of $R$ over $[Y,2Y]$ along $\re z=1$ and along $i\R$, by
+Cauchy's theorem on the rectangle $[0,1]\times[Y,2Y]$, and use Lemma~\ref{lem:distort}."
+
+The two corrections are:
+- $\im K$ is not known to be bounded near $i\R$, so the bound $\sup|\im K|$ of the earlier
+  version is replaced by the integrable bound $C(\re z)^{-1/2}$;
+- $d_1=0$ does not follow directly from Lemma 6.4, so the rectangle comparison is added.
 
 If the paper's argument is kept, at least "Hurwitz" → "Herglotz" (tex 1014).
 
-**Lean.** `PhaseMap.PhaseSplittingStatement` (its plan item Q6(f) was rechecked by reviewer D),
-`OddLaurentStatement`.
+**Lean.** `PhaseMap.PhaseSplittingStatement` (its plan item Q6(f) was rechecked by reviewer D).
+It is proved as `phaseSplitting_of_zeroEnumeration` and `phaseSplitting_of_analytic` in
+`PWExtremals/Proofs/PhaseSplitting.lean`, with the rectangle step `eq_zero_of_rectangle`. The
+supporting files are `PWExtremals/Proofs/PhaseSplittingLaurent.lean` (Laurent coefficients) and
+`PWExtremals/Proofs/PhaseSplittingKernel.lean` (bounds for $K$). See also `OddLaurentStatement`.
 
 **Verified.** Staging D6, CONFIRMED by reviewer D, who rechecked the replacement argument. The
-parity remark is from the `PhaseMap` guide (§6, item 11).
+parity remark is from the `PhaseMap` guide (§6, item 11). Implementation phase, I20
+(`PhaseSplitting` implementer): the corrected argument was proved in Lean by the implementer
+(files above); not counter-reviewed.
 
 ## NB-072. Lemma 6.5: $B$ is real on $\mathbb R$; the bound and the domain of (6.7)
 **Location.** §6.2, tex 1028; Lemma 6.5 (`lem:Laplace`), tex 1032–1035. The missing property is
@@ -2436,6 +2547,31 @@ exactly. The local analysis for $p>2$ was re-derived by reviewer E. The amplitud
 **Verified.** Staging E2, CONFIRMED by reviewer E. The proved `re_mem_Ioo_of_im_strictAnti` shows
 that these ingredients suffice.
 
+## NB-084a. §8: the formula for $\widehat\varphi_p$ needs Abel summation, since $\varphi_p\notin L^1$
+**Location.** §8, tex 1306–1310 ("we may write $\widehat\varphi_p(\xi)=2\lim_{R\to\infty}\im\int_0^R
+J_p(x)\cos(\xi x)\dd x$"). The result is (1.7), tex 182–184.
+
+**Kind.** gap
+
+**Issue.**
+- §8 only evaluates the improper integral $\lim_{R\to\infty}2\int_0^R\varphi_p(x)\cos(\xi x)\,dx$.
+- For $p>2$, $\varphi_p\notin L^1$. So it is not justified that this limit equals
+  $\widehat\varphi_p(\xi)$, the Fourier transform given by Theorem 1.3.
+
+**Correction.** After the display at tex 1308, add: "Since $\varphi_p\notin L^1$ for $p>2$, we
+justify this by Abel summation. Replacing $J_p(z)$ by $J_p(z)e^{-\varepsilon z}$, the argument below
+evaluates $2\int_0^\infty\varphi_p(x)e^{-\varepsilon x}\cos(\xi x)\dd x$, which is the Poisson
+integral of $\widehat\varphi_p$. As $\varepsilon\to0$, it tends to $\widehat\varphi_p(\xi)$ for
+$|\xi|<\pi$, by the continuity of $\widehat\varphi_p$ (Theorem~\ref{thm:analyticity})."
+
+**Lean.** `Positivity.PositiveIntegralStatement`, proved as `positiveIntegral` in
+`PWExtremals/Proofs/Positivity.lean` through the damped identity (`damped_identity`,
+`tendsto_coshTransform_damped`, `damped_cosine`). This proof is conditional on
+`IsContourKernel`, i.e. on `ContourKernelStatement` (NB-085), which is still open.
+
+**Verified.** Implementation phase, I19 (`Positivity` implementer): proved in Lean by the
+implementer (file `PWExtremals/Proofs/Positivity.lean`); not counter-reviewed.
+
 ## NB-085. The contour move needs $|J_p(z)|\le C|z|^{-2/p}e^{-\pi\operatorname{Im}z}$, and that bound needs an argument
 **Location.** §8, tex 1311. The bound for $K_p$ is claimed in the introduction, tex 180–182.
 
@@ -2543,12 +2679,19 @@ $\mu_p$ being continuous on $\Hp\cup\R$ and real on $\R\setminus[-c,c]$, $c=\fra
 $\pm c$, $\mu_p(c)=\Psi_p^{-1}(\Upsilon_p(0))$ is finite, $\Upsilon_p(0)$ being a smooth point of
 $\partial S_0^+$ when $p<1$)".
 
-**Lean.** `StieltjesInversionInput` (statement compiled in review F, RC4; not yet in the files);
-`ZeroExpansion.IntegerCaseHerglotzStatement`, `HerglotzZeroData`.
+The continuity of $\mu_p$ at finite boundary points follows from the boundary correspondences of
+$\Psi_p$ and $\Upsilon_p$, now proved (NB-064).
+
+**Lean.** `Inputs.StieltjesInversionInput` (now in the files); `ZeroExpansion.IntegerCaseHerglotzStatement`
+(still an open target of Theorem 1.4; its docstring warns that its hypothesis list may be
+incomplete), `HerglotzZeroData`.
 
 **Verified.** New candidate of reviewer F (also `ZeroExpansion` guide §6, item 8); not
 counter-reviewed. The geometry of $\Upsilon_p(0)$ was checked numerically for $p=2/3$ (review F,
-`hp_local.py`).
+`hp_local.py`). The apply status changed to "yes" once the boundary correspondence was proved
+(I15, I21). Two parts are still not formalized: the endpoint value $\mu_1(\pm\frac12)=0$ at
+$p=1$, which lies at a point at infinity of $\Delta_1$ and is asserted by reviewer F, and the
+Stieltjes inversion step itself.
 
 ## NB-089. §9: a factor $2$ is missing in the even reduction of the Herglotz formula
 **Location.** §9, second form of the Herglotz representation of $\mu_p$, tex 1327–1328.
@@ -2591,7 +2734,8 @@ point of $\partial S_0^+$, where $\Psi_p^{-1}$ is conformal. For $p=1$ we have
 $\im\mu_1(\frac12-t)\asymp\log^{-2}(1/t)$. In both cases the integral converges. Outside the
 closed disc the series diverges, because $\im\mu_p>0$ near $c$ (Pringsheim)."
 
-**Lean.** `ZeroExpansion.EndpointIntegrabilityStatement` (gap statement), `HerglotzRadiusStatement`.
+**Lean.** `ZeroExpansion.EndpointIntegrabilityStatement` (gap statement, still an open target of
+Theorem 1.4), `HerglotzRadiusStatement`.
 
 **Verified.** Staging F11, CONFIRMED by reviewer F, whose independent local analysis gives the
 rates. Numerically, $H_{2/3}(z)/(Ki(-iz)^p)\to1$ like $|z|^{1/3}$. This is still a sketch.
@@ -2619,11 +2763,30 @@ $\Upsilon_p$ maps the line $\re z=\frac12-\frac1p$ into $\im w=\frac\pi2$, and r
 $\Sigma_p$ symmetric about $v=\frac\pi2$. This forces $2/p\in\Z$, since the tip of $S_n^+$ must be
 mirrored onto another tip, which gives $p(n+m)=-2$."
 
-**Lean.** `ZeroExpansion.LaplaceExpansionStatement`, `LaplaceRadiusStatement`,
-`PhaseNotAnalyticStatement`; `exists_int_of_periodicDomain_symm` (the geometric core, proved).
+Details from the implementation (all formalized):
+- (I16) Watson's lemma needs no derivative bounds: use the even Taylor polynomial of $B$ at $0$,
+  the growth of $B$ on $[0,\infty)$, and one Gamma integral.
+- (I17) The reversion is analytic. A convergent expansion gives $\tau/s=Q(1/s)+O(s^{-m})$. Inverting
+  $G(w)=w/Q(w)$ shows that the coefficients $b_j$ are geometrically bounded. Hence $B$ is entire,
+  and $\varrho_p$ is analytic at $\infty$.
+- (I18) The "lack of symmetry" step needs no inverse of $\Upsilon_p$. If the series $\tilde\varrho$
+  converges for $|z|>R$, then $\Upsilon_p\circ\tilde\varrho=\Psi_p$ on $\{\im z>R'\}$. So
+  $\im\Upsilon_p(\tilde\varrho(iy))=\pi/2$ by \eqref{eq:L-axis}, and
+  $\re\tilde\varrho(iy)=\frac12-\frac1p$. Only the injectivity of $\Psi_p$ is used.
+
+**Lean.** Proved in `PWExtremals/Proofs/ZeroExpansion.lean`:
+- `ZeroExpansion.LaplaceExpansionStatement`, as `laplaceExpansion`;
+- `LaplaceRadiusStatement`, as `laplaceRadius`;
+- `PhaseNotAnalyticStatement`, as `phaseNotAnalytic`.
+
+Supporting lemmas: `watson` and `reversion_fixed` (`PWExtremals/Proofs/ZeroExpansionAux.lean`),
+`periodicDomain_symm_of_frequently` (`PWExtremals/Proofs/ZeroExpansionPhase.lean`), and
+`exists_int_of_periodicDomain_symm` (the geometric core).
 
 **Verified.** Staging F12, CONFIRMED by reviewer F, who re-derived every step. The "lack of
-symmetry" detail is from the `ZeroExpansion` guide (§6, item 5).
+symmetry" detail is from the `ZeroExpansion` guide (§6, item 5). Implementation phase, I16–I18
+(`ZeroExpansion` implementer): proved in Lean by the implementer (files above); not
+counter-reviewed.
 
 ## NB-092. Bibliography: missing comma and uncited entries
 **Location.** Bibliography, tex 1377 (`HB1993`), 1400 (`Nguyen-Dang`) and 1402 (`DLMF`).
@@ -2645,7 +2808,7 @@ symmetry" detail is from the `ZeroExpansion` guide (§6, item 5).
 
 ## Summary table
 
-96 entries (NB-001 to NB-092 and the suffixed entries NB-014a, NB-016a, NB-019a, NB-063a): 14 errors, 27 gaps, 35 clarifications, 10 simplifications, 10 typos.
+97 entries (NB-001 to NB-092 and the suffixed entries NB-014a, NB-016a, NB-019a, NB-063a, NB-084a): 14 errors, 28 gaps, 35 clarifications, 10 simplifications, 10 typos.
 
 | NB | Kind | Location | Title | Apply in the corrected tex |
 | --- | --- | --- | --- | --- |
@@ -2678,7 +2841,7 @@ symmetry" detail is from the `ZeroExpansion` guide (§6, item 5).
 | NB-024 | simplification | Lemma 3.3, tex 486–489 | Lemma 3.3: sharper constant | no: optional |
 | NB-025 | clarification | §3.3 and Lemma 3.4, tex 495–537 | W_p: existence, normalization, boundary relations | yes |
 | NB-026 | clarification | Lemma 3.4, (3.14), tex 514; also tex 141 | Branch of φ_p^p in (3.14) | yes |
-| NB-027 | error | Lemma 3.4, tex 531–532; Lemma 6.2, tex 967 | "Continues analytically by Lemma 3.2" cites the wrong result (+I3) | yes |
+| NB-027 | error | Lemma 3.4, tex 531–532; Lemma 6.2, tex 967 | "Continues analytically by Lemma 3.2" cites the wrong result (+I3) (+I13) | yes |
 | NB-028 | clarification | §3.3, tex 550 | "By symmetry" cannot mean evenness | yes |
 | NB-029 | gap | Lemma 3.5, tex 561–563 | Lemma 3.5: argument bookkeeping missing | yes |
 | NB-030 | gap | after Lemma 3.5, tex 563–564; used at tex 666 and 701 | For p < 1 the zeros map to corners of ∂Δ_p | yes |
@@ -2711,19 +2874,19 @@ symmetry" detail is from the `ZeroExpansion` guide (§6, item 5).
 | NB-057 | typo | §5, tex 761, 786, 815, 825, 838, 846, 847, 920 | Typos in §5 | yes |
 | NB-058 | clarification | §6.1, tex 927–940 | H_p second form; proof of Lemma 6.1 | yes |
 | NB-059 | clarification | §6.1, (6.2), tex 950–952, 965 | Lemma 6.2: branch in (6.2); univalence hypotheses | yes |
-| NB-060 | gap | §6.1, tex 974–977 | Lemma 3.7 for Υ_p; Υ_p(ℍ) ⊆ Σ_p | yes |
+| NB-060 | gap | §6.1, tex 974–977 | Lemma 3.7 for Υ_p; Υ_p(ℍ) ⊆ Σ_p (+I14) | yes |
 | NB-061 | clarification | §6.1, tex 978 | Why Σ_p ⊆ Δ_p iff 2/p ∈ ℕ | yes |
 | NB-062 | error | §6.2, tex 982 | Ω_p is defined through Σ_p | yes |
 | NB-063 | clarification | Lemma 6.3, tex 983–991 | Lemma 6.3: definition of a_p, last step | yes |
-| NB-063a | gap | Lemma 6.3, tex 984; used at tex 1008–1028 | Lemma 6.3 must include the circle abs(z) = a_p (I9) | yes |
-| NB-064 | gap | §6.2, tex 987–995; abstract, tex 87; §8, tex 1304; §9, tex 1323 | Boundary correspondence: ϱ_p(τ_n) = n, μ_p(s_n) = τ_n | partial: sketch |
+| NB-063a | gap | Lemma 6.3, tex 984; used at tex 1008–1028 | Lemma 6.3 must include the circle abs(z) = a_p (I9; +I22) | yes |
+| NB-064 | gap | §6.2, tex 987–995; abstract, tex 87; §8, tex 1304; §9, tex 1323 | Boundary correspondence: ϱ_p(τ_n) = n, μ_p(s_n) = τ_n (+I15, I21, I23) | yes: argument formalized (I15, I21, I23) |
 | NB-065 | clarification | Lemma 6.4, tex 1002–1003 | Lemma 6.4 uses (4.4) and evenness | yes |
 | NB-066 | error | Lemma 6.4, tex 1005 | Lemma 6.4: missing constant κ_p | yes |
 | NB-067 | gap | Lemma 6.4, tex 1006 | Lemma 6.4: why Im ϱ_p(iy) → ∞ | yes |
 | NB-068 | error | §6.2, tex 1008–1011 | K: evenness of ω, boundary values, sign | yes |
 | NB-069 | clarification | §6.2, tex 1012 | R ≡ 0 for p ≥ 3/2 only with cutoff 0 | yes |
 | NB-070 | clarification | §6.2, tex 1012; used at tex 1160 | Why K ≡ 0 for 2/p ∈ ℤ | yes |
-| NB-071 | gap | §6.2, tex 1014–1018 | Proof that R(z) = o(abs z) | partial: sketch |
+| NB-071 | gap | §6.2, tex 1014–1018 | Proof that R(z) = o(abs z) (+I20) | yes: argument formalized (I20) |
 | NB-072 | gap | Lemma 6.5, tex 1028–1035; used at tex 1099 | Lemma 6.5: B real on ℝ; bound; domain | yes |
 | NB-073 | error | §6.2, tex 1037 | Borel transform of R, not R, is entire | yes |
 | NB-074 | typo | §6, tex 952, 967, 987–991, 998–999, 1008, 1010, 1014, 1016, 1025–1027 | Typos in §6 | yes |
@@ -2737,11 +2900,12 @@ symmetry" detail is from the `ZeroExpansion` guide (§6, item 5).
 | NB-082 | typo | §7, tex 1048, 1051, 1060, 1075, 1092, 1115, 1131–1132, 1136, 1139, 1145, 1157 | Typos in §7 | yes |
 | NB-083 | error | §8, tex 1304 | J_p is singular at 0 | yes |
 | NB-084 | gap | §8, tex 1304–1305, 1314–1316 | Zeros of sin(πϱ_p) on iℝ; 0 < u < π/2 | yes |
+| NB-084a | gap | §8, tex 1306–1310; (1.7), tex 182–184 | §8: Abel summation for the formula of φ̂_p (I19) | yes |
 | NB-085 | gap | §8, tex 1311; intro, tex 180–182 | Contour move: bound C abs(z)^(−2/p) e^(−π Im z); bound for K_p | partial: sketch, plausible but not verified |
 | NB-086 | typo | §8, tex 1195, 1304 | Typos in §8 | yes |
 | NB-087 | clarification | §9, tex 1325 | Herglotz normalization: μ_p(z) − z → 0 | yes |
-| NB-088 | gap | §9, tex 1323–1329 | Herglotz measure of μ_p: Stieltjes inversion | partial: depends on the boundary correspondence of NB-064 |
+| NB-088 | gap | §9, tex 1323–1329 | Herglotz measure of μ_p: Stieltjes inversion | yes: its prerequisite NB-064 is now proved; the Stieltjes step itself is not formalized |
 | NB-089 | error | §9, tex 1327 | Missing factor 2 in the Herglotz formula | yes |
 | NB-090 | gap | §9, tex 1329–1330; Thm 1.4, tex 199; abstract, tex 91 | Convergence on the boundary circle not proved | partial: sketch |
-| NB-091 | gap | §9, tex 1332–1335 | Radius-0 argument for 2/p ∉ ℤ | yes |
+| NB-091 | gap | §9, tex 1332–1335 | Radius-0 argument for 2/p ∉ ℤ (+I16–I18) | yes |
 | NB-092 | typo | Bibliography, tex 1377, 1400, 1402 | Bibliography: comma, uncited entries | yes: cosmetic |
