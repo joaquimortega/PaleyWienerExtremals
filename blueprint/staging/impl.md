@@ -21,3 +21,4 @@
 - I12 clarification (MassDerivative implementer) proof of Lemma 5.1 tex759–761: liminf 𝓜_q ≥ 𝓜_p follows from Montel and Fatou without Theorem 1.1 (any limit is admissible); Thm 1.1 only needed for φ_q→φ_p.
 - STATEMENT NOTE: RegularizedIdentityStatement lacks the hypothesis Im g(x)=πx²|φ(x)|^p (would come from CauchyContinuationStatement); KeyInequalityStatement, CorrectionInHardyStatement open.
 - UNUSED HYPS: ExponentRegularityStatement |φ_q|≤1 redundant; BridgePositivityStatement 0<p unused; ArgBoundaryValuesStatement IsExtremal/IsNormalizedPrimitive/ConformalImage unused.
+- CLEANUP: lint-style U+0304 combining macron at Proofs/Uniqueness.lean:27, Proofs/LocalCauchy.lean:970,1173.
